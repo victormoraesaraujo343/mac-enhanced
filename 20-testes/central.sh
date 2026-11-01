@@ -4,6 +4,7 @@
 #   bash central.sh            (o notebook com a sessão aberta; não mexe no Wi-Fi para não cair o SSH)
 cd "$(dirname "$0")"; source mouse.sh; iniciar; iniciar_dedo
 ok=0; falhou=0
+espera() { local i; for i in $(seq 30); do pgrep -x "$1" >/dev/null && return 0; sleep 0.2; done; return 1; }   # até 6 s
 confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
 abrir() { pkill -f central.qml; sleep 0.3; ir 700 500; setsid -f central-controle >/dev/null 2>&1; sleep 1.4; }
 aberta() { pgrep -f central.qml >/dev/null; }
@@ -25,11 +26,11 @@ tecla 1:1 1:0; sleep 0.6; confere "Esc fecha" '! aberta'
 abrir; ir 300 500; clicar; sleep 0.6; confere "clique fora da janela fecha" '! aberta'
 
 echo "== fileira de baixo"
-abrir; dedo toque $FILA1; sleep 2.5; confere "Gravação de Tela abre o spectacle" 'pgrep -x spectacle >/dev/null'
+abrir; dedo toque $FILA1; confere "Gravação de Tela abre o spectacle" 'espera spectacle'
 pkill -x spectacle; sleep 0.5
-abrir; ir $FILA2; clicar; sleep 2.5; confere "Calculadora abre" 'pgrep -x kcalc >/dev/null'
+abrir; ir $FILA2; clicar; confere "Calculadora abre" 'espera kcalc'
 pkill -x kcalc
-abrir; dedo toque $FILA3; sleep 2.5; confere "Captura de Tela abre o spectacle" 'pgrep -x spectacle >/dev/null'
+abrir; dedo toque $FILA3; confere "Captura de Tela abre o spectacle" 'espera spectacle'
 pkill -x spectacle; sleep 0.5
 
 echo "== círculos (liga/desliga sem abrir o detalhe)"
