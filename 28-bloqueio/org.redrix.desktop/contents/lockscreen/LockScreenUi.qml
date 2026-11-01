@@ -405,7 +405,9 @@ Item {
                     }
                 }
 
-                actionItems: lockScreenUi.botoesDoKde ? botoesKde : []
+                // o layout do Plasma lê o primeiro botão: sem botões, um item invisível evita o erro
+                actionItems: lockScreenUi.botoesDoKde ? botoesKde : semBotoes
+                property list<Item> semBotoes: [ Item { visible: false } ]
                 property list<Item> botoesKde: [
                     ActionButton {
                         Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
