@@ -36,6 +36,24 @@ recorte folha 0 0 1556 800 >/dev/null
 confere "folha encostada no topo e centralizada ($f)" '[[ $f != sem && ${f% *} -ge -2 && ${f% *} -le 2 && ${f#* } -ge -2 && ${f#* } -le 2 ]]'
 [[ $(janela_ativa) == org.kde.dolphin ]] && { tecla 1:1 1:0; sleep 0.6; }
 
+echo "== botão verde"
+geo() { js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow); print("R " + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" "))'; }
+ate() { local n=12 i; for i in $(seq $n); do passar $(( $1 / n )) $(( $2 / n )); sleep 0.03; done; }
+verde() { read fx fy fw fh < <(geo); ir $((fx + 76)) $((fy + 18)); sleep 1; }
+verde; recorte menu-verde $fx $fy 400 300 >/dev/null
+confere "parar no botão verde abre o menu" 'pgrep -f menu-verde >/dev/null'
+ate 24 72; clicar; sleep 1; read fx fy fw fh < <(geo)
+confere "Mover e Redimensionar › Esquerda ($fx $fw)" '[[ $fx -le 2 && $fw -gt 700 && $fw -lt 800 ]]'
+verde; ate 36 168; clicar; sleep 1; read fx fy fw fh < <(geo)
+confere "Centralizar ($fx $fw)" '[[ $(( fx + fw / 2 )) -ge 770 && $(( fx + fw / 2 )) -le 786 ]]'
+verde; ate 36 142; clicar; sleep 1; read fx fy fw fh < <(geo)
+confere "Preencher ($fw)" '[[ $fw -gt 1500 ]]'
+verde; ate 36 142; clicar; sleep 1     # desfaz o Preencher
+echo "== arrastar até o topo preenche (como no Mac)"
+read fx fy fw fh < <(geo); ir $((fx + fw / 2)) $((fy + 12)); ydotool click 0x40; sleep 0.2
+for k in $(seq 20); do passar 0 -$(( (fy + 12) / 20 + 1 )); sleep 0.02; done; sleep 0.6; ydotool click 0x80; sleep 1
+read fx fy fw fh < <(geo); confere "arrastar a janela até o topo preenche a tela ($fw)" '[[ $fw -gt 1500 ]]'
+
 cmd 16; confere "⌘Q encerra o app (todas as janelas)" '[[ $(dolphins) == 0 ]]'
 pkill -x dolphin
 echo; echo "resultado: $ok passaram, $falhou falharam"
