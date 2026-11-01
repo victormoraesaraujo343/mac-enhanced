@@ -33,8 +33,30 @@ iniciar() {
     fi
   done
   echo 'print("CURSOR " + workspace.cursorPos.x + " " + workspace.cursorPos.y);' > /tmp/cursor.js
+  [[ -f /tmp/testes-areas ]] || areas_ids > /tmp/testes-areas
 }
-encerrar() { sudo -n pkill -x ydotoold; rm -f "$YDOTOOL_SOCKET"; [[ -p /tmp/dedo.fifo ]] && echo sair > /tmp/dedo.fifo; }
+# Áreas de trabalho: os testes de gesto já criaram uma área nova arrastando uma janela na Visão
+# Geral. iniciar guarda quais existem; restaurar_areas leva as janelas de áreas novas para a
+# primeira e apaga as novas.
+VDM=(org.kde.KWin /VirtualDesktopManager)
+areas_ids() { qdbus6 --literal "${VDM[@]}" org.freedesktop.DBus.Properties.Get org.kde.KWin.VirtualDesktopManager desktops | grep -oE '"[0-9a-f-]{36}"' | tr -d '"'; }
+restaurar_areas() {
+  [[ -f /tmp/testes-areas ]] || return 0
+  local primeira; primeira=$(head -1 /tmp/testes-areas)
+  local id
+  for id in $(areas_ids); do
+    grep -qx "$id" /tmp/testes-areas && continue
+    echo "const n = workspace.desktops.find(d => d.id == '$id'), p = workspace.desktops.find(d => d.id == '$primeira');
+      for (const w of workspace.windowList()) if (w.desktops.some(d => d.id == '$id')) w.desktops = [p];
+      workspace.currentDesktop = p;" > /tmp/areas.js
+    local s; s=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/areas.js "areas$RANDOM")
+    qdbus6 org.kde.KWin "/Scripting/Script$s" org.kde.kwin.Script.run; sleep 0.3
+    qdbus6 "${VDM[@]}" org.kde.KWin.VirtualDesktopManager.removeDesktop "$id"
+    echo "(área de trabalho criada no teste removida)"
+  done
+}
+encerrar() {
+  restaurar_areas sudo -n pkill -x ydotoold; rm -f "$YDOTOOL_SOCKET"; [[ -p /tmp/dedo.fifo ]] && echo sair > /tmp/dedo.fifo; }
 
 # ---- dedo (touchscreen virtual, dedo.py) ----
 iniciar_dedo() {

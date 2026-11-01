@@ -62,4 +62,5 @@ read fx fy fw fh < <(geo); confere "arrastar a janela até o topo preenche a tel
 setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 2.5
 cmd 16; confere "⌘Q encerra o app (todas as janelas)" '[[ $(dolphins) == 0 ]]'
 pkill -x dolphin
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

@@ -26,4 +26,5 @@ pkill -f apps.qml; dedo tp_pinca4 50 14 400; sleep 2; confere "pinça de 4 dedos
 for i in 1 2 3; do dedo tp_varrer 3 0 30 300; sleep 1.3; r=$(ef); fechar_efeito; [[ $r == *windowview* ]] || break; done
 confere "repetir o gesto 3 vezes seguidas" '[[ $r == *windowview* ]]'
 
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

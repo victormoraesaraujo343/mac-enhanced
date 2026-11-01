@@ -62,4 +62,5 @@ confere "toque no Apps abre a janela" 'pgrep -f apps.qml >/dev/null'
 tecla 1:1 1:0; sleep 0.6; pkill -f apps.qml
 
 fora
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

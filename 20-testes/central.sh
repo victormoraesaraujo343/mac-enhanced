@@ -80,4 +80,5 @@ dedo toque 1400 600; sleep 0.6; dedo toque $EDITAR; sleep 0.6; foto editar-fim
 rm -f ~/.config/redrix-central.conf; [[ -f /tmp/central-conf.bak ]] && cp /tmp/central-conf.bak ~/.config/redrix-central.conf
 pkill -f central.qml
 
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

@@ -22,4 +22,5 @@ fora; ir $BAT; clicar; sleep 1.3; ir $WIFI; clicar; sleep 1.3
 confere "Bateria → Wi-Fi troca de menu" "aberto modo=wifi && ! aberto modo=bateria"
 tecla 1:1 1:0; sleep 0.6
 fora; sleep 0.6; recorte barra-dir-depois 1000 0 556 30 >/dev/null   # nenhuma pílula presa
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

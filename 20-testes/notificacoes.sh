@@ -29,4 +29,5 @@ dedo toque 1499 50; sleep 1; confere "Limpar Tudo esvazia o histórico" '[[ $(py
 recorte notif-vazia 1150 0 406 520 >/dev/null
 cp /tmp/notif-real.json "$H"
 pkill -f notificacoes.qml
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

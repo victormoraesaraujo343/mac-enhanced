@@ -16,4 +16,5 @@ confere "some sozinho ($depois)" '[[ $(( depois - vazio )) -lt 15 && $(( vazio -
 wpctl set-volume @DEFAULT_AUDIO_SINK@ "$v0"
 confere "Plasma com o popup dele desligado" '[[ $(kreadconfig6 --file plasmarc --group OSD --key Enabled) == false ]]'
 confere "serviços ativos" 'systemctl --user is-active -q hud hud-ouvinte'
+restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"
