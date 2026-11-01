@@ -50,7 +50,7 @@ Window {
     // para os testes: quantos balões e títulos
     ServicoDBus {
         nome: "org.redrix.Baloes"
-        estado: NM.Server.valid + "|" + rep.count + "|" + titulos
+        estado: NM.Server.valid + "|" + rep.count + "|" + titulos + "|inibido=" + NM.Server.inhibited
         property string titulos: { let t = []; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) t.push(it.titulo) } return t.join(";") }
     }
 
