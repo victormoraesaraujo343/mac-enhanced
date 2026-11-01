@@ -49,9 +49,9 @@ C=~/.config/QtProject/"Qml Runtime.conf"; cp "$C" /tmp/dock-conf.teste
 ordem() { grep fixos "$C" | tr "," "\n" | sed "s/.*applications://" | tr '\n' ' '; }
 fora; dedo arrastar $VLC $Y 584 $Y 700; sleep 1.5
 confere "arrastar muda a ordem e grava" '[[ $(ordem) == *"apps-mac.desktop vlc.desktop firefox"* ]]'
-fora; ir 884 1020; ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
+n0=$(ordem | wc -w); fora; ir 884 1020; ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
 sleep 0.3; foto remover; ydotool click 0x80; sleep 1.5
-confere "arrastar para fora tira do Dock" '! ordem | grep -q firefox'
+confere "arrastar para fora tira do Dock" '[[ $(ordem | wc -w) -eq $((n0 - 1)) ]]'
 fora; foto depois-remover
 systemctl --user stop dock; cp /tmp/dock-conf.teste "$C"; systemctl --user start dock; sleep 3
 confere "configuração restaurada" '[[ $(ordem) == *"localsend_app.desktop vlc.desktop"* ]]'
