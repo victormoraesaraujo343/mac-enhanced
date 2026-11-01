@@ -13,6 +13,7 @@ import org.kde.layershell as LayerShell
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.plasma5support as P5S
+import org.kde.plasma.private.volume as Vol
 import org.redrix.vidro
 
 Window {
@@ -84,12 +85,10 @@ Window {
                     const d = JSON.parse(dados["stdout"])
                     if (m[1] === "redes") win.redes = d
                     else if (m[1] === "bt") win.aparelhos = d
-                    else if (m[1] === "saidas") win.saidas = d
                     else if (m[1] === "luz") win.luzNoturna = d.luz
                     else if (m[1] === "teclado") win.brilhoTeclado = d.teclado
                     else if (m[1] === "telas") win.telas = d
                     else if (m[1] === "bateria") win.bat = d
-                    else if (m[1] === "apps") win.appsAudio = d
                 } catch (err) {}
             }
             disconnectSource(fonte)
@@ -101,11 +100,9 @@ Window {
     readonly property string ccpy: Qt.resolvedUrl("cc.py").toString().replace("file://", "")
     property var redes: []
     property var aparelhos: []
-    property var saidas: []
     property bool luzNoturna: false
     property int brilhoTeclado: 0
     property var telas: []
-    property var appsAudio: []
     property var bat: ({ pct: 0, estado: "", tempo: "", tomada: false, pouca: false })
     function cc(args) { exec.connectSource("python3 '" + ccpy + "' " + args + " #" + Date.now()) }
     function citar(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
@@ -511,7 +508,6 @@ Window {
                 progresso = 1
                 if (t === "wifi") { win.cc("redes rapido"); win.cc("redes") }
                 else if (t === "bt") win.cc("bt")
-                else if (t === "som") { win.cc("saidas"); win.cc("apps") }
                 else if (t === "tela") win.cc("luz")
                 else if (t === "teclado") win.cc("teclado")
                 else if (t === "telas") win.cc("telas")
@@ -702,93 +698,237 @@ Window {
         }
         Component {
             id: cSom
-            Column {
+            // mixer ao vivo (módulo de áudio do Plasma, sem consultas): volume e mudo de cada saída,
+            // entrada, app tocando e app gravando; tocar no ícone de um aparelho o torna o padrão;
+            // a saída/entrada de cada app troca pelo seletor da linha.
+            // Filtros do Redrix não aparecem: o EQ dos alto-falantes vale como "Alto-falantes" e o
+            // microfone com ganho no lugar do microfone cru que ele usa.
+            Flickable {
+                id: mixer
                 width: parent ? parent.width : 0
-                Cabecalho { titulo: "Som" }
-                Regulador { width: parent.width; titulo: ""; valor: win.e.volume; iconeMenor: "speaker-low"; iconeMaior: "speaker-high"; color: "transparent"; border.width: 0; height: 40; onMudou: (v) => win.acao("volume", v) }
-                Secao { text: "Saída" }
-                Repeater {
-                    model: win.saidas
-                    LinhaMenu { required property var modelData; icone: modelData.nome.startsWith("Fones") ? "headphones" : "speaker-high"; ativo: modelData.ativa; texto: modelData.nome; onClicado: { win.cc("saida " + win.citar(modelData.id)); win.cc("saidas") } }
+                implicitHeight: col.implicitHeight
+                height: Math.min(implicitHeight, win.height - 2 * win.margem - 24)
+                contentHeight: col.implicitHeight
+                interactive: contentHeight > height
+                clip: interactive
+                boundsBehavior: Flickable.StopAtBounds
+
+                Vol.SinkModel { id: mSaidas }
+                Vol.SourceModel { id: mEntradas }
+                Vol.SinkInputModel { id: mTocando }
+                Vol.SourceOutputModel { id: mGravando }
+                function objetos(m, n) {
+                    const r = []
+                    for (let i = 0; i < n; i++) r.push(m.data(m.index(i, 0), m.role("PulseObject")))
+                    return r
                 }
-                // mixer por app (Vorssaint): volume de cada app tocando, reforço até 150%, mudo
-                Secao { visible: win.appsAudio.length > 0; text: "Apps" }
-                Repeater {
-                    model: win.appsAudio
-                    Item {
-                        id: linhaApp
-                        required property var modelData
-                        width: parent ? parent.width : 0; height: 44
-                        property int vol: modelData.volume
-                        Kirigami.Icon {
-                            x: 4; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26
-                            source: linhaApp.modelData.icone; fallback: "audio-x-generic"
-                            opacity: linhaApp.modelData.mudo ? 0.4 : 1
-                        }
-                        Texto {
-                            x: 40; y: 4; width: parent.width - 40 - 70 - seletor.width; elide: Text.ElideRight
-                            text: linhaApp.modelData.nome; font.pixelSize: 12
-                        }
-                        // saída deste app (Vorssaint): toque passa para a próxima saída disponível
+                function indisponivel(o) { return o.ports.length === 1 && o.ports[0].availability === Vol.Port.Unavailable }
+                readonly property var todasSaidas: objetos(mSaidas, mSaidas.count)
+                readonly property var todosTocando: objetos(mTocando, mTocando.count)
+                readonly property var todosGravando: objetos(mGravando, mGravando.count)
+                // filtro (sink virtual) -> aparelho onde ele toca
+                function real(indice) {
+                    const s = todasSaidas.find(o => o.index === indice)
+                    if (!s || !s.virtualDevice) return indice
+                    const g = s.properties["node.link-group"]
+                    const saida = todosTocando.find(f => f.virtualStream && f.properties["node.link-group"] === g)
+                    return saida ? saida.deviceIndex : indice
+                }
+                readonly property var saidas: todasSaidas.filter(o => !o.virtualDevice && o.name !== "auto_null" && !indisponivel(o))
+                readonly property var entradas: {
+                    const crus = todosGravando.filter(f => f.virtualStream).map(f => f.deviceIndex)
+                    return objetos(mEntradas, mEntradas.count).filter(o => !o.name.endsWith(".monitor") && !crus.includes(o.index) && !indisponivel(o))
+                }
+                readonly property var tocando: todosTocando.filter(f => !f.virtualStream && f.properties["media.role"] !== "event"
+                                                                    && !String(f.properties["application.name"] ?? "").startsWith("speech-dispatcher"))
+                readonly property var gravando: todosGravando.filter(f => !f.virtualStream && f.properties["stream.monitor"] !== "true")
+
+                function nomeAparelho(o) {
+                    const p = o.ports[o.activePortIndex]
+                    const n = p ? p.name : ""
+                    if (/Speaker/.test(n)) return "Alto-falantes"
+                    if (/Headphone/.test(n)) return "Fones de ouvido"
+                    if (/HDMI|DisplayPort/.test(n)) return "HDMI"
+                    if (/Headset/.test(n)) return "Microfone do fone"
+                    if (/Mic/.test(n)) return "Microfone interno"
+                    return o.description.replace(/ \(Redrix\)$/, "")
+                }
+                function simbolo(o, entrada) {
+                    const n = (o.ports[o.activePortIndex] || {}).name || ""
+                    if (o.properties["device.api"] === "bluez5" || /head/i.test(o.formFactor)) return entrada ? "headset" : "headphones"
+                    if (/Headphone|Headset/.test(n)) return entrada ? "headset" : "headphones"
+                    if (/HDMI|DisplayPort/.test(n)) return "monitor"
+                    return entrada ? "microphone" : "speaker-high"
+                }
+                function nomeApp(f) { return f.properties["application.name"] || f.properties["application.process.binary"] || f.name }
+                function iconeApp(f) { return f.properties["application.icon_name"] || String(f.properties["application.process.binary"] ?? "").toLowerCase() }
+
+                // uma linha: ícone, nome, valor, trilho e mudo
+                component LinhaVolume: Item {
+                    id: lv
+                    required property var obj
+                    property string nome
+                    property string simbolo        // aparelho: símbolo num círculo (azul = padrão)
+                    property string iconeApp       // app: ícone colorido do app
+                    property bool padrao: false
+                    property bool entrada: false   // microfones e apps gravando
+                    property int maximo: 100       // apps vão a 150% (reforço)
+                    property var destinos: []      // apps: aparelhos para onde o som pode ir
+                    property int destino: -1
+                    signal escolhido()
+                    signal destinoEscolhido(int indice)
+                    width: parent ? parent.width : 0
+                    height: 46 + (escolha.visible ? escolha.height + 6 : 0)
+                    readonly property int vol: Math.round(obj.volume / Vol.PulseAudio.NormalVolume * 100)
+                    property int local: vol
+                    readonly property int mostrado: trilho.mexendo ? local : vol
+                    property bool escolhendo: false
+
+                    Rectangle {
+                        visible: lv.simbolo !== ""
+                        x: 4; y: 10; width: 26; height: 26; radius: 13
+                        color: lv.padrao ? win.azul : Qt.rgba(1, 1, 1, hic.hovered ? 0.22 : 0.14)
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Simbolo { anchors.centerIn: parent; width: 14; height: 14; nome: lv.obj.muted ? (lv.entrada ? "microphone-slash" : "speaker-x") : lv.simbolo; cor: "white" }
+                        HoverHandler { id: hic }
+                        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: lv.escolhido() }
+                    }
+                    Kirigami.Icon {
+                        visible: lv.simbolo === ""
+                        x: 4; y: 10; width: 26; height: 26
+                        source: lv.iconeApp; fallback: "audio-x-generic"
+                        opacity: lv.obj.muted ? 0.4 : 1
+                    }
+                    Texto {
+                        x: 40; y: 4; width: parent.width - x - pct.width - chip.width - 44; elide: Text.ElideRight
+                        text: lv.nome; font.pixelSize: 12
+                    }
+                    Rectangle {   // para onde o som do app vai
+                        id: chip
+                        visible: lv.destinos.length > 1
+                        anchors.right: pct.left; anchors.rightMargin: 8; y: 3
+                        height: 18; radius: 9; width: visible ? tchip.implicitWidth + 16 : 0
+                        color: Qt.rgba(1, 1, 1, lv.escolhendo ? 0.24 : hchip.hovered ? 0.18 : 0.10)
+                        readonly property var atual: lv.destinos.find(d => d.indice === lv.destino)
+                        Texto { id: tchip; anchors.centerIn: parent; font.pixelSize: 10; text: chip.atual ? chip.atual.nome : "—" }
+                        HoverHandler { id: hchip }
+                        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: lv.escolhendo = !lv.escolhendo }
+                    }
+                    Texto {
+                        id: pct
+                        anchors.right: parent.right; anchors.rightMargin: 36; y: 4
+                        text: lv.mostrado + "%"; font.pixelSize: 11; font.features: { "tnum": 1 }
+                        color: lv.mostrado > 100 ? "#ff9f0a" : win.rotulo2
+                    }
+                    Item {   // trilho; acima de 100% (só apps) fica laranja
+                        id: trilho
+                        x: 40; y: 24; width: parent.width - 40 - 36; height: 18
+                        readonly property bool mexendo: arr.active || tq.pressed
+                        readonly property real p: lv.mostrado / lv.maximo
+                        opacity: lv.obj.muted ? 0.45 : 1
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
                         Rectangle {
-                            id: seletor
-                            visible: win.saidas.length > 1
-                            anchors.right: botaoMudo.left; anchors.rightMargin: 44; y: 2
-                            height: 18; radius: 9; width: visible ? ts.implicitWidth + 16 : 0
-                            color: Qt.rgba(1, 1, 1, hsel.hovered ? 0.18 : 0.10)
-                            readonly property var atual: win.saidas.find(o => o.id === linhaApp.modelData.saida)
-                            Texto { id: ts; anchors.centerIn: parent; font.pixelSize: 10; text: (seletor.atual ? seletor.atual.nome : "Saída") + " ⌄" }
-                            HoverHandler { id: hsel }
-                            TapHandler {
-                                gesturePolicy: TapHandler.ReleaseWithinBounds
-                                onTapped: {
-                                    const i = win.saidas.findIndex(o => o.id === linhaApp.modelData.saida)
-                                    const prox = win.saidas[(i + 1) % win.saidas.length]
-                                    win.cc("appsaida " + linhaApp.modelData.id + " " + win.citar(prox.id)); win.cc("apps")
+                            anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2
+                            width: Math.max(4, parent.width * Math.min(1, parent.p))
+                            color: lv.mostrado > 100 ? "#ff9f0a" : win.rotulo
+                        }
+                        Rectangle {   // marca dos 100%
+                            visible: lv.maximo > 100
+                            x: parent.width * 100 / lv.maximo - 0.5; anchors.verticalCenter: parent.verticalCenter
+                            width: 1; height: 8; color: Qt.rgba(1, 1, 1, 0.35)
+                        }
+                        function em(x) {
+                            let v = Math.round(Math.max(0, Math.min(1, x / width)) * lv.maximo)
+                            if (lv.maximo > 100 && Math.abs(v - 100) <= 4) v = 100   // encaixa nos 100%
+                            lv.local = v
+                            lv.obj.volume = Math.round(v / 100 * Vol.PulseAudio.NormalVolume)
+                            if (lv.obj.muted && v > 0) lv.obj.muted = false
+                        }
+                        DragHandler { id: arr; target: null; yAxis.enabled: false; onCentroidChanged: if (active) trilho.em(centroid.position.x) }
+                        TapHandler { id: tq; onTapped: (ev) => trilho.em(ev.position.x) }
+                    }
+                    Rectangle {
+                        anchors.right: parent.right; anchors.rightMargin: 2; y: 16
+                        width: 26; height: 26; radius: 13
+                        color: lv.obj.muted ? "white" : Qt.rgba(1, 1, 1, hmu.hovered ? 0.18 : 0.10)
+                        Simbolo {
+                            anchors.centerIn: parent; width: 13; height: 13
+                            nome: lv.entrada ? (lv.obj.muted ? "microphone-slash" : "microphone") : (lv.obj.muted ? "speaker-x" : "speaker-high")
+                            cor: lv.obj.muted ? "black" : win.rotulo
+                        }
+                        HoverHandler { id: hmu }
+                        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: lv.obj.muted = !lv.obj.muted }
+                    }
+                    Flow {   // escolha da saída/entrada do app
+                        id: escolha
+                        visible: lv.escolhendo
+                        x: 40; y: 48; width: parent.width - 40 - 2; spacing: 6
+                        Repeater {
+                            model: lv.escolhendo ? lv.destinos : []
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool atual: modelData.indice === lv.destino
+                                height: 24; radius: 12; width: td.implicitWidth + 20
+                                color: atual ? win.azul : Qt.rgba(1, 1, 1, hd.hovered ? 0.18 : 0.10)
+                                Texto { id: td; anchors.centerIn: parent; font.pixelSize: 11; text: modelData.nome }
+                                HoverHandler { id: hd }
+                                TapHandler {
+                                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                                    onTapped: { lv.destinoEscolhido(modelData.indice); lv.escolhendo = false }
                                 }
                             }
                         }
-                        Texto {
-                            anchors.right: botaoMudo.left; anchors.rightMargin: 6; y: 4
-                            text: linhaApp.vol + "%"; font.pixelSize: 11
-                            color: linhaApp.vol > 100 ? "#ff9f0a" : win.rotulo2
-                        }
-                        Item {   // trilho: 0–150%, a parte acima de 100% fica laranja (reforço)
-                            id: trilhoApp
-                            x: 40; y: 26; width: parent.width - 40 - 34; height: 14
-                            readonly property real p: linhaApp.vol / 150
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2
-                                width: Math.max(4, parent.width * parent.p)
-                                color: linhaApp.vol > 100 ? "#ff9f0a" : win.rotulo
-                            }
-                            Rectangle {   // marca dos 100%
-                                x: parent.width * 100 / 150 - 0.5; anchors.verticalCenter: parent.verticalCenter
-                                width: 1; height: 8; color: Qt.rgba(1, 1, 1, 0.35)
-                            }
-                            function em(x) {
-                                let v = Math.round(Math.max(0, Math.min(1, x / width)) * 150)
-                                if (Math.abs(v - 100) <= 4) v = 100   // encaixa nos 100%
-                                linhaApp.vol = v
-                                win.cc("appvol " + linhaApp.modelData.id + " " + v)
-                            }
-                            DragHandler { target: null; yAxis.enabled: false; onCentroidChanged: if (active) trilhoApp.em(centroid.position.x) }
-                            TapHandler { onTapped: (ev) => trilhoApp.em(ev.position.x) }
-                        }
-                        Rectangle {
-                            id: botaoMudo
-                            anchors.right: parent.right; anchors.rightMargin: 2; y: 18
-                            width: 26; height: 26; radius: 13
-                            color: linhaApp.modelData.mudo ? "white" : Qt.rgba(1, 1, 1, hmu.hovered ? 0.18 : 0.10)
-                            Simbolo { anchors.centerIn: parent; width: 14; height: 14; nome: linhaApp.modelData.mudo ? "speaker-x" : "speaker-high"; cor: linhaApp.modelData.mudo ? "black" : win.rotulo }
-                            HoverHandler { id: hmu }
-                            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { win.cc("appmudo " + linhaApp.modelData.id); win.cc("apps") } }
-                        }
                     }
                 }
-                Divisor { }
-                Rodape { texto: "Ajustes de Som…"; onClicado: win.rodar("systemsettings kcm_pulseaudio") }
+
+                readonly property var destinosSaida: saidas.map(o => ({ indice: o.index, nome: nomeAparelho(o) }))
+                readonly property var destinosEntrada: entradas.map(o => ({ indice: o.index, nome: nomeAparelho(o) }))
+
+                Column {
+                    id: col
+                    width: mixer.width
+                    Cabecalho { titulo: "Som" }
+                    Secao { text: "Saída" }
+                    Repeater {
+                        model: mixer.saidas
+                        LinhaVolume {
+                            required property var modelData
+                            obj: modelData; nome: mixer.nomeAparelho(modelData); simbolo: mixer.simbolo(modelData, false); padrao: modelData.default
+                            onEscolhido: modelData.default = true
+                        }
+                    }
+                    Secao { visible: mixer.entradas.length > 0; text: "Entrada" }
+                    Repeater {
+                        model: mixer.entradas
+                        LinhaVolume {
+                            required property var modelData
+                            obj: modelData; nome: mixer.nomeAparelho(modelData); simbolo: mixer.simbolo(modelData, true); padrao: modelData.default; entrada: true
+                            onEscolhido: modelData.default = true
+                        }
+                    }
+                    Secao { visible: mixer.tocando.length > 0; text: "Apps" }
+                    Repeater {
+                        model: mixer.tocando
+                        LinhaVolume {
+                            required property var modelData
+                            obj: modelData; nome: mixer.nomeApp(modelData); iconeApp: mixer.iconeApp(modelData); maximo: 150
+                            destinos: mixer.destinosSaida; destino: mixer.real(modelData.deviceIndex)
+                            onDestinoEscolhido: (i) => modelData.deviceIndex = i
+                        }
+                    }
+                    Secao { visible: mixer.gravando.length > 0; text: "Gravando" }
+                    Repeater {
+                        model: mixer.gravando
+                        LinhaVolume {
+                            required property var modelData
+                            obj: modelData; nome: mixer.nomeApp(modelData); iconeApp: mixer.iconeApp(modelData); entrada: true
+                            destinos: mixer.destinosEntrada; destino: modelData.deviceIndex
+                            onDestinoEscolhido: (i) => modelData.deviceIndex = i
+                        }
+                    }
+                    Divisor { }
+                    Rodape { texto: "Ajustes de Som…"; onClicado: win.rodar("systemsettings kcm_pulseaudio") }
+                }
             }
         }
         Component {

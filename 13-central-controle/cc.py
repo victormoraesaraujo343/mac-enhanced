@@ -4,16 +4,10 @@
   cc.py conectar <ssid>      -> conecta (redes conhecidas ou abertas; as outras abrem os Ajustes)
   cc.py bt                   -> Bluetooth: [{mac, nome, conectado}]
   cc.py btalternar <mac>     -> conecta/desconecta
-  cc.py saidas               -> Som: [{id, nome, ativa}]
-  cc.py saida <id>           -> troca a saída padrão
   cc.py luz                  -> {"luz": true|false}  (Luz Noturna)
   cc.py teclado [N]          -> {"teclado": 0..100} / define o brilho do teclado
   cc.py telas                -> [{nome, ligada, interna}]
   cc.py bateria              -> {pct, estado, tempo, tomada, pouca}  (menu da bateria na barra)
-  cc.py apps                 -> mixer por app: [{id, nome, icone, volume, mudo}]
-  cc.py appvol <id> <0..150> -> volume do app (acima de 100 = reforço, como no Vorssaint)
-  cc.py appmudo <id>         -> silencia/volta o app
-  cc.py appsaida <id> <saida> -> manda o som do app para outra saída (música no alto-falante, chamada no fone)
 """
 import json
 import re
@@ -71,35 +65,6 @@ def btalternar(mac):
     sh("bluetoothctl", "disconnect" if "Connected: yes" in info else "connect", mac)
 
 
-def nome_saida(s):
-    porta = next((p for p in s.get("ports", []) if p.get("name") == s.get("active_port")), {})
-    n = porta.get("name", "")
-    if "Speaker" in n:
-        return "Alto-falantes"
-    if "Headphones" in n:
-        return "Fones de Ouvido"
-    if "HDMI" in n:
-        return "HDMI / DisplayPort"
-    return s.get("description", s["name"])
-
-
-def saidas():
-    try:
-        lista = json.loads(sh("pactl", "-f", "json", "list", "sinks") or "[]")
-    except ValueError:
-        lista = []
-    padrao = sh("pactl", "get-default-sink").strip()
-    saida = []
-    for s in lista:
-        if s["name"].startswith("effect_"):
-            continue  # filtros (EQ) não são saídas
-        porta = next((p for p in s.get("ports", []) if p.get("name") == s.get("active_port")), {})
-        if porta.get("availability") == "not available":
-            continue  # fone/HDMI desconectado
-        saida.append({"id": s["name"], "nome": nome_saida(s), "ativa": s["name"] == padrao})
-    return saida
-
-
 def luz_alternar():
     """Liga/desliga a Luz Noturna em modo constante (como o Night Shift ligado na Central do Mac).
     O KWin só relê com --notify, e o modo tem que ser gravado antes do Active."""
@@ -140,36 +105,6 @@ def telas():
     return saida
 
 
-def apps():
-    """Fluxos de áudio tocando agora (sink-inputs), um por app."""
-    try:
-        lista = json.loads(sh("pactl", "-f", "json", "list", "sink-inputs") or "[]")
-    except ValueError:
-        lista = []
-    try:
-        sinks = json.loads(sh("pactl", "-f", "json", "list", "sinks") or "[]")
-    except ValueError:
-        sinks = []
-    nomes_saida = {k["index"]: k["name"] for k in sinks}
-    # o EQ dos alto-falantes (effect_input.…) aparece como a saída dos alto-falantes
-    falante = next((k["name"] for k in sinks if "Speaker" in (k.get("active_port") or "") or "Speaker" in k["name"]), "")
-    for k in sinks:
-        if k["name"].startswith("effect_input"):
-            nomes_saida[k["index"]] = falante
-    saida = []
-    for f in lista:
-        pr = f.get("properties", {})
-        if pr.get("media.role") == "event" or pr.get("node.virtual") == "true":
-            continue   # sons do sistema e filtros (o EQ B&O é um fluxo virtual) não entram
-        canais = f.get("volume", {}).values()
-        vols = [int(str(c.get("value_percent", "0")).rstrip("%")) for c in canais] or [0]
-        nome = pr.get("application.name") or pr.get("application.process.binary") or "App"
-        icone = pr.get("application.icon_name") or (pr.get("application.process.binary") or "").lower() or "audio-x-generic"
-        saida.append({"id": f["index"], "nome": nome, "icone": icone, "volume": max(vols), "mudo": f.get("mute", False),
-                      "saida": nomes_saida.get(f.get("sink"), "")})
-    return saida
-
-
 def bateria():
     info = sh("upower", "-i", "/org/freedesktop/UPower/devices/battery_BAT0")
     campo = lambda k: (re.search(r"^\s*" + k + r":\s*(.+)$", info, re.M) or [None, ""])[1].strip()
@@ -196,28 +131,12 @@ if __name__ == "__main__":
         print(json.dumps(bt(), ensure_ascii=False))
     elif c == "btalternar":
         btalternar(a[0])
-    elif c == "saidas":
-        print(json.dumps(saidas(), ensure_ascii=False))
-    elif c == "saida":
-        sh("pactl", "set-default-sink", a[0])
     elif c == "luzalternar":
         luz_alternar()
     elif c == "luz":
         print(json.dumps(luz()))
     elif c == "teclado":
         print(json.dumps(teclado(a[0] if a else None)))
-    elif c == "apps":
-        print(json.dumps(apps(), ensure_ascii=False))
-    elif c == "appvol":
-        sh("pactl", "set-sink-input-volume", a[0], f"{max(0, min(150, int(a[1])))}%")
-    elif c == "appsaida":
-        destino = a[1]
-        if "Speaker" in destino:   # alto-falantes: passa pelo EQ, como o resto do sistema
-            eq = next((l.split()[1] for l in sh("pactl", "list", "short", "sinks").splitlines() if "effect_input" in l), "")
-            destino = eq or destino
-        sh("pactl", "move-sink-input", a[0], destino)
-    elif c == "appmudo":
-        sh("pactl", "set-sink-input-mute", a[0], "toggle")
     elif c == "bateria":
         print(json.dumps(bateria(), ensure_ascii=False))
     elif c == "telas":
