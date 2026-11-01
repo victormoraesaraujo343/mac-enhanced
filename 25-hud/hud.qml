@@ -22,7 +22,7 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight
     LayerShell.Window.margins.top: 2
     LayerShell.Window.margins.right: 4
-    LayerShell.Window.exclusionZone: -1
+    // exclusionZone 0 (padrão): o compositor põe a janela abaixo da barra, como o HUD do Mac
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     // só mostra: não recebe clique nem toque (a região de entrada fica vazia)
     AreaDeEntrada { visible: false }
