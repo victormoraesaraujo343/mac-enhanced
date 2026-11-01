@@ -102,6 +102,19 @@ Window {
     }
     property bool testeExpandido: false
 
+    // ---- arrastar para reordenar / tirar do Dock (como no Mac) ----------------------------------
+    property int arrastando: -1          // índice do app sendo arrastado (-1 = nenhum)
+    property int alvoArrasto: -1         // onde ele vai cair
+    property bool removendo: false       // arrastado para fora do Dock: soltar tira o ícone
+    property point pontoArrasto: Qt.point(0, 0)   // na cena
+    property var iconeArrasto: null
+    function deslocamento(k) {           // os outros abrem espaço para o ícone arrastado
+        if (arrastando < 0 || k === arrastando || removendo) return 0
+        if (arrastando < alvoArrasto && k > arrastando && k <= alvoArrasto) return -casa
+        if (arrastando > alvoArrasto && k < arrastando && k >= alvoArrasto) return casa
+        return 0
+    }
+
     // --perf: registra o intervalo entre quadros (ms) para medir a fluidez das animações
     readonly property bool perf: Qt.application.arguments.indexOf("--perf") >= 0
     property real ultimoQuadro: 0
@@ -205,7 +218,9 @@ Window {
                     property real pulo: 0
                     width: win.casa * s
                     height: win.icone
-
+                    // abre espaço durante o arrasto de outro ícone
+                    transform: Translate { x: win.deslocamento(app.index); Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
+                    opacity: win.arrastando === app.index ? 0 : 1
                     Kirigami.Icon {
                         id: figura
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -236,6 +251,30 @@ Window {
                     onIniciandoChanged: if (iniciando && !pulando.running) pulando.start()
 
                     HoverHandler { id: hoverApp }
+                    DragHandler {
+                        id: arrasto
+                        target: null
+                        dragThreshold: 10
+                        onActiveChanged: {
+                            if (active) {
+                                menu.fechar(); win.fator = 0
+                                win.iconeArrasto = app.model.decoration
+                                win.arrastando = app.index; win.alvoArrasto = app.index; win.removendo = false
+                            } else if (win.arrastando === app.index) {
+                                const url = String(app.model.LauncherUrlWithoutIcon || "")
+                                if (win.removendo && url) tarefas.requestRemoveLauncher(url)
+                                else if (win.alvoArrasto !== app.index) tarefas.move(app.index, win.alvoArrasto)
+                                win.arrastando = -1; win.alvoArrasto = -1; win.removendo = false
+                            }
+                        }
+                        onCentroidChanged: {
+                            if (!active) return
+                            win.pontoArrasto = centroid.scenePosition
+                            const p = linha.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y)
+                            win.alvoArrasto = Math.max(0, Math.min(win.nApps - 1, Math.floor(p.x / win.casa)))
+                            win.removendo = p.y < -90      // bem acima do Dock: "Remover"
+                        }
+                    }
                     TapHandler {
                         id: toque
                         acceptedButtons: Qt.LeftButton
@@ -308,13 +347,29 @@ Window {
             }
         }
 
+        // ícone arrastado (segue o dedo/mouse) e o aviso "Remover" quando sai do Dock
+        Item {
+            visible: win.arrastando >= 0
+            x: win.pontoArrasto.x - win.icone / 2; y: win.pontoArrasto.y - win.icone / 2
+            width: win.icone; height: win.icone
+            Kirigami.Icon { anchors.fill: parent; source: win.iconeArrasto; roundToIconSize: false; opacity: win.removendo ? 0.6 : 1 }
+            Rectangle {
+                visible: win.removendo
+                anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.top; anchors.bottomMargin: 6
+                width: tr.implicitWidth + 20; height: 24; radius: 12; color: Qt.rgba(0.14, 0.14, 0.16, 0.92)
+                Text { id: tr; anchors.centerIn: parent; text: "Remover"; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
+            }
+        }
+        // durante o arrasto a janela inteira recebe o ponteiro (o ícone pode sair do Dock)
+        AreaDeEntrada { anchors.fill: parent; visible: win.arrastando >= 0 }
+
         // ---- nome em cápsula acima do ícone --------------------------------------------------------
         Rectangle {
             id: nome
             property Item alvo: null
             property string rotulo: ""
             function mostrar(item, texto) { alvo = item; rotulo = texto }
-            readonly property bool visivel: alvo !== null && win.fator > 0.5 && (hover.hovered || win.testeExpandido) && !menu.aberto && !pilha.aberta
+            readonly property bool visivel: alvo !== null && win.arrastando < 0 && win.fator > 0.5 && (hover.hovered || win.testeExpandido) && !menu.aberto && !pilha.aberta
                                             && (hoverAlgum())
             function hoverAlgum() { return true }
             visible: opacity > 0
