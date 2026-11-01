@@ -59,7 +59,7 @@ Window {
     Timer { id: fimAviso; onTriggered: win.aviso = null }
 
     // atividade compacta que está aparecendo (fechada)
-    readonly property string atividade: aviso ? "aviso" : timerAtivo ? "timer" : baixando ? "download" : tocando ? "musica"
+    readonly property string atividade: aviso ? "aviso" : timerAtivo ? "timer" : pomodoro.fase !== "" ? "foco" : baixando ? "download" : tocando ? "musica"
                                       : agenteTrabalhando ? "agente" : ""
 
     // ---- tamanhos --------------------------------------------------------------------------------
@@ -215,6 +215,11 @@ Window {
         property string cidade: ""                        // clima: vazio = nada vai para a internet
         property string appsOcultos: ""                   // ids fora da tela Apps
         property string atalhosLaterais: ""               // 5 ids; vazio = Registro.atalhosPadrao
+        property int pomodoroFoco: 25
+        property int pomodoroPausa: 5
+        property int lembreteAgua: 0                      // minutos; 0 = desligado
+        property int lembretePostura: 0
+        property string servidor: ""                      // aparelho do Tailscale marcado como servidor
     }
 
     // ---- letras (NotchLyricsService do Vorssaint): LRCLIB, sincronizadas com a posição ----------
@@ -277,6 +282,7 @@ Window {
             // abre na página da atividade que está aparecendo; senão, na última usada
             if (atividade === "musica" || (atividade === "aviso" && aviso.secao === "musica")) secao = "musica"
             else if (atividade === "timer") secao = "timer"
+            else if (atividade === "foco") secao = "foco"
             else if (atividade === "download" || (atividade === "aviso" && aviso.secao === "downloads")) secao = "downloads"
             else if (atividade === "agente" || (atividade === "aviso" && aviso.secao === "agentes")) secao = "agentes"
             else if (secao === "secoes") secao = temMusica ? "musica" : "secoes"
@@ -357,7 +363,7 @@ Window {
     P5S.DataSource {
         engine: "executable"
         interval: 1500
-        connectedSources: (win.aberta && win.secao === "sistema") || (win.atividade === "" && win.cartaoMostrado === "sistema") || (win.emPrevia && win.cartoesProntos.indexOf("sistema") >= 0)
+        connectedSources: (win.aberta && (win.secao === "sistema" || win.secao === "rede")) || (win.atividade === "" && win.cartaoMostrado === "sistema") || (win.emPrevia && win.cartoesProntos.indexOf("sistema") >= 0)
                           ? ["python3 '" + win.scriptSistema + "'"] : []
         onNewData: (fonte, dados) => {
             try {
@@ -515,6 +521,7 @@ Window {
     Timer { id: atrasoPrevia; interval: 120; onTriggered: if (!win.aberta) win.emPrevia = true }
     Timer { id: fimPrevia; interval: 220; onTriggered: win.emPrevia = false }
     readonly property string resumoAtividade: atividade === "timer" ? "Timer  ·  " + mmss(timer.restante)
+        : atividade === "foco" ? (pomodoro.fase === "foco" ? "Foco" : "Pausa") + "  ·  " + mmss(pomodoro.restante)
         : atividade === "download" ? (dl.andamento[0]?.nome ?? "Baixando")
         : atividade === "agente" ? ((agentes.claude?.estado === "trabalhando" ? "Claude" : "Codex") + " trabalhando"
                                     + ((agentes.claude?.estado === "trabalhando" ? agentes.claude : agentes.codex)?.projeto ? "  ·  " + (agentes.claude?.estado === "trabalhando" ? agentes.claude : agentes.codex).projeto : ""))
@@ -525,6 +532,42 @@ Window {
     property var mouseNoPalco: null
     property real dxToque: 0
     property real ultimoToque: 0        // o Qt também gera "mouse" a partir do toque: ignora logo depois
+
+    // ---- Foco (Pomodoro): blocos de foco com o Não Perturbe ligado (foco.service) e pausas ----
+    QtObject {
+        id: pomodoro
+        property string fase: ""          // "" | foco | pausa
+        property int restante: 0
+        property int ciclos: 0            // blocos de foco completos hoje (nesta sessão)
+        readonly property int minFoco: ajustes.pomodoroFoco
+        readonly property int minPausa: ajustes.pomodoroPausa
+        function comecar() { fase = "foco"; restante = minFoco * 60; win.rodarComando("systemctl --user start foco.service") }
+        function parar() { if (fase === "foco") win.rodarComando("systemctl --user stop foco.service"); fase = ""; restante = 0 }
+        function proxima() {
+            if (fase === "foco") {
+                ciclos++; win.rodarComando("systemctl --user stop foco.service")
+                fase = "pausa"; restante = minPausa * 60
+                win.avisar("Pausa de " + minPausa + " min", "#30d158", 6000, 2); win.aviso.secao = "foco"
+            } else { fase = ""; restante = 0; win.avisar("Pausa terminou", "#bf5af2", 6000, 2); win.aviso.secao = "foco" }
+        }
+    }
+    Timer { interval: 1000; repeat: true; running: pomodoro.fase !== ""; onTriggered: { pomodoro.restante--; if (pomodoro.restante <= 0) pomodoro.proxima() } }
+    property alias pomodoro: pomodoro
+
+    // ---- Lembretes: água e postura, de tempos em tempos (0 = desligado) ----
+    property int coposHoje: 0
+    property string diaCopos: ""
+    function bebiAgua() { const d = new Date().toDateString(); if (diaCopos !== d) { diaCopos = d; coposHoje = 0 } coposHoje++ }
+    Timer {
+        interval: Math.max(1, ajustes.lembreteAgua) * 60000; repeat: true; running: ajustes.lembreteAgua > 0
+        onTriggered: { win.avisar("Hora de beber água", "#64d2ff", 8000, 1); win.aviso.secao = "lembretes" }
+    }
+    Timer {
+        interval: Math.max(1, ajustes.lembretePostura) * 60000; repeat: true; running: ajustes.lembretePostura > 0
+        onTriggered: { win.avisar("Ajuste a postura", "#ff9f0a", 8000, 1); win.aviso.secao = "lembretes" }
+    }
+    P5S.DataSource { id: execGeral; engine: "executable"; onNewData: (f) => disconnectSource(f) }
+    function rodarComando(cmd) { execGeral.connectSource(cmd + " #" + Date.now()) }
 
     readonly property color laranja: "#ff9f0a"
     readonly property color secundario: Qt.rgba(1, 1, 1, 0.6)
@@ -701,7 +744,10 @@ Window {
     ServicoDBus {
         nome: "org.redrix.Ilha"
         estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
-        onChamada: (tipo, valor, texto) => { if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() } }
+        onChamada: (tipo, valor, texto) => {
+            if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() }
+            else if (tipo === "alternar") win.aberta ? win.fechar() : win.abrir(false)     // atalho de teclado
+        }
     }
     // liga o eq.py só com música tocando
     P5S.DataSource { id: execEq; engine: "executable"; onNewData: (f) => disconnectSource(f) }
@@ -849,6 +895,19 @@ Window {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
                         text: win.mmss(timer.restante); color: win.laranja
+                        font.pixelSize: Math.min(16, win.barra - 12); font.weight: Font.Medium; font.features: { "tnum": 1 }
+                    }
+                }
+                // foco (Pomodoro): roxo no foco, verde na pausa
+                Item {
+                    anchors.fill: parent
+                    visible: win.atividade === "foco"
+                    readonly property color cor: pomodoro.fase === "foco" ? "#bf5af2" : "#30d158"
+                    Icone { x: compacta.recuo + 4; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; nome: pomodoro.fase === "foco" ? "brain" : "coffee"; cor: parent.cor }
+                    MeioCompacto { esquerda: 30; direita: 60; texto: pomodoro.fase === "foco" ? "Foco" : "Pausa"; cor: parent.cor }
+                    Text {
+                        anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
+                        text: win.mmss(pomodoro.restante); color: parent.cor
                         font.pixelSize: Math.min(16, win.barra - 12); font.weight: Font.Medium; font.features: { "tnum": 1 }
                     }
                 }

@@ -20,6 +20,12 @@ var apps = [
     { id: "notas",      nome: "Notas",      icone: "note-pencil",       cor: "#ffd60a", largura: 504, altura: 186, pagina: "apps/notas/Pagina.qml" },
     { id: "sistema",    nome: "Sistema",    icone: "cpu",               cor: "#30d158", largura: 504, altura: 110, pagina: "apps/sistema/Pagina.qml" },
     { id: "downloads",  nome: "Downloads",  icone: "download-simple",   cor: "#0a84ff", largura: 504, altura: 150, pagina: "apps/downloads/Pagina.qml" },
+    { id: "celular",    nome: "Celular",    icone: "device-mobile",     cor: "#30d158", largura: 504, altura: 96,  pagina: "apps/celular/Pagina.qml" },
+    { id: "rede",       nome: "Rede",       icone: "globe",             cor: "#64d2ff", largura: 504, altura: 150, pagina: "apps/rede/Pagina.qml" },
+    { id: "area",       nome: "Copiados",   icone: "clipboard-text",    cor: "#ac8e68", largura: 504, altura: 186, pagina: "apps/area/Pagina.qml" },
+    { id: "camera",     nome: "Câmera",     icone: "camera",            cor: "#8e8e93", largura: 344, altura: 194, pagina: "apps/camera/Pagina.qml" },
+    { id: "foco",       nome: "Foco",       icone: "brain",             cor: "#bf5af2", largura: 504, altura: 140, pagina: "apps/foco/Pagina.qml" },
+    { id: "lembretes",  nome: "Lembretes",  icone: "bell-ringing",      cor: "#64d2ff", largura: 504, altura: 150, pagina: "apps/lembretes/Pagina.qml" },
     { id: "ajustes",    nome: "Ajustes",    icone: "gear-six",          cor: "#98989d", largura: 504, altura: 236, pagina: "apps/ajustes/Pagina.qml" },
     { id: "secoes",     nome: "Apps",       icone: "squares-four",      cor: "#ffffff", largura: 504, altura: 180, pagina: "embutida", naGrade: false }
 ]

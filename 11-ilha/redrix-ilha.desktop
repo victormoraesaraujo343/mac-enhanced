@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Ilha
+Icon=view-list-icons
+Exec=qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.alternar
+NoDisplay=true

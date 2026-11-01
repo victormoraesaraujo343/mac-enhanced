@@ -5,6 +5,8 @@ After=plasma-plasmashell.service
 
 [Service]
 Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+# o app Câmera: o backend GStreamer do Qt Multimedia enxerga a câmera do libcamera (o FFmpeg não)
+Environment=QT_MEDIA_BACKEND=gstreamer
 ExecStart=/usr/bin/qml6 @REPO@/11-ilha/ilha.qml
 Restart=on-failure
 RestartSec=3

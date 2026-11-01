@@ -16,7 +16,7 @@ Item {
     property var ilha: null
     property string aba: "pilula"
     // altura de cada aba (a ilha se ajusta ao conteúdo): abas + 12 + conteúdo
-    readonly property real altura: 24 + 12 + (aba === "apps" ? 142 : aba === "atalhos" ? 116 : 142)
+    readonly property real altura: 24 + 12 + (aba === "apps" ? 142 : aba === "atalhos" ? 139 : 142)
     // abas, como as de Ajustes do Sistema do Mac
     Row {
         id: abas
@@ -128,7 +128,7 @@ Item {
             columns: 2; columnSpacing: 20; rowSpacing: 3
             Repeater {
                 model: [
-                    ["Passar o mouse", "prévia"], ["Clique", "abre"], ["Rolar ↓ / ↑", "abre / fecha"],
+                    ["⌘⇧Espaço", "abre / fecha"], ["Passar o mouse", "prévia"], ["Clique", "abre"], ["Rolar ↓ / ↑", "abre / fecha"],
                     ["Dois dedos ↔", "troca cartão/música"], ["Shift + roda", "troca cartão/música"], ["Clique direito", "Ajustes"],
                     ["Esc ou clicar fora", "fecha"], ["Arrastar arquivo ao topo", "Prateleira"],
                     ["Dedo: tocar · segurar", "abre · Ajustes"], ["Dedo: arrastar ↔", "troca cartão/música"] ]

@@ -14,8 +14,70 @@ import "../comum"
 Item {
     id: pagina
     property var ilha: null
+
+    // ---- enviar pelo LocalSend (protocolo aberto; localsend.py) ----
+    readonly property string script: Qt.resolvedUrl("localsend.py").toString().replace("file://", "")
+    property string envio: ""            // "" | procurando | escolher | enviando | ok | erro
+    property var aparelhos: []
+    property string detalhe: ""
+    readonly property bool comBarra: ilha.modeloPrateleira.count > 0 && !ilha.arrastando
+    readonly property real altura: 150 + (comBarra ? 40 : 0)
+    function citar(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
+    P5S.DataSource {
+        id: execLs; engine: "executable"
+        onNewData: (f, d) => {
+            const saida = String(d["stdout"] || "").trim()
+            if (f.includes(" descobrir")) {
+                try { pagina.aparelhos = JSON.parse(saida) } catch (e) { pagina.aparelhos = [] }
+                pagina.envio = "escolher"
+            } else {
+                const linhas = saida.split("\n").filter(x => x); let ult = {}
+                try { ult = JSON.parse(linhas[linhas.length - 1] || "{}") } catch (e) {}
+                pagina.envio = ult.etapa === "ok" ? "ok" : "erro"
+                pagina.detalhe = ult.etapa === "ok" ? "" : (ult.motivo === "recusado" ? "Recusado" : "Não foi possível enviar")
+                if (ult.etapa === "ok") { ilha.avisar("Enviado pelo LocalSend", "#30d158", 4000, 1) }
+            }
+            disconnectSource(f)
+        }
+    }
+    function procurar() { envio = "procurando"; execLs.connectSource("python3 " + citar(script) + " descobrir #" + Date.now()) }
+    function enviar(a) {
+        envio = "enviando"; detalhe = a.nome
+        let arqs = []
+        for (let i = 0; i < ilha.modeloPrateleira.count; i++) arqs.push(citar(ilha.modeloPrateleira.get(i).url))
+        execLs.connectSource("python3 " + citar(script) + " enviar " + a.ip + " " + a.porta + " " + arqs.join(" ") + " #" + Date.now())
+    }
+
+    Row {
+        visible: pagina.comBarra
+        anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
+        height: 30; spacing: 6
+        Pilula {
+            visible: pagina.envio === "" || pagina.envio === "ok" || pagina.envio === "erro" || (pagina.envio === "escolher" && !pagina.aparelhos.length)
+            texto: pagina.envio === "escolher" ? "Procurar de novo" : "Enviar com LocalSend"; corTexto: "white"; fundo: Qt.rgba(10 / 255, 132 / 255, 1, 0.35)
+            onClicado: pagina.procurar()
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pagina.envio !== "escolher" && pagina.envio !== ""
+            text: pagina.envio === "procurando" ? "Procurando aparelhos…" : pagina.envio === "enviando" ? "Esperando " + pagina.detalhe + " aceitar…"
+                  : pagina.envio === "ok" ? "Enviado" : pagina.detalhe
+            color: pagina.envio === "erro" ? "#ff453a" : pagina.envio === "ok" ? "#30d158" : ilha.secundario; font.pixelSize: 12
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: pagina.envio === "escolher" && !pagina.aparelhos.length
+            text: "Nenhum LocalSend aberto na rede"; color: ilha.secundario; font.pixelSize: 12
+        }
+        Repeater {
+            model: pagina.envio === "escolher" ? pagina.aparelhos : []
+            Pilula { required property var modelData; texto: modelData.nome; corTexto: "white"; fundo: Qt.rgba(1, 1, 1, 0.12); onClicado: pagina.enviar(modelData) }
+        }
+    }
+
     Item {
         anchors.fill: parent
+        anchors.bottomMargin: pagina.comBarra ? 40 : 0
         Shape {   // vazia: retângulo tracejado
             anchors.fill: parent
             visible: ilha.modeloPrateleira.count === 0 || ilha.arrastando
@@ -31,7 +93,7 @@ Item {
             anchors.centerIn: parent; spacing: 8
             visible: ilha.modeloPrateleira.count === 0 || ilha.arrastando
             Icone { anchors.horizontalCenter: parent.horizontalCenter; width: 26; height: 26; nome: "arrow-down"; peso: "regular"; cor: Qt.rgba(1, 1, 1, 0.5) }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ilha.arrastando ? "Solte para guardar na ilha.modeloPrateleira" : "Arraste arquivos até o topo da tela"; color: ilha.secundario; font.pixelSize: 12 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ilha.arrastando ? "Solte para guardar na prateleira" : "Arraste arquivos até o topo da tela"; color: ilha.secundario; font.pixelSize: 12 }
         }
         ListView {
             anchors.fill: parent
