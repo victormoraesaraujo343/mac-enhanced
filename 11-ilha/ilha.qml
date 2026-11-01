@@ -64,7 +64,8 @@ Window {
     readonly property real largCompacta: atividade === "" ? (cartaoMostrado ? Math.max(130, ocioso.larguraNatural + 30) : 104)
                                        : atividade === "aviso" ? Math.min(textoAviso.implicitWidth + 56, 440)
                                        : 344
-    // páginas: largura natural (música/timer 344) ou 560; altura = 36 + 12 + conteúdo + 16
+    // páginas: largura natural (música/timer 344) ou 504, + 22 de cada lado; altura = 36 + 12 + conteúdo + 22
+    readonly property real margem: 22   // mesma folga nas laterais e embaixo
     readonly property var paginas: ({
         musica:     { w: 344, h: verLetras ? 146 + 126 : 146 },
         timer:      { w: 344, h: 170 },
@@ -73,11 +74,15 @@ Window {
         secoes:     { w: 504, h: 186 },
         notas:      { w: 504, h: 186 },
         downloads:  { w: 504, h: 150 },
-        sistema:    { w: 504, h: 150 } })
-    readonly property real largAberta: paginas[secaoMostrada].w + 56
-    readonly property real altAberta: 36 + 12 + paginas[secaoMostrada].h + 16
-    readonly property real alvoW: (aberta || arrastando) ? largAberta + 2 * ombro(altAberta) : largCompacta + 2 * ombro(barra)
-    readonly property real alvoH: (aberta || arrastando) ? altAberta : barra
+        sistema:    { w: 504, h: 110 } })   // os cards têm ~105 de conteúdo: sem sobra embaixo
+    readonly property real largAberta: paginas[secaoMostrada].w + 2 * margem
+    readonly property real altAberta: 36 + 12 + paginas[secaoMostrada].h + margem
+    readonly property bool mostraPrevia: emPrevia && !aberta && !arrastando
+    readonly property real largPrevia: atividade === "musica" ? 400
+        : Math.min(560, Math.max(largCompacta + 40, previaConteudo.implicitWidth + 44))
+    readonly property real altPrevia: atividade === "musica" ? 64 : atividade !== "" ? 64 : 44
+    readonly property real alvoW: (aberta || arrastando) ? largAberta + 2 * ombro(altAberta) : mostraPrevia ? largPrevia : largCompacta + 2 * ombro(barra)
+    readonly property real alvoH: (aberta || arrastando) ? altAberta : mostraPrevia ? altPrevia : barra
 
     // largura/altura animadas em molas separadas (crescer com um pouco de rebote, encolher seco)
     property real ilhaW: alvoW
@@ -95,10 +100,13 @@ Window {
     // era redimensionada a cada quadro do fechamento: engasgava (14% de quadros perdidos). Quem
     // define onde o clique pega são as AreaDeEntrada (a forma da ilha e os botões redondos).
     readonly property bool comBotoes: aberta && !arrastando
-    readonly property real altMax: 36 + 12 + (146 + 126) + 16   // a maior página: música com letra
-    readonly property real largMax: 504 + 56 + 2 * ombro(altMax)
-    width: Math.ceil(largMax) + 2 * gutter
-    height: Math.ceil(altMax) + gutter + respiro
+    readonly property real altMax: 36 + 12 + (146 + 126) + margem   // a maior página: música com letra
+    readonly property real largMax: 504 + 2 * margem + 2 * ombro(altMax)
+    // + folga das dicas: o nome dos botões laterais aparece ao lado deles e era cortado na borda
+    // da janela (a região de clique é das AreaDeEntrada, então a folga não pega clique)
+    readonly property real folgaDica: 90
+    width: Math.ceil(largMax) + 2 * gutter + 2 * folgaDica
+    height: Math.ceil(altMax) + gutter + respiro + 40
     color: "transparent"
     flags: Qt.FramelessWindowHint
     visible: true
@@ -156,7 +164,7 @@ Window {
     }
     onChaveMusicaChanged: buscarLetra()
     onVerLetrasChanged: { buscarLetra(); sincronizarPosicao() }
-    onAbertaChanged: sincronizarPosicao()
+    onAbertaChanged: { sincronizarPosicao(); if (aberta) emPrevia = false }
     function sincronizarPosicao() { if (player) { player.updatePosition(); posBase = player.position / 1e6; tBase = Date.now(); agora = tBase } }
     P5S.DataSource {
         id: execLetras
@@ -272,7 +280,7 @@ Window {
     P5S.DataSource {
         engine: "executable"
         interval: 1500
-        connectedSources: (win.aberta && win.secao === "sistema") || (win.atividade === "" && win.cartaoMostrado === "sistema")
+        connectedSources: (win.aberta && win.secao === "sistema") || (win.atividade === "" && win.cartaoMostrado === "sistema") || (win.emPrevia && win.cartoesProntos.indexOf("sistema") >= 0)
                           ? ["python3 '" + win.scriptSistema + "'"] : []
         onNewData: (fonte, dados) => {
             try {
@@ -406,8 +414,8 @@ Window {
         if (!ligado && ajustes.cartaoFixo === c) ajustes.cartaoFixo = ""
     }
     // o que o cartão mostra: ícone (Phosphor) ou bolinha, texto
-    readonly property var cartao: {
-        const c = cartaoMostrado
+    readonly property var cartao: dadosCartao(cartaoMostrado)
+    function dadosCartao(c) {
         if (c === "claude") {
             const l = limitesClaude
             return { ponto: tintas.claude, partes: l.map(j => ({ r: j.rotulo, v: j.usado + "%" })) }
@@ -424,6 +432,16 @@ Window {
         }
         return { partes: [] }
     }
+    // prévia (1ª etapa): o mouse sobre a pílula a deixa um pouco maior, com mais informação;
+    // o clique abre tudo (2ª etapa). Com o dedo não há "passar por cima": o toque abre direto.
+    property bool emPrevia: false
+    Timer { id: atrasoPrevia; interval: 120; onTriggered: if (!win.aberta && !win.menuPilula) win.emPrevia = true }
+    Timer { id: fimPrevia; interval: 220; onTriggered: win.emPrevia = false }
+    readonly property string resumoAtividade: atividade === "timer" ? "Timer  ·  " + mmss(timer.restante)
+        : atividade === "download" ? (dl.andamento[0]?.nome ?? "Baixando")
+        : atividade === "agente" ? ((agentes.claude?.estado === "trabalhando" ? "Claude" : "Codex") + " trabalhando"
+                                    + ((agentes.claude?.estado === "trabalhando" ? agentes.claude : agentes.codex)?.projeto ? "  ·  " + (agentes.claude?.estado === "trabalhando" ? agentes.claude : agentes.codex).projeto : ""))
+        : atividade === "aviso" ? (aviso?.texto ?? "") : ""
     property bool menuPilula: false
     // mouse ou dedo: o último que tocou a ilha decide o comportamento (o dedo não tem "chegar perto")
     property bool modoToque: false
@@ -435,6 +453,31 @@ Window {
     readonly property color secundario: Qt.rgba(1, 1, 1, 0.6)
 
     // ---- componentes ------------------------------------------------------------------------------
+    // um cartão em linha: bolinha ou ícone, e as partes (rótulo apagado, valor branco)
+    component LinhaCartao: Row {
+        property var dados: ({ partes: [] })
+        spacing: 7
+        Rectangle {
+            visible: !!dados.ponto; anchors.verticalCenter: parent.verticalCenter
+            width: 8; height: 8; radius: 4; color: dados.ponto ?? "white"
+        }
+        Icone {
+            visible: !!dados.icone; anchors.verticalCenter: parent.verticalCenter
+            width: 16; height: 16; nome: dados.icone ?? ""; cor: dados.cor ?? "white"
+        }
+        Repeater {
+            model: dados.partes
+            delegate: Row {
+                required property var modelData
+                required property int index
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                leftPadding: index > 0 ? 5 : 0
+                Text { visible: text !== ""; text: modelData.r; color: Qt.rgba(1, 1, 1, 0.5); font.pixelSize: 12; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95); font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
+            }
+        }
+    }
     component ItemMenu: Rectangle {
         id: im
         property string rotulo
@@ -556,7 +599,7 @@ Window {
     Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
     ServicoDBus {
         nome: "org.redrix.Ilha"
-        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|toque=" + win.modoToque + "|menu=" + win.menuPilula + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
+        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|menu=" + win.menuPilula + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
         onChamada: (tipo, valor, texto) => { if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() } }
     }
     // liga o eq.py só com música tocando
@@ -826,11 +869,62 @@ Window {
                 }
             }
 
+            // ---- prévia (mouse por cima da pílula) ----
+            Item {
+                id: previaVista
+                anchors.fill: parent
+                opacity: win.mostraPrevia && ilha.height > win.barra + 10 ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 160 } }
+                // música: capa, título e artista, equalizador
+                Item {
+                    anchors.fill: parent
+                    visible: win.atividade === "musica"
+                    Item {
+                        id: capaPrevia
+                        x: 10; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44
+                        Image { id: capaPreviaImg; anchors.fill: parent; source: win.player?.artUrl ?? ""; fillMode: Image.PreserveAspectCrop; visible: false; sourceSize: Qt.size(96, 96) }
+                        Kirigami.ShadowedTexture { anchors.fill: parent; radius: 10; source: capaPreviaImg; color: "#1c1c1e" }
+                    }
+                    Column {
+                        x: capaPrevia.x + capaPrevia.width + 12; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x - 50; spacing: 2
+                        Text { width: parent.width; elide: Text.ElideRight; text: win.player?.track ?? ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { width: parent.width; elide: Text.ElideRight; text: win.player?.artist ?? ""; color: win.secundario; font.pixelSize: 12 }
+                    }
+                    Equalizador { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; height: 16; cor: win.tom; ativo: win.tocando }
+                }
+                // o resto: a atividade (se houver) e todos os cartões lado a lado
+                Column {
+                    id: previaConteudo
+                    anchors.centerIn: parent
+                    visible: win.atividade !== "musica"
+                    spacing: 6
+                    Text {
+                        visible: win.atividade !== ""
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: win.resumoAtividade; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold
+                    }
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 16
+                        Repeater {
+                            model: win.cartoesProntos
+                            delegate: LinhaCartao { required property string modelData; dados: win.dadosCartao(modelData) }
+                        }
+                        Text {
+                            visible: !win.cartoesProntos.length
+                            text: "Clique direito para escolher o que aparece aqui"; color: win.secundario; font.pixelSize: 12
+                        }
+                    }
+                }
+            }
+
             // ---- aberta ----
             Item {
                 id: painel
-                x: ilha.s + 28; width: ilha.width - 2 * ilha.s - 56
-                y: 0; height: ilha.height - 16
+                x: ilha.s + win.margem; width: ilha.width - 2 * ilha.s - 2 * win.margem
+                y: 0; height: ilha.height - win.margem
                 visible: opacity > 0
                 opacity: 0
                 transformOrigin: Item.Top
@@ -1468,8 +1562,8 @@ Window {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onHoveredChanged: {
             // parada (só cartões), passar o mouse não abre: o caminho até os menus passa por aqui
-            if (hovered) { atrasoFechar.stop(); if (!win.aberta && win.atividade !== "") atrasoHover.restart() }
-            else { atrasoHover.stop(); if (win.aberta && win.porHover) atrasoFechar.restart() }
+            if (hovered) { fimPrevia.stop(); if (!win.aberta && Date.now() - win.ultimoToque > 1500) atrasoPrevia.restart() }
+            else { atrasoPrevia.stop(); fimPrevia.restart(); if (win.aberta && win.porHover) atrasoFechar.restart() }
         }
     }
     // clique na ilha fechada abre e fixa; na faixa de cima da aberta, alterna

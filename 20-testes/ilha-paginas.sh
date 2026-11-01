@@ -15,8 +15,8 @@ secoes() {
   for k in 1 2; do   # a música e os avisos mudam a página/largura no meio: confere e tenta de novo
     ir 200 600; clicar; sleep 0.8; ir 778 15; clicar; sleep 1.3
     pag=$(e | cut -d"|" -f3)
-    case $pag in musica|timer) w=344 ;; *) w=504 ;; esac
-    esq=$(( 778 - (w + 56) / 2 )); andar $(( esq - 34 )) 62; sleep 0.5; clicar; sleep 0.9
+    case $pag in musica|timer) w=344 ;; *) w=504 ;; esac   # + 2 × 22 de margem
+    esq=$(( 778 - (w + 44) / 2 )); andar $(( esq - 34 )) 62; sleep 0.5; clicar; sleep 0.9
     [[ $(e) == *"|secoes|"* ]] && return 0
   done
 }
