@@ -1,0 +1,12 @@
+[Unit]
+Description=Selos do Dock (contadores e progresso dos apps)
+PartOf=graphical-session.target
+After=dock.service
+
+[Service]
+ExecStart=/usr/bin/python3 @REPO@/19-dock/selos.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

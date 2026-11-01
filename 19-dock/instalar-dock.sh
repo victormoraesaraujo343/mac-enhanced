@@ -13,6 +13,8 @@ REPO=$(cd "$HERE/.." && pwd)
 mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/dock.service" > ~/.config/systemd/user/dock.service
 systemctl --user daemon-reload
-systemctl --user enable --now dock.service
+sed "s|@REPO@|$REPO|g" "$HERE/selos.service" > ~/.config/systemd/user/selos.service
+systemctl --user daemon-reload
+systemctl --user enable --now dock.service selos.service
 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript 'panels().forEach(function (p) { if (p.location === "bottom") p.remove(); });'
 echo "Dock instalado (configuração anterior em ~/.config/antes-dock)"

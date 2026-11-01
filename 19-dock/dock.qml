@@ -133,6 +133,20 @@ Window {
     property real ultimoQuadro: 0
     onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1)); ultimoQuadro = t }
 
+    // ---- selos (número vermelho e progresso) vindos de selos.py --------------------------------------
+    property var selos: ({})          // "app.desktop" -> { n, p }
+    ServicoDBus {
+        nome: "org.redrix.Dock"
+        estado: JSON.stringify(win.selos)
+        onChamada: (tipo, valor, texto) => {
+            if (tipo !== "selo") return
+            const [app, prog] = texto.split("|")
+            const s = Object.assign({}, win.selos); s[app] = { n: valor, p: parseFloat(prog) }
+            win.selos = s
+        }
+    }
+    function seloDe(url) { const u = String(url || ""), id = u.slice(u.lastIndexOf(":") + 1).split("/").pop(); return selos[id] }
+
     // ---- comandos ------------------------------------------------------------------------------------
     readonly property string ajudante: Qt.resolvedUrl("dock.py").toString().replace("file://", "")
     property bool lixoCheio: false
@@ -246,6 +260,23 @@ Window {
                         source: app.model.decoration
                         roundToIconSize: false
                         opacity: toque.pressed ? 0.75 : 1
+                    }
+                    // selo vermelho com o número (canto de cima à direita, como no Mac) e progresso
+                    readonly property var selo: win.seloDe(app.model.LauncherUrlWithoutIcon)
+                    Rectangle {
+                        visible: (app.selo?.n ?? 0) > 0
+                        anchors.right: figura.right; anchors.rightMargin: -2 * app.s
+                        anchors.top: figura.top; anchors.topMargin: win.icone * win.ampliacao * (1 - app.s / win.ampliacao) - 3
+                        height: 20; width: Math.max(20, tsel.implicitWidth + 10); radius: 10
+                        color: "#ff3b30"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.15)
+                        Text { id: tsel; anchors.centerIn: parent; text: (app.selo?.n ?? 0) > 99 ? "99+" : String(app.selo?.n ?? 0)
+                               color: "white"; font.family: win.fonte; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    }
+                    Rectangle {
+                        visible: (app.selo?.p ?? -1) >= 0
+                        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+                        width: win.icone * app.s * 0.8; height: 6; radius: 3; color: Qt.rgba(0, 0, 0, 0.5)
+                        Rectangle { height: parent.height; radius: 3; color: "#0a84ff"; width: parent.width * Math.max(0, Math.min(1, app.selo?.p ?? 0)) }
                     }
                     Rectangle {   // ponto de app aberto
                         visible: app.aberto
