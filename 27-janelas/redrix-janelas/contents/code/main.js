@@ -38,4 +38,10 @@ function folha(w) {
     const y = Math.round(mae.frameGeometry.y + titulo);
     w.frameGeometry = Qt.rect(x, y, g.width, g.height);
 }
-workspace.windowAdded.connect(folha);
+// o KWin posiciona o diálogo depois de criá-lo: a folha é aplicada quando ele é ativado (uma vez)
+const postas = new Set();
+workspace.windowActivated.connect(w => {
+    if (!w || postas.has(w.internalId.toString())) return;
+    if (w.modal && w.transient) { postas.add(w.internalId.toString()); folha(w); }
+});
+workspace.windowRemoved.connect(w => postas.delete(w.internalId.toString()));

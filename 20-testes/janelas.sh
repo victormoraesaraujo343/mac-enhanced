@@ -29,8 +29,8 @@ js 'workspace.windowList().filter(w => w.resourceClass == "org.kde.dolphin").for
 cmd 35; confere "⌘H oculta as duas janelas do app" '[[ $(minimizados) == 2 ]]'
 js 'workspace.windowList().filter(w => w.resourceClass == "org.kde.dolphin").forEach(w => { w.minimized = false; workspace.activeWindow = w; }); print("R ok")' >/dev/null; sleep 0.5
 
-# folha: "Criar pasta" (F10) é um diálogo modal do Dolphin; tem que encostar no topo da janela
-ativa_dolphin && { tecla 68:1 68:0; sleep 1.5; }
+# folha: "Criar nova pasta" (Ctrl+Shift+N) é um diálogo modal do Dolphin; tem que encostar no topo
+ativa_dolphin && { tecla 29:1 42:1 49:1 49:0 42:0 29:0; sleep 1.5; }
 f=$(js 'const d = workspace.activeWindow; const m = d && d.transientFor; print("R " + (m ? Math.round(d.frameGeometry.y - m.clientGeometry.y) + " " + Math.round((d.frameGeometry.x + d.frameGeometry.width/2) - (m.frameGeometry.x + m.frameGeometry.width/2)) : "sem"))')
 recorte folha 0 0 1556 800 >/dev/null
 confere "folha encostada no topo e centralizada ($f)" '[[ $f != sem && ${f% *} -ge -2 && ${f% *} -le 2 && ${f#* } -ge -2 && ${f#* } -le 2 ]]'
