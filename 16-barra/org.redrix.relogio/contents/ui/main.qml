@@ -2,13 +2,16 @@
 // - 13 pt, o mesmo tamanho do texto dos menus (HIG: corpo do macOS = 13 pt), sem crescer com o painel;
 // - dia da semana e mês abreviados, com inicial maiúscula e sem o ponto das abreviações em português;
 // - dígitos de largura fixa, para a hora não "pular" quando muda;
-// - clique abre o calendário do mês.
+// - clique abre a Central de Notificações (26-notificacoes), como no Mac; a pílula fica marcada
+//   enquanto ela está aberta (mesma pílula de 22 pt dos outros itens da barra).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5S
+import QtCore
 
 PlasmoidItem {
     id: raiz
@@ -16,6 +19,21 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
 
     property date agora: new Date()
+
+    readonly property string lancador: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "") + "/.local/bin/central-notificacoes"
+    property bool aberta: false
+    readonly property string sonda: "pgrep -f '26-notificacoes/notificacoes.qml'"
+    P5S.DataSource {
+        id: exec
+        engine: "executable"
+        interval: 400
+        connectedSources: [raiz.sonda]
+        onNewData: (fonte, dados) => {
+            if (fonte === raiz.sonda) { raiz.aberta = dados["stdout"].trim() !== ""; return }
+            disconnectSource(fonte)
+        }
+    }
+    function alternar() { aberta = !aberta; exec.connectSource("setsid -f " + lancador + " >/dev/null 2>&1 #" + Date.now()) }
     Timer {
         // acorda no início de cada minuto
         interval: (60 - raiz.agora.getSeconds()) * 1000 + 50
@@ -36,12 +54,12 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         Layout.minimumWidth: linha.implicitWidth + 8
         Layout.preferredWidth: linha.implicitWidth + 8
-        onClicked: raiz.expanded = !raiz.expanded
+        onClicked: raiz.alternar()
         hoverEnabled: true
-        Rectangle {   // realce de clique/menu aberto, como os itens da barra do Mac
-            anchors.fill: parent; anchors.topMargin: 3; anchors.bottomMargin: 3
-            radius: height / 2
-            color: Qt.rgba(1, 1, 1, raiz.expanded ? 0.18 : parent.containsMouse ? 0.08 : 0)
+        Rectangle {   // realce de clique/painel aberto, como os itens da barra do Mac
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width; height: 22; radius: 11
+            color: Qt.rgba(1, 1, 1, raiz.aberta || parent.pressed ? 0.18 : parent.containsMouse ? 0.08 : 0)
             Behavior on color { ColorAnimation { duration: 120 } }
         }
         Row {

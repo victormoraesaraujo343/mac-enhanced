@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Abre a Central de Notificações (clique na data da barra); se já estiver aberta, fecha.
+pkill -f "qml6 .*26-notificacoes/notificacoes.qml" && exit 0
+pkill -f "qml6 .*13-central-controle/central.qml"; pkill -f "qml6 .*16-barra/menu-maca.qml"   # um painel por vez
+export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+exec qml6 "$(dirname "$(readlink -f "$0")")/notificacoes.qml"

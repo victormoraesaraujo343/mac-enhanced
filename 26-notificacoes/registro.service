@@ -1,0 +1,11 @@
+[Unit]
+Description=Histórico de notificações (para a Central de Notificações)
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 @REPO@/26-notificacoes/registro.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
