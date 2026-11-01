@@ -6,6 +6,8 @@ Lê comandos de um FIFO (um por linha), em px lógicos da tela (1556×1037):
   segurar X Y MS             toque longo
   arrastar X1 Y1 X2 Y2 MS    arrastar com um dedo
   pinca X Y D1 D2 MS         dois dedos afastando/aproximando (D = distância entre eles)
+  varrer N X Y DX DY MS      N dedos (1–5, lado a lado a 60 px) deslizando juntos DX,DY
+  pinca4 X Y D1 D2 MS        4 dedos em círculo de diâmetro D1 → D2 (pinça/abrir com a mão)
   deslizar DX DY MS          mouse virtual: move DX,DY em MS ms, um passo a cada 8 ms (125 Hz),
                              movimento contínuo de verdade para medir a fluidez (o ydotool cria
                              um processo por movimento e não passa de ~30 Hz)
@@ -21,7 +23,7 @@ FIFO = sys.argv[1] if len(sys.argv) > 1 else "/tmp/dedo.fifo"
 DONO = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
 
 cap = {
-    e.EV_KEY: [e.BTN_TOUCH, e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP],
+    e.EV_KEY: [e.BTN_TOUCH, e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP, e.BTN_TOOL_TRIPLETAP, e.BTN_TOOL_QUADTAP, e.BTN_TOOL_QUINTTAP],
     e.EV_ABS: [
         (e.ABS_X, AbsInfo(0, 0, MAX, 0, 0, 40)), (e.ABS_Y, AbsInfo(0, 0, MAX, 0, 0, 40)),
         (e.ABS_MT_SLOT, AbsInfo(0, 0, 9, 0, 0, 0)), (e.ABS_MT_TRACKING_ID, AbsInfo(0, 0, 65535, 0, 0, 0)),
@@ -40,6 +42,7 @@ def px(x, y):
 
 
 def dedos(pontos, n=None):
+    """n vai até 5: BTN_TOOL_* do número de dedos"""
     """pontos: (slot, x, y) move/encosta, (slot, None) levanta; n = dedos na tela depois do quadro.
     Tudo num quadro só (um SYN), como um touchscreen de verdade manda."""
     global ident
@@ -61,6 +64,9 @@ def dedos(pontos, n=None):
         ui.write(e.EV_KEY, e.BTN_TOUCH, 1 if n else 0)
         ui.write(e.EV_KEY, e.BTN_TOOL_FINGER, 1 if n == 1 else 0)
         ui.write(e.EV_KEY, e.BTN_TOOL_DOUBLETAP, 1 if n == 2 else 0)
+        ui.write(e.EV_KEY, e.BTN_TOOL_TRIPLETAP, 1 if n == 3 else 0)
+        ui.write(e.EV_KEY, e.BTN_TOOL_QUADTAP, 1 if n == 4 else 0)
+        ui.write(e.EV_KEY, e.BTN_TOOL_QUINTTAP, 1 if n >= 5 else 0)
     ui.syn()
 
 
@@ -82,6 +88,22 @@ def executar(c):
         for i in range(1, n + 1):
             time.sleep(dt); dedos([(0, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)])
         time.sleep(0.03); dedos([(0, None)], 0)
+    elif c[0] == "varrer":
+        n = int(c[1]); x, y, dx, dy = map(float, c[2:6]); k, dt = passos(c[6])
+        base = [(i, x + (i - (n - 1) / 2) * 60, y) for i in range(n)]
+        dedos([(i, bx, by, "novo") for i, bx, by in base], n)
+        for j in range(1, k + 1):
+            time.sleep(dt); dedos([(i, bx + dx * j / k, by + dy * j / k) for i, bx, by in base])
+        time.sleep(0.03); dedos([(i, None) for i in range(n)], 0)
+    elif c[0] == "pinca4":
+        import math
+        x, y, d1, d2 = map(float, c[1:5]); k, dt = passos(c[5])
+        ang = [math.pi / 4 + i * math.pi / 2 for i in range(4)]
+        pos = lambda d: [(i, x + math.cos(a) * d / 2, y + math.sin(a) * d / 2) for i, a in enumerate(ang)]
+        dedos([p + ("novo",) for p in pos(d1)], 4)
+        for j in range(1, k + 1):
+            time.sleep(dt); dedos(pos(d1 + (d2 - d1) * j / k))
+        time.sleep(0.03); dedos([(i, None) for i in range(4)], 0)
     elif c[0] == "deslizar":
         dx, dy, ms = float(c[1]), float(c[2]), float(c[3])
         n = max(1, int(ms / 8)); ax = ay = 0.0
