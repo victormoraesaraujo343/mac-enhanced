@@ -53,6 +53,8 @@ PlasmoidItem {
     }
 
     property int aberto: -1               // índice do título com o menu aberto
+    // estado para os testes: serviço|caminho|nº de menus|app ativo
+    ServicoDBus { nome: "org.redrix.MenuApp"; estado: menu.servico + "|" + menu.caminho + "|" + menu.itens.length + "|" + (raiz.ativa ? raiz.ativa.AppName : "-") + "|aberto=" + raiz.aberto }
     readonly property color cor: Kirigami.Theme.textColor
 
     fullRepresentation: Item {
