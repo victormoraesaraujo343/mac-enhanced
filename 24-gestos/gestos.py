@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Gestos do Mac que o KWin não tem, no touchscreen e no touchpad (lê os eventos sem capturar:
+o KWin e os apps continuam recebendo tudo):
+  pinça com 4+ dedos (polegar e três dedos se juntando)  -> Apps (o Launchpad do Mac)
+  abrir 4+ dedos                                        -> mostrar a Mesa
+Os de 3 dedos (Mission Control etc.) o KWin já faz. Acesso aos aparelhos: regra de udev
+(71-redrix-gestos.rules) que dá ao usuário logado leitura só de touchscreen e touchpad."""
+import math
+import os
+import selectors
+import subprocess
+import time
+
+from evdev import InputDevice, ecodes as e, list_devices
+
+APPS = os.path.expanduser("~/.local/bin/apps-mac")
+ACOES = {
+    "pinca": [APPS],
+    "abrir": ["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Show Desktop"],
+}
+FECHA, ABRE = 0.62, 1.55        # razão do espalhamento final/inicial para contar como pinça/abertura
+
+
+class Aparelho:
+    def __init__(self, dev):
+        self.dev = dev
+        self.slot = 0
+        self.pontos = {}          # slot -> [x, y] normalizados 0..1 (em mm no touchpad: mesma escala nos 2 eixos)
+        abs_ = dict(dev.capabilities().get(e.EV_ABS, []))
+        ix, iy = abs_[e.ABS_MT_POSITION_X], abs_[e.ABS_MT_POSITION_Y]
+        # escala igual nos dois eixos (usa a resolução se houver, senão o maior lado)
+        self.sx = 1 / (ix.resolution or 1) if ix.resolution else 1 / max(ix.max, iy.max)
+        self.sy = 1 / (iy.resolution or 1) if iy.resolution else 1 / max(ix.max, iy.max)
+        self.inicio = None        # (espalhamento, centro) quando chegou a 4 dedos
+        self.ultimo = None
+
+    def espalhamento(self):
+        p = list(self.pontos.values())
+        cx = sum(a[0] for a in p) / len(p); cy = sum(a[1] for a in p) / len(p)
+        return sum(math.hypot(a[0] - cx, a[1] - cy) for a in p) / len(p), (cx, cy)
+
+    def evento(self, ev):
+        if ev.type == e.EV_ABS:
+            if ev.code == e.ABS_MT_SLOT:
+                self.slot = ev.value
+            elif ev.code == e.ABS_MT_TRACKING_ID:
+                if ev.value < 0:
+                    self.pontos.pop(self.slot, None)
+                else:
+                    self.pontos[self.slot] = [None, None]
+            elif ev.code in (e.ABS_MT_POSITION_X, e.ABS_MT_POSITION_Y) and self.slot in self.pontos:
+                i = 0 if ev.code == e.ABS_MT_POSITION_X else 1
+                self.pontos[self.slot][i] = ev.value * (self.sx if i == 0 else self.sy)
+        elif ev.type == e.EV_SYN and ev.code == e.SYN_REPORT:
+            completos = {k: v for k, v in self.pontos.items() if None not in v}
+            if len(completos) >= 4 and len(completos) == len(self.pontos):
+                s, c = self.espalhamento()
+                if self.inicio is None:
+                    self.inicio = (s, c)
+                self.ultimo = (s, c)
+            elif len(self.pontos) < 4 and self.inicio is not None:
+                self.decidir()
+
+    def decidir(self):
+        (s0, c0), (s1, c1) = self.inicio, self.ultimo
+        self.inicio = self.ultimo = None
+        if s0 <= 0:
+            return
+        r = s1 / s0
+        andou = math.hypot(c1[0] - c0[0], c1[1] - c0[1])
+        if andou > max(s0, s1):      # a mão deslizou: é um varrer, não pinça
+            return
+        gesto = "pinca" if r < FECHA else "abrir" if r > ABRE else None
+        if gesto:
+            print(f"gesto: {gesto} ({self.dev.name}, razão {r:.2f})", flush=True)
+            subprocess.Popen(ACOES[gesto], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def eh_toque(dev):
+    caps = dev.capabilities()
+    abs_ = [c for c, _ in caps.get(e.EV_ABS, [])]
+    if e.ABS_MT_POSITION_X not in abs_:
+        return False
+    props = dev.input_props()
+    return e.INPUT_PROP_DIRECT in props or (e.INPUT_PROP_POINTER in props and e.BTN_TOOL_QUADTAP in caps.get(e.EV_KEY, []))
+
+
+sel = selectors.DefaultSelector()
+abertos = {}
+proxima_busca = 0
+while True:
+    if time.time() >= proxima_busca:      # aparelhos novos (ou que voltaram depois do repouso)
+        for caminho in list_devices():
+            if caminho in abertos:
+                continue
+            try:
+                d = InputDevice(caminho)
+            except OSError:
+                continue
+            if eh_toque(d):
+                abertos[caminho] = Aparelho(d)
+                sel.register(d, selectors.EVENT_READ, abertos[caminho])
+                print("lendo:", d.name, flush=True)
+            else:
+                d.close()
+        proxima_busca = time.time() + 10
+    for chave, _ in sel.select(timeout=2):
+        ap = chave.data
+        try:
+            for ev in ap.dev.read():
+                ap.evento(ev)
+        except OSError:    # aparelho sumiu
+            sel.unregister(ap.dev)
+            abertos.pop(ap.dev.path, None)

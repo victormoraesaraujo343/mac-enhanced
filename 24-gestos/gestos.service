@@ -1,0 +1,12 @@
+[Unit]
+Description=Gestos do Mac (pinça = Apps, abrir = Mesa)
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Service]
+ExecStart=/usr/bin/python3 @REPO@/24-gestos/gestos.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
