@@ -27,21 +27,28 @@ registerShortcut("Redrix: ocultar outros", "Ocultar os outros (⌥⌘H)", "Meta+
     workspace.windowList().forEach(o => { if (deApp(o) && o.resourceClass !== w.resourceClass && o.minimizable) o.minimized = true; });
 });
 
-// folhas: um diálogo modal de uma janela aparece encostado no topo dela (abaixo da barra de título)
+// folhas: um diálogo modal fica encostado no topo da janela-mãe (abaixo da barra de título),
+// centralizado nela, e acompanha a mãe quando ela anda — como as folhas do Mac, que não se soltam.
+function posicao(w) {
+    const mae = w.transientFor;
+    const titulo = mae.clientGeometry.y - mae.frameGeometry.y;
+    const g = w.frameGeometry;
+    return { x: Math.round(mae.frameGeometry.x + (mae.frameGeometry.width - g.width) / 2),
+             y: Math.round(mae.frameGeometry.y + titulo) };
+}
+function encaixar(w) {
+    if (!w.transientFor) return;
+    const p = posicao(w), g = w.frameGeometry;
+    if (Math.abs(g.x - p.x) > 1 || Math.abs(g.y - p.y) > 1) w.frameGeometry = Qt.rect(p.x, p.y, g.width, g.height);
+}
 function folha(w) {
     if (!w || !w.modal || !w.transient || !w.transientFor || w.specialWindow) return;
     const mae = w.transientFor;
     if (!deApp(mae) || mae.fullScreen) return;
-    const titulo = mae.clientGeometry.y - mae.frameGeometry.y;     // altura da barra de título
-    const g = w.frameGeometry;
-    const x = Math.round(mae.frameGeometry.x + (mae.frameGeometry.width - g.width) / 2);
-    const y = Math.round(mae.frameGeometry.y + titulo);
-    w.frameGeometry = Qt.rect(x, y, g.width, g.height);
+    const ajustar = () => encaixar(w);
+    w.frameGeometryChanged.connect(ajustar);
+    mae.frameGeometryChanged.connect(ajustar);
+    w.closed.connect(() => { try { mae.frameGeometryChanged.disconnect(ajustar); } catch (e) {} });
+    ajustar();
 }
-// o KWin posiciona o diálogo depois de criá-lo: a folha é aplicada quando ele é ativado (uma vez)
-const postas = new Set();
-workspace.windowActivated.connect(w => {
-    if (!w || postas.has(w.internalId.toString())) return;
-    if (w.modal && w.transient) { postas.add(w.internalId.toString()); folha(w); }
-});
-workspace.windowRemoved.connect(w => postas.delete(w.internalId.toString()));
+workspace.windowAdded.connect(folha);
