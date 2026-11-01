@@ -53,6 +53,9 @@ PlasmoidItem {
     }
 
     property int aberto: -1               // índice do título com o menu aberto
+    // o kded (módulo appmenu) só pede os menus aos apps quando existe "org.kde.kappmenuview" no
+    // barramento — quem registrava era o applet de menu do KDE que este substitui
+    ServicoDBus { nome: "org.kde.kappmenuview" }
     // estado para os testes: serviço|caminho|nº de menus|app ativo
     ServicoDBus { nome: "org.redrix.MenuApp"; estado: menu.servico + "|" + menu.caminho + "|" + menu.itens.length + "|" + (raiz.ativa ? raiz.ativa.AppName : "-") + "|aberto=" + raiz.aberto }
     readonly property color cor: Kirigami.Theme.textColor
