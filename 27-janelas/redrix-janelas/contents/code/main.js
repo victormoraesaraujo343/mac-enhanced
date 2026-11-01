@@ -70,8 +70,9 @@ function janelaSob(c) {   // a janela de app mais de cima sob o cursor (o Mac re
     const pilha = workspace.stackingOrder;
     for (let i = pilha.length - 1; i >= 0; i--) {
         const w = pilha[i], g = w.frameGeometry;
-        if (!w.minimized && w.onCurrentDesktop !== false && c.x >= g.x && c.x < g.x + g.width && c.y >= g.y && c.y < g.y + g.height)
-            return deApp(w) ? w : null;
+        // ilha, Dock e menus são superfícies grandes e transparentes por cima: não contam
+        if (!deApp(w) || w.minimized) continue;
+        if (c.x >= g.x && c.x < g.x + g.width && c.y >= g.y && c.y < g.y + g.height) return w;
     }
     return null;
 }
