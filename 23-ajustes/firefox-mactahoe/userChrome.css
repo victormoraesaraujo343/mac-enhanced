@@ -1,0 +1,60 @@
+/* Redrix: o layout mais compacto do Firefox (abas na barra de título, sem faixa extra) com os
+ * semáforos do Mac no lugar dos botões × – ▫ que ele desenha sozinho. Como no Mac, passar o mouse
+ * em qualquer um mostra os símbolos dos três; janela inativa fica cinza. Os desenhos são do tema
+ * MacTahoe para Firefox (MacTahoe-gtk-theme, GPL-3.0): MacTahoe/titlebuttons.
+ * (o Firefox 159 não tem mais o #titlebar que o tema original usa; daí as regras próprias) */
+
+.titlebar-buttonbox-container .titlebar-buttonbox {
+	appearance: none !important;
+	align-items: center !important;
+	padding-inline: 12px 8px !important;
+}
+.titlebar-buttonbox .titlebar-button {
+	appearance: none !important;
+	border: none !important;
+	border-radius: 50% !important;
+	width: 14px !important; height: 14px !important; min-height: 14px !important;
+	padding: 0 !important;
+	margin: 0 4px !important;
+	background: no-repeat center / contain !important;
+	--inactive-titlebar-opacity: 1 !important;
+}
+.titlebar-buttonbox .titlebar-button .toolbarbutton-icon { opacity: 0 !important; }
+
+/* claro */
+.titlebar-buttonbox .titlebar-close { background-image: url("MacTahoe/titlebuttons/titlebutton-close.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-close { background-image: url("MacTahoe/titlebuttons/titlebutton-close-hover.svg") !important; }
+.titlebar-buttonbox .titlebar-close:active { background-image: url("MacTahoe/titlebuttons/titlebutton-close-active.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-close { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop.svg") !important; }
+.titlebar-buttonbox .titlebar-min { background-image: url("MacTahoe/titlebuttons/titlebutton-minimize.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-min { background-image: url("MacTahoe/titlebuttons/titlebutton-minimize-hover.svg") !important; }
+.titlebar-buttonbox .titlebar-min:active { background-image: url("MacTahoe/titlebuttons/titlebutton-minimize-active.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-min { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop.svg") !important; }
+.titlebar-buttonbox .titlebar-max { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-max { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize-hover.svg") !important; }
+.titlebar-buttonbox .titlebar-max:active { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize-active.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-max { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop.svg") !important; }
+.titlebar-buttonbox .titlebar-restore { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-restore { background-image: url("MacTahoe/titlebuttons/titlebutton-unmaximize-hover.svg") !important; }
+.titlebar-buttonbox .titlebar-restore:active { background-image: url("MacTahoe/titlebuttons/titlebutton-unmaximize-active.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-restore { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop.svg") !important; }
+
+/* escuro */
+@media (prefers-color-scheme: dark) {
+.titlebar-buttonbox .titlebar-close { background-image: url("MacTahoe/titlebuttons/titlebutton-close-dark.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-close { background-image: url("MacTahoe/titlebuttons/titlebutton-close-hover-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-close:active { background-image: url("MacTahoe/titlebuttons/titlebutton-close-active-dark.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-close { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-min { background-image: url("MacTahoe/titlebuttons/titlebutton-minimize-dark.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-min { background-image: url("MacTahoe/titlebuttons/titlebutton-minimize-hover-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-min:active { background-image: url("MacTahoe/titlebuttons/titlebutton-minimize-active-dark.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-min { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-max { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize-dark.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-max { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize-hover-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-max:active { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize-active-dark.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-max { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-restore { background-image: url("MacTahoe/titlebuttons/titlebutton-maximize-dark.svg") !important; }
+.titlebar-buttonbox:hover .titlebar-restore { background-image: url("MacTahoe/titlebuttons/titlebutton-unmaximize-hover-dark.svg") !important; }
+.titlebar-buttonbox .titlebar-restore:active { background-image: url("MacTahoe/titlebuttons/titlebutton-unmaximize-active-dark.svg") !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-restore { background-image: url("MacTahoe/titlebuttons/titlebutton-backdrop-dark.svg") !important; }
+}

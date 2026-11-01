@@ -6,12 +6,14 @@
 #   esquema de cores, então claro/escuro/automático do Mac segue sozinho.
 # - GTK4: tira o CSS que sobrou do pearOS em ~/.config/gtk-4.0 (forçava a cara do pearOS nos apps
 #   libadwaita) e aponta para o GTK4 do MacTahoe; o @import 'colors.css' é o das cores do KDE.
-# - Firefox: usa a barra de título do sistema (a decoração MacTahoe do KWin, com os semáforos e os
-#   cantos de 20 pt), igual à do Dolphin; os botões que ele desenha sozinho (× – ▫) não seguem
-#   tema nenhum desde que o Firefox tirou os botões nativos do GTK. É a opção "Barra de título"
-#   do Personalizar dele (browser.tabs.inTitlebar = 0).
+# - Firefox: abas na barra de título (o layout mais compacto; a barra do sistema era uma faixa a
+#   mais só com o nome e os botões) e os semáforos do Mac desenhados pelo firefox-mactahoe/
+#   (userChrome.css nosso + os botões do tema MacTahoe para Firefox, GPL-3.0). O tema "Safari"
+#   completo do MacTahoe não foi usado: põe as abas numa linha a mais, embaixo do endereço.
+#   A barra de favoritos fica escondida, como no Safari (era uma linha só com "Importar favoritos").
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
+HERE=$(cd "$(dirname "$0")" && pwd)
 TEMA=MacTahoe-Light-solid
 [[ -d /usr/share/themes/$TEMA ]] || { echo "falta o pacote mactahoe-gtk-theme (00-dependencias)"; exit 1; }
 qdbus6 org.kde.kded6 /modules/gtkconfig org.kde.GtkConfig.setGtkTheme "$TEMA"
@@ -35,8 +37,18 @@ ln -sfn "/usr/share/themes/$TEMA/gtk-4.0/windows-assets" "$G4/windows-assets"
 for perfil in ~/.config/mozilla/firefox/*.default* ~/.mozilla/firefox/*.default*; do
   [[ -d $perfil ]] || continue
   touch "$perfil/user.js"
-  sed -i '/non-native-titlebar-buttons/d' "$perfil/user.js"
-  grep -q 'browser.tabs.inTitlebar' "$perfil/user.js" ||
-    echo 'user_pref("browser.tabs.inTitlebar", 0);  // redrix: barra de título do sistema, igual à dos apps do KDE' >> "$perfil/user.js"
+  sed -i '/non-native-titlebar-buttons\|browser.tabs.inTitlebar\|redrix-firefox/d' "$perfil/user.js"
+  cat >> "$perfil/user.js" <<'PREFS'
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);  // redrix-firefox
+user_pref("browser.tabs.inTitlebar", 1);  // redrix-firefox
+user_pref("svg.context-properties.content.enabled", true);  // redrix-firefox
+user_pref("widget.gtk.rounded-bottom-corners.enabled", true);  // redrix-firefox
+user_pref("browser.uidensity", 0);  // redrix-firefox
+user_pref("browser.toolbars.bookmarks.visibility", "never");  // redrix-firefox: como o Safari, sem a linha de favoritos
+PREFS
+  # um chrome/ que não seja nosso (marcado com .redrix) fica guardado ao lado
+  if [[ -d $perfil/chrome && ! -f $perfil/chrome/.redrix ]]; then mv "$perfil/chrome" "$perfil/chrome.antes-redrix-$(date +%Y%m%d%H%M)"; fi
+  rm -rf "$perfil/chrome"; mkdir -p "$perfil/chrome"; touch "$perfil/chrome/.redrix"
+  cp -r "$HERE/firefox-mactahoe/MacTahoe" "$HERE/firefox-mactahoe/userChrome.css" "$perfil/chrome/"
 done
 echo "apps GTK com $TEMA (reabra o Firefox para valer)"
