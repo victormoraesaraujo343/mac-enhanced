@@ -19,7 +19,7 @@ confere "⌘I abre Obter Informações (Propriedades)" '[[ $(titulos) == *b-foto
 sel; tecla 125:1 14:1 14:0 125:0; sleep 1.5
 confere "⌘⌫ manda para a Lixeira" '[[ ! -e $Q/b-foto.png && -e ~/.local/share/Trash/files/b-foto.png ]]'
 [[ $(janela_ativa) == org.kde.dolphin ]] && [[ $(titulos) == *Excluir* ]] && tecla 1:1 1:0   # nunca confirma exclusão
-[[ -e ~/.local/share/Trash/files/b-foto.png ]] && kioclient move trash:/b-foto.png $Q/b-foto.png >/dev/null 2>&1; sleep 1
+[[ -e ~/.local/share/Trash/files/b-foto.png ]] && ktrash6 --restore "trash:/0-b-foto.png" >/dev/null 2>&1; sleep 1
 confere "(arquivo de teste devolvido da Lixeira)" '[[ -e $Q/b-foto.png ]]'
 tecla 125:1 103:1 103:0 125:0; sleep 1.2
 confere "⌘↑ vai para a pasta de cima" '[[ $(titulos) == *"D .cache"* ]]'
