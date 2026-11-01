@@ -1,10 +1,14 @@
 // Ilha: a "Dynamic Island" do Vorssaint (app de Mac, GPL) recriada do zero em QML para o KDE Plasma
-// (Wayland). Medidas, estados e tempos seguem o código do Vorssaint (Services/Notch/NotchSupport.swift,
-// NotchService.swift, UI/Notch/*). O notebook não tem notch: é o notch "simulado" do Vorssaint,
-// pendurado no centro da barra de cima, com as orelhas côncavas que se fundem na barra.
+// (Wayland). Estados e tempos seguem o código do Vorssaint (Services/Notch/NotchSupport.swift,
+// NotchService.swift, UI/Notch/*). O notebook não tem câmera no meio da tela, então em vez do notch
+// é uma PÍLULA dentro da barra de cima (como a ilha do iPhone), e o meio dela é usado:
+// - parada: cartões que revezam (limite do Claude, sistema, clima); deslizar dois dedos para o lado
+//   (ou Shift + roda) troca, o clique direito liga/desliga cartões, fixa um e escolhe a cidade;
+// - com atividade: ícone · texto (música, download, agente…) · indicador;
+// - aberta: um cartão arredondado logo abaixo da barra.
 //
 // Rodar: qml6 ilha.qml   (o serviço ilha.service faz isso no login)
-// Testar: qml6 ilha.qml -- --secao=musica|prateleira|timer|agentes|secoes
+// Testar: qml6 ilha.qml -- --secao=musica|prateleira|timer|agentes|secoes   (--teste-parada: sem player)
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
@@ -24,15 +28,15 @@ Window {
     onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1)); ultimoQuadro = t }
 
     // ---- geometria (NotchSupport.swift) --------------------------------------------------------
-    readonly property real barra: 28                                   // altura da barra de menus
-    readonly property real camera: Math.round(180 * barra / 32)        // notch simulado: 180·h/32
-    function ombro(h) { return Math.min(14, h * 0.19) }                // orelha côncava
-    function raio(h) { return Math.min(28, h * 0.34) }                 // canto de baixo
-    readonly property real asa: 56                                     // asas da música (notch simulado)
+    readonly property real respiro: 5                                  // respiro da pílula na barra de 32
+    readonly property real barra: 22                                   // altura da pílula
+    function ombro(h) { return 0 }                                     // sem as orelhas do notch
+    function raio(h) { return Math.min(h / 2, 24) }                    // pílula; aberta, cartão de 24
     readonly property real gutter: 72                                  // espaço dos botões redondos
 
     // ---- estado --------------------------------------------------------------------------------
-    readonly property var player: mpris.currentPlayer
+    // --teste-parada: ignora o player (testar os cartões da pílula sem pausar o que está tocando)
+    readonly property var player: Qt.application.arguments.indexOf("--teste-parada") >= 0 ? null : mpris.currentPlayer
     readonly property bool tocando: player !== null && player.playbackStatus === Mpris.PlaybackStatus.Playing
     readonly property bool temMusica: player !== null && (player.track ?? "") !== ""
     readonly property bool timerAtivo: timer.restante > 0
@@ -57,9 +61,9 @@ Window {
                                       : agenteTrabalhando ? "agente" : ""
 
     // ---- tamanhos --------------------------------------------------------------------------------
-    readonly property real largCompacta: atividade === "" ? camera
-                                       : atividade === "aviso" ? Math.min(camera + 2 * Math.max(56, textoAviso.implicitWidth / 2 + 24), camera + 2 * 120)
-                                       : camera + 2 * asa
+    readonly property real largCompacta: atividade === "" ? (cartaoMostrado ? Math.max(120, ocioso.larguraNatural + 26) : 96)
+                                       : atividade === "aviso" ? Math.min(textoAviso.implicitWidth + 50, 420)
+                                       : 320
     // páginas: largura natural (música/timer 344) ou 560; altura = 36 + 12 + conteúdo + 16
     readonly property var paginas: ({
         musica:     { w: 344, h: verLetras ? 146 + 126 : 146 },
@@ -94,7 +98,7 @@ Window {
     readonly property real altMax: 36 + 12 + (146 + 126) + 16   // a maior página: música com letra
     readonly property real largMax: 504 + 56 + 2 * ombro(altMax)
     width: Math.ceil(largMax) + 2 * gutter
-    height: Math.ceil(altMax) + gutter
+    height: Math.ceil(altMax) + gutter + respiro
     color: "transparent"
     flags: Qt.FramelessWindowHint
     visible: true
@@ -108,8 +112,8 @@ Window {
     LayerShell.Window.activateOnShow: false
 
     // aberta por clique: fecha ao clicar fora (a janela perde o foco) ou com Esc
-    onActiveChanged: if (!active && aberta && !porHover) fechar()
-    Shortcut { sequence: "Escape"; onActivated: win.fechar() }
+    onActiveChanged: if (!active) { menuPilula = false; if (aberta && !porHover) fechar() }
+    Shortcut { sequence: "Escape"; onActivated: { win.menuPilula = false; win.fechar() } }
 
     Mpris.Mpris2Model { id: mpris }
 
@@ -128,6 +132,9 @@ Window {
         id: ajustes; category: "Ilha"; property string prateleiraJson: "[]"
         property bool mostrarLetras: false
         property bool letrasOnline: false      // consentimento: as letras vêm do LRCLIB (internet)
+        property string cartoes: "claude,sistema,clima"   // cartões ligados da pílula parada
+        property string cartaoFixo: ""                    // "" = revezar
+        property string cidade: ""                        // clima: vazio = nada vai para a internet
     }
 
     // ---- letras (NotchLyricsService do Vorssaint): LRCLIB, sincronizadas com a posição ----------
@@ -168,6 +175,7 @@ Window {
     readonly property real posLetra: posBase + (tocando ? Math.max(0, agora - tBase) / 1000 : 0)
     ListModel { id: prateleira }
     Component.onCompleted: {
+        cartaoMostrado = cartaoAtual
         for (const arg of Qt.application.arguments)
             if (arg.startsWith("--secao=")) { const s = arg.slice(8); abrir(false); secao = s }
         try { JSON.parse(ajustes.prateleiraJson).forEach(u => prateleira.append({ url: u })) } catch (e) {}
@@ -264,7 +272,8 @@ Window {
     P5S.DataSource {
         engine: "executable"
         interval: 1500
-        connectedSources: win.aberta && win.secao === "sistema" ? ["python3 '" + win.scriptSistema + "'"] : []
+        connectedSources: (win.aberta && win.secao === "sistema") || (win.atividade === "" && win.cartaoMostrado === "sistema")
+                          ? ["python3 '" + win.scriptSistema + "'"] : []
         onNewData: (fonte, dados) => {
             try {
                 const d = JSON.parse(dados["stdout"]), a = win.sisAnterior
@@ -351,10 +360,100 @@ Window {
     }
     function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
 
+    // ---- pílula parada: cartões que revezam a cada 10 s ------------------------------------------
+    // trocar na mão (deslizar/Shift+roda) segura o cartão por 30 s; com um fixo, ele não reveza
+    property var clima: ({})
+    readonly property string scriptClima: Qt.resolvedUrl("clima.py").toString().replace("file://", "")
+    P5S.DataSource {
+        engine: "executable"
+        interval: 900000
+        connectedSources: ajustes.cidade !== "" && ajustes.cartoes.split(",").indexOf("clima") >= 0
+                          ? ["python3 '" + win.scriptClima + "' '" + ajustes.cidade.replace(/'/g, "") + "'"] : []
+        onNewData: (fonte, dados) => { try { win.clima = JSON.parse(dados["stdout"]) } catch (e) {} }
+    }
+    readonly property var nomesCartoes: ({ claude: "Limite do Claude", sistema: "Sistema", clima: "Clima" })
+    function cartaoPronto(c) {
+        return c === "claude" ? limitesClaude.length > 0 : c === "sistema" ? true : clima.ok === true
+    }
+    readonly property var cartoesProntos: ["claude", "sistema", "clima"].filter(c => ajustes.cartoes.split(",").indexOf(c) >= 0 && cartaoPronto(c))
+    property int indiceCartao: 0
+    property real pausaCartoes: 0
+    readonly property string cartaoAtual: {
+        const l = cartoesProntos
+        if (!l.length) return ""
+        if (ajustes.cartaoFixo && l.indexOf(ajustes.cartaoFixo) >= 0) return ajustes.cartaoFixo
+        return l[indiceCartao % l.length]
+    }
+    property string cartaoMostrado: ""
+    onCartaoAtualChanged: { if (cartaoMostrado === "") cartaoMostrado = cartaoAtual; else trocaCartao.restart() }
+    Timer {
+        interval: 10000; repeat: true
+        running: win.atividade === "" && !win.aberta && !ajustes.cartaoFixo && win.cartoesProntos.length > 1
+        onTriggered: if (Date.now() > win.pausaCartoes) win.indiceCartao++
+    }
+    function passarCartao(d) {
+        const l = cartoesProntos
+        if (l.length < 2) return
+        const atual = Math.max(0, l.indexOf(cartaoAtual)), novo = (atual + d + l.length) % l.length
+        if (ajustes.cartaoFixo) ajustes.cartaoFixo = l[novo]
+        else indiceCartao = novo
+        pausaCartoes = Date.now() + 30000
+    }
+    function ligarCartao(c, ligado) {
+        const l = ajustes.cartoes.split(",").filter(x => x && x !== c)
+        if (ligado) l.push(c)
+        ajustes.cartoes = ["claude", "sistema", "clima"].filter(x => l.indexOf(x) >= 0).join(",")
+        if (!ligado && ajustes.cartaoFixo === c) ajustes.cartaoFixo = ""
+    }
+    // o que o cartão mostra: ícone (Phosphor) ou bolinha, texto
+    readonly property var cartao: {
+        const c = cartaoMostrado
+        if (c === "claude") {
+            const l = limitesClaude
+            return { ponto: tintas.claude, partes: l.map(j => ({ r: j.rotulo, v: j.usado + "%" })) }
+        }
+        if (c === "sistema") {
+            const mem = sis.mem_total ? Math.round(100 * (1 - sis.mem_livre / sis.mem_total)) : 0
+            return { icone: "cpu", cor: Qt.rgba(1, 1, 1, 0.7),
+                     partes: [{ r: "CPU", v: sisTaxas.cpu + "%" }, { r: "RAM", v: mem + "%" }].concat(sis.temp ? [{ r: "", v: sis.temp + "°" }] : []) }
+        }
+        if (c === "clima") {
+            const quente = clima.icone === "sun" || clima.icone === "cloud-sun"
+            return { icone: clima.icone ?? "cloud", cor: quente ? "#ffd60a" : Qt.rgba(1, 1, 1, 0.85),
+                     partes: [{ r: "", v: (clima.temp ?? "") + "°" }, { r: clima.cidade ?? "", v: "" }] }
+        }
+        return { partes: [] }
+    }
+    property bool menuPilula: false
+
     readonly property color laranja: "#ff9f0a"
     readonly property color secundario: Qt.rgba(1, 1, 1, 0.6)
 
     // ---- componentes ------------------------------------------------------------------------------
+    component ItemMenu: Rectangle {
+        id: im
+        property string rotulo
+        property bool marcado: false
+        signal clicado()
+        width: parent ? parent.width : 0; height: 26; radius: 6
+        color: him.hovered ? "#0a64d6" : "transparent"
+        Icone { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 11; nome: "check"; peso: "bold"; cor: "white"; visible: im.marcado }
+        Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: im.rotulo; color: "white"; font.pixelSize: 13 }
+        HoverHandler { id: him }
+        TapHandler { onTapped: im.clicado() }
+    }
+    // texto do meio da pílula (onde no Mac fica a câmera): centralizado entre o ícone e o indicador
+    component MeioCompacto: Text {
+        property real esquerda: 0
+        property real direita: 0
+        property string texto
+        property color cor: Qt.rgba(1, 1, 1, 0.88)
+        x: esquerda; width: parent.width - esquerda - direita
+        anchors.verticalCenter: parent.verticalCenter
+        horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+        text: texto; color: cor
+        font.pixelSize: 12; font.weight: Font.Medium
+    }
     // botão de ícone do topo: 28×28, glifo 12, branco 0,55 (selecionado: branco com placa 0,12)
     component BotaoTopo: Rectangle {
         id: bt
@@ -377,8 +476,9 @@ Window {
         property real p: 0          // 0..1 (entrada)
         signal clicado()
         width: 44; height: 44; radius: 22
-        color: "black"
+        color: Qt.rgba(0.06, 0.06, 0.07, 0.92)    // o mesmo vidro escuro da pílula
         border.width: 0.75; border.color: Qt.rgba(1, 1, 1, selecionado ? 0.6 : 0.16)
+        AreaDeVidro { anchors.fill: parent; raio: 22; contraste: true; visible: rd.visible }
         // a mola para perto de 0 mas não em 0: abaixo de 3% some de vez (sobravam círculos apagados)
         opacity: p
         visible: p > 0.03
@@ -397,7 +497,7 @@ Window {
     Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
     ServicoDBus {
         nome: "org.redrix.Ilha"
-        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal
+        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
         onChamada: (tipo, valor, texto) => { if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() } }
     }
     // liga o eq.py só com música tocando
@@ -475,26 +575,20 @@ Window {
             id: ilha
             width: win.ilhaW; height: win.ilhaH
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 0
+            y: win.respiro
             AreaDeEntrada { anchors.fill: parent }
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: (ev) => win.rolar(ev) }
             readonly property real s: win.ombro(height)
             readonly property real r: Math.min(win.raio(height), height / 2, (width - 2 * s) / 2)
 
-            Shape {
+            // vidro escuro, o mesmo material do Dock e da Central (mais escuro que o Liquid Glass)
+            AreaDeVidro { anchors.fill: parent; raio: win.raio(height); contraste: true }
+            Rectangle {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    fillColor: "black"; strokeWidth: -1
-                    startX: 0; startY: 0
-                    PathLine { x: ilha.width; y: 0 }
-                    PathCubic { control1X: ilha.width - ilha.s * 0.55228475; control1Y: 0; control2X: ilha.width - ilha.s; control2Y: ilha.s - ilha.s * 0.55228475; x: ilha.width - ilha.s; y: ilha.s }
-                    PathLine { x: ilha.width - ilha.s; y: ilha.height - ilha.r }
-                    PathCubic { control1X: ilha.width - ilha.s; control1Y: ilha.height - ilha.r + ilha.r * 0.55228475; control2X: ilha.width - ilha.s - ilha.r + ilha.r * 0.55228475; control2Y: ilha.height; x: ilha.width - ilha.s - ilha.r; y: ilha.height }
-                    PathLine { x: ilha.s + ilha.r; y: ilha.height }
-                    PathCubic { control1X: ilha.s + ilha.r - ilha.r * 0.55228475; control1Y: ilha.height; control2X: ilha.s; control2Y: ilha.height - ilha.r + ilha.r * 0.55228475; x: ilha.s; y: ilha.height - ilha.r }
-                    PathLine { x: ilha.s; y: ilha.s }
-                    PathCubic { control1X: ilha.s; control1Y: ilha.s - ilha.s * 0.55228475; control2X: ilha.s * 0.55228475; control2Y: 0; x: 0; y: 0 }
-                }
+                radius: win.raio(height)
+                color: Qt.rgba(0.06, 0.06, 0.07, win.aberta || win.arrastando ? 0.92 : 0.78)
+                Behavior on color { ColorAnimation { duration: 200 } }
+                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
             }
 
             // ---- compacta: [asa esquerda | câmera | asa direita] ----
@@ -504,15 +598,71 @@ Window {
                 opacity: !win.aberta && !win.arrastando && ilha.height < win.barra + 8 ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: 160 } }
-                readonly property real recuo: 9
+                readonly property real recuo: 5
 
+                // parada: o cartão da vez, centralizado; troca subindo e esmaecendo
+                Item {
+                    id: ocioso
+                    anchors.fill: parent
+                    visible: win.atividade === ""
+                    readonly property real larguraNatural: linhaOcioso.implicitWidth
+                    Row {
+                        id: linhaOcioso
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: deslizeCartao.y
+                        opacity: deslizeCartao.o
+                        spacing: 7
+                        Rectangle {
+                            visible: !!win.cartao.ponto; anchors.verticalCenter: parent.verticalCenter
+                            width: 7; height: 7; radius: 3.5; color: win.cartao.ponto ?? "white"
+                        }
+                        Icone {
+                            visible: !!win.cartao.icone; anchors.verticalCenter: parent.verticalCenter
+                            width: 14; height: 14; nome: win.cartao.icone ?? ""; cor: win.cartao.cor ?? "white"
+                        }
+                        Repeater {
+                            model: win.cartao.partes
+                            delegate: Row {
+                                required property var modelData
+                                required property int index
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                leftPadding: index > 0 ? 5 : 0
+                                Text {
+                                    visible: text !== ""; text: modelData.r; color: Qt.rgba(1, 1, 1, 0.5)
+                                    font.pixelSize: 11; font.weight: Font.Medium
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95)
+                                    font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                    }
+                    QtObject { id: deslizeCartao; property real y: 0; property real o: 1 }
+                    SequentialAnimation {
+                        id: trocaCartao
+                        ParallelAnimation {
+                            NumberAnimation { target: deslizeCartao; property: "y"; to: -7; duration: 140; easing.type: Easing.InCubic }
+                            NumberAnimation { target: deslizeCartao; property: "o"; to: 0; duration: 140 }
+                        }
+                        ScriptAction { script: { win.cartaoMostrado = win.cartaoAtual; deslizeCartao.y = 7 } }
+                        ParallelAnimation {
+                            NumberAnimation { target: deslizeCartao; property: "y"; to: 0; duration: 220; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: deslizeCartao; property: "o"; to: 1; duration: 200 }
+                        }
+                    }
+                }
                 // música: capa à esquerda, equalizador na cor da capa à direita
                 Item {
                     anchors.fill: parent
                     visible: win.atividade === "musica"
                     Item {
+                        id: capaCompacta
                         x: compacta.recuo; anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(26, win.barra - 10); height: width
+                        width: win.barra - 6; height: width
                         Image { id: capaMini; anchors.fill: parent; source: win.player?.artUrl ?? ""; fillMode: Image.PreserveAspectCrop; visible: false; sourceSize: Qt.size(64, 64) }
                         Kirigami.ShadowedTexture {
                             anchors.fill: parent; radius: Math.max(width * 0.2, win.raio(win.barra) - (win.barra - width) / 2)
@@ -521,17 +671,23 @@ Window {
                         }
                     }
                     Equalizador {
-                        anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2
+                        id: eqCompacto
+                        anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 6
                         anchors.verticalCenter: parent.verticalCenter
-                        height: Math.min(16, Math.max(6, win.barra - 10))
+                        height: Math.min(14, Math.max(6, win.barra - 10))
                         cor: win.tom; ativo: win.tocando
+                    }
+                    MeioCompacto {   // sem câmera no meio: o nome da música
+                        esquerda: capaCompacta.x + capaCompacta.width + 8; direita: parent.width - eqCompacto.x + 8
+                        texto: (win.player?.track ?? "") + (win.player?.artist ? "  ·  " + win.player.artist : "")
                     }
                 }
                 // timer: símbolo e contagem em laranja
                 Item {
                     anchors.fill: parent
                     visible: win.atividade === "timer"
-                    Icone { x: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; nome: "timer"; cor: win.laranja }
+                    Icone { x: compacta.recuo + 4; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; nome: "timer"; cor: win.laranja }
+                    MeioCompacto { esquerda: 30; direita: 60; texto: "Timer"; cor: win.laranja }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
                         text: win.mmss(timer.restante); color: win.laranja
@@ -555,6 +711,7 @@ Window {
                         text: { let t = 0; for (const k in win.dlTaxa) t += win.dlTaxa[k]; return win.bytes(t, true) }
                         color: "#0a84ff"; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                     }
+                    MeioCompacto { esquerda: 30; direita: 78; texto: win.dl.andamento[0]?.nome ?? "" }
                 }
                 // agente trabalhando: marca pulsando + tempo
                 Item {
@@ -573,6 +730,7 @@ Window {
                         text: agenteCompacto.quem === "claude" ? "Claude" : "Codex"; color: win.tintas[agenteCompacto.quem]
                         font.pixelSize: 11; font.weight: Font.DemiBold
                     }
+                    MeioCompacto { esquerda: 26; direita: 64; texto: "trabalhando" + (win.agentes[agenteCompacto.quem]?.projeto ? "  ·  " + win.agentes[agenteCompacto.quem].projeto : "") }
                 }
                 // aviso: texto atravessando o notch
                 Row {
@@ -708,7 +866,7 @@ Window {
                             Item {
                                 width: parent.width / 5; height: 44
                                 Icone { anchors.centerIn: parent; width: 16; height: 16; nome: "speaker-high"; cor: Qt.rgba(1, 1, 1, 0.55) }
-                                WheelHandler { onWheel: (ev) => { if (win.player) win.player.volume = Math.max(0, Math.min(1, win.player.volume + (ev.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+                                MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: (ev) => { if (win.player) win.player.volume = Math.max(0, Math.min(1, win.player.volume + (ev.angleDelta.y > 0 ? 0.05 : -0.05))) } }
                             }
                         }
                         // letra: linha atual em destaque, vizinhas apagadas, rolando suave
@@ -1102,6 +1260,58 @@ Window {
             }
         }
 
+        // ---- menu da pílula (clique direito): cartões ligados, revezar/fixar, cidade do clima ----
+        Rectangle {
+            id: menuCartoes
+            visible: win.menuPilula
+            anchors.horizontalCenter: ilha.horizontalCenter
+            y: ilha.y + ilha.height + 8
+            width: 260; height: colMenu.implicitHeight + 12; radius: 12
+            color: Qt.rgba(0.12, 0.12, 0.14, 0.97); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+            AreaDeEntrada { anchors.fill: parent; visible: win.menuPilula }
+            Column {
+                id: colMenu
+                x: 6; y: 6; width: parent.width - 12
+                Text { leftPadding: 8; topPadding: 2; bottomPadding: 4; text: "Mostrar na pílula"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Repeater {
+                    model: ["claude", "sistema", "clima"]
+                    delegate: ItemMenu {
+                        required property string modelData
+                        marcado: ajustes.cartoes.split(",").indexOf(modelData) >= 0
+                        rotulo: win.nomesCartoes[modelData] + (modelData === "claude" && !win.limitesClaude.length ? "  (sem login)" : "")
+                        onClicado: win.ligarCartao(modelData, !marcado)
+                    }
+                }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.1); anchors.leftMargin: 8 }
+                ItemMenu {
+                    marcado: ajustes.cartaoFixo !== ""
+                    rotulo: ajustes.cartaoFixo ? "Fixo: " + win.nomesCartoes[ajustes.cartaoFixo] : "Fixar o cartão atual"
+                    onClicado: ajustes.cartaoFixo = ajustes.cartaoFixo ? "" : win.cartaoAtual
+                }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.1) }
+                Text { leftPadding: 8; topPadding: 6; text: "Cidade do clima"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Rectangle {
+                    x: 8; width: parent.width - 16; height: 26; radius: 7
+                    color: Qt.rgba(1, 1, 1, 0.1); border.width: campoCidade.activeFocus ? 1 : 0; border.color: "#0a84ff"
+                    TextInput {
+                        id: campoCidade
+                        anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter; clip: true
+                        color: "white"; font.pixelSize: 12; selectByMouse: true
+                        text: ajustes.cidade
+                        onAccepted: { ajustes.cidade = text.trim(); win.clima = ({}); if (text.trim()) win.ligarCartao("clima", true) }
+                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 12 }
+                    }
+                }
+                Text {
+                    width: parent.width; leftPadding: 8; rightPadding: 8; topPadding: 4; bottomPadding: 2; wrapMode: Text.WordWrap
+                    text: win.clima.ok === false && ajustes.cidade ? "Não achei essa cidade ou estou sem internet."
+                          : "O clima vem do Open-Meteo: só o nome da cidade sai do computador."
+                    color: Qt.rgba(1, 1, 1, 0.45); font.pixelSize: 10
+                }
+            }
+        }
+
         // ---- círculos ao lado (NotchQuickAccessView): esquerda Seções + Timer, direita Agentes +
         //      Prateleira, embaixo Música; 12 de distância, passo de 54, centro na faixa de cima ----
         property real p: win.comBotoes && ilha.height > win.barra + 40 ? 1 : 0
@@ -1109,18 +1319,18 @@ Window {
         readonly property real centroY: Math.max(18, 4 + 14)
         Column {
             id: colEsq
-            x: ilha.x - 12 - 44 + (1 - palco.p) * 14; y: palco.centroY - 22 + 4; spacing: 10
+            x: ilha.x - 12 - 44 + (1 - palco.p) * 14; y: 40; spacing: 10   // abaixo da barra (não tapa o menu)
             Redondo { glifo: "squares-four"; p: palco.p; selecionado: win.secao === "secoes"; onClicado: win.secao = "secoes" }
             Redondo { glifo: "timer"; p: palco.p; selecionado: win.secao === "timer"; onClicado: win.secao = "timer" }
         }
         Column {
             id: colDir
-            x: ilha.x + ilha.width + 12 - (1 - palco.p) * 14; y: palco.centroY - 22 + 4; spacing: 10
+            x: ilha.x + ilha.width + 12 - (1 - palco.p) * 14; y: 40; spacing: 10
             Redondo { glifo: "sparkle"; p: palco.p; selecionado: win.secao === "agentes"; onClicado: win.secao = "agentes" }
             Redondo { glifo: "tray"; p: palco.p; selecionado: win.secao === "prateleira"; onClicado: win.secao = "prateleira" }
         }
         Redondo {
-            anchors.horizontalCenter: ilha.horizontalCenter; y: ilha.height + 12 - (1 - palco.p) * 14
+            anchors.horizontalCenter: ilha.horizontalCenter; y: ilha.y + ilha.height + 12 - (1 - palco.p) * 14
             glifo: "music-note-simple"; p: palco.p; selecionado: win.secao === "musica"; onClicado: win.secao = "musica"
             AreaDeEntrada { anchors.fill: parent; visible: win.comBotoes }
         }
@@ -1133,7 +1343,8 @@ Window {
     // passar o mouse: abre depois de 250 ms; sair: fecha em 180 ms (só se abriu pelo mouse)
     HoverHandler {
         onHoveredChanged: {
-            if (hovered) { atrasoFechar.stop(); if (!win.aberta) atrasoHover.restart() }
+            // parada (só cartões), passar o mouse não abre: o caminho até os menus passa por aqui
+            if (hovered) { atrasoFechar.stop(); if (!win.aberta && win.atividade !== "") atrasoHover.restart() }
             else { atrasoHover.stop(); if (win.aberta && win.porHover) atrasoFechar.restart() }
         }
     }
@@ -1145,22 +1356,37 @@ Window {
             else if (win.porHover) { win.porHover = false; win.requestActivate() }
         }
     }
-    // rolar: para baixo abre, para cima fecha; para o lado troca de música (touchpad)
-    WheelHandler {
-        property real acc: 0
-        property real accX: 0
-        onWheel: (ev) => {
-            const dy = ev.pixelDelta.y !== 0 ? ev.pixelDelta.y : ev.angleDelta.y / 120 * 24
-            const dx = ev.pixelDelta.x
-            if (Math.abs(dx) > Math.abs(dy) * 1.5) {
-                accX += dx
-                if (Math.abs(accX) >= 40 && win.player) { accX > 0 ? win.player.Previous() : win.player.Next(); accX = 0 }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: { if (win.aberta) win.fechar(); win.menuPilula = !win.menuPilula; if (win.menuPilula) win.requestActivate() }
+    }
+    onMenuPilulaChanged: if (!menuPilula) campoCidade.focus = false
+    // rolar: para baixo abre, para cima fecha; para o lado troca de música (touchpad) ou, com a
+    // pílula parada, troca o cartão (no mouse: Shift + roda)
+    // (WheelHandler não recebe a rolagem do Wayland aqui, nem do touchpad nem do mouse: a roda
+    //  chega por um MouseArea sem botões na ilha, que chama esta função)
+    property real acc: 0
+    property real accX: 0
+    function rolar(ev) {
+            // roda de mouse (passos de 120): cada passo vale um gesto inteiro; touchpad: os pixels
+            const passo = v => v !== 0 && v % 120 === 0
+            const dy = passo(ev.angleDelta.y) || ev.pixelDelta.y === 0 ? ev.angleDelta.y / 120 * 24 : ev.pixelDelta.y
+            const dx = passo(ev.angleDelta.x) || ev.pixelDelta.x === 0 ? ev.angleDelta.x / 120 * 24 : ev.pixelDelta.x
+            const parada = win.atividade === "" && !win.aberta
+            if (parada && (ev.modifiers & Qt.ShiftModifier)) {
+                win.accX += dy !== 0 ? dy : (ev.angleDelta.x / 120 * 24)
+                if (Math.abs(win.accX) >= 24) { win.passarCartao(win.accX > 0 ? -1 : 1); win.accX = 0 }
                 return
             }
-            acc += dy
-            if (acc <= -16 && !win.aberta) { win.abrir(false); acc = 0 }
-            else if (acc >= 16 && win.aberta) { win.fechar(); acc = 0 }
-        }
+            if (Math.abs(dx) > Math.abs(dy) * 1.5) {
+                win.accX += dx
+                if (parada) { if (Math.abs(win.accX) >= 40) { win.passarCartao(win.accX > 0 ? -1 : 1); win.accX = 0 } return }
+                if (Math.abs(win.accX) >= 40 && win.player) { win.accX > 0 ? win.player.Previous() : win.player.Next(); win.accX = 0 }
+                return
+            }
+            win.acc += dy
+            if (win.acc <= -16 && !win.aberta) { win.abrir(false); win.acc = 0 }
+            else if (win.acc >= 16 && win.aberta) { win.fechar(); win.acc = 0 }
     }
     DropArea {
         anchors.fill: parent
