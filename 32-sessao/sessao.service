@@ -1,0 +1,16 @@
+[Unit]
+Description=Redrix: HUD, menu verde, Apps e Spotlight num processo só (desenho por software)
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+Environment=QT_QUICK_BACKEND=software
+Environment=MALLOC_ARENA_MAX=2
+Environment=QT_FORCE_STDERR_LOGGING=1
+ExecStart=/usr/bin/qml6 @REPO@/32-sessao/sessao.qml -- --residente
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

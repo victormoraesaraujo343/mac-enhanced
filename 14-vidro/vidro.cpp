@@ -218,21 +218,33 @@ ServicoDBus::ServicoDBus(QObject *parent)
 {
 }
 
+// Cada serviço tem a própria conexão com o barramento (nomeada pelo serviço): assim vários
+// ServicoDBus no mesmo processo (a "sessão" que junta HUD, menu verde, Apps e Spotlight) podem
+// exportar o mesmo caminho /Hud sem colidir.
+static QDBusConnection conexaoDe(const QString &nome)
+{
+    return QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("redrix-") + nome);
+}
+
 void ServicoDBus::setNome(const QString &n)
 {
     if (n == m_nome)
         return;
-    auto bus = QDBusConnection::sessionBus();
     if (m_registrado) {
+        auto bus = conexaoDe(m_nome);
         if (!m_caminho.isEmpty())
             bus.unregisterObject(m_caminho);
         bus.unregisterService(m_nome);
+        QDBusConnection::disconnectFromBus(QStringLiteral("redrix-") + m_nome);
+        m_registrado = false;
     }
     m_nome = n;
     // o nome é registrado depois que o QML terminou de ler as propriedades (caminho pode vir depois)
     QMetaObject::invokeMethod(this, [this] {
-        auto bus = QDBusConnection::sessionBus();
-        m_registrado = !m_nome.isEmpty() && bus.registerService(m_nome)
+        if (m_nome.isEmpty())
+            return;
+        auto bus = conexaoDe(m_nome);
+        m_registrado = bus.isConnected() && bus.registerService(m_nome)
             && (m_caminho.isEmpty() || bus.registerObject(m_caminho, this, QDBusConnection::ExportScriptableSlots));
         Q_EMIT nomeChanged();
     }, Qt::QueuedConnection);
