@@ -15,6 +15,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
 import org.kde.plasma.plasma5support as P5S
 import org.redrix.vidro
+import org.kde.pipewire as PipeWire
 
 Window {
     id: win
@@ -356,7 +357,10 @@ Window {
                     }
                     Timer { interval: 400; running: !win.expandido && app.aberto; repeat: false; onTriggered: app.publicar() }
                     readonly property bool emFoco: hoverApp.hovered
-                    onEmFocoChanged: if (emFoco) nome.mostrar(app, app.model.AppName || app.model.display)
+                    onEmFocoChanged: {
+                        if (emFoco) { nome.mostrar(app, app.model.AppName || app.model.display); previa.pedir(app) }
+                        else previa.sair()
+                    }
                 }
             }
 
@@ -421,13 +425,74 @@ Window {
         // durante o arrasto a janela inteira recebe o ponteiro (o ícone pode sair do Dock)
         AreaDeEntrada { anchors.fill: parent; visible: win.arrastando >= 0 }
 
+        // ---- prévia das janelas (Vorssaint "Dock Preview"): miniaturas ao vivo do app sob o mouse ----
+        Item {
+            id: previa
+            property Item alvo: null
+            property bool aberta: false
+            readonly property var ids: alvo && alvo.model ? (alvo.model.WinIdList || []) : []
+            function pedir(item) { alvo = item; fechar.stop(); if (!aberta) abrir.restart() }
+            function sair() { abrir.stop(); fechar.restart() }
+            Timer { id: abrir; interval: 800; onTriggered: if (previa.ids.length && !menu.aberto && win.arrastando < 0) previa.aberta = true }
+            Timer { id: fechar; interval: 350; onTriggered: if (!hprev.hovered) { previa.aberta = false; previa.alvo = null } }
+            visible: aberta && ids.length > 0
+            width: linhaPrev.width + 20; height: 150
+            x: alvo ? Math.max(8, Math.min(palco.width - width - 8, alvo.mapToItem(palco, alvo.width / 2, 0).x - width / 2)) : 0
+            y: palco.height - win.fundoAltura - win.margemBaixo - height - 14
+            opacity: visible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            HoverHandler { id: hprev; onHoveredChanged: if (!hovered) previa.sair(); else fechar.stop() }
+            AreaDeEntrada { anchors.fill: parent; visible: previa.visible }
+            AreaDeVidro { anchors.fill: parent; raio: 16; contraste: true }
+            Rectangle { anchors.fill: parent; radius: 16; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            Row {
+                id: linhaPrev
+                x: 10; y: 10; spacing: 10
+                Repeater {
+                    model: previa.visible ? previa.ids : []
+                    Item {
+                        id: miniatura
+                        required property string modelData
+                        required property int index
+                        width: 200; height: 130
+                        Rectangle { anchors.fill: parent; radius: 10; color: Qt.rgba(1, 1, 1, hmin.hovered ? 0.14 : 0.06) }
+                        PipeWire.PipeWireSourceItem {
+                            anchors.fill: parent; anchors.margins: 6
+                            nodeId: pedido.nodeId
+                            TaskManager.ScreencastingRequest { id: pedido; uuid: miniatura.modelData }
+                        }
+                        HoverHandler { id: hmin }
+                        TapHandler {
+                            onTapped: {
+                                const k = previa.alvo.index
+                                tarefas.requestActivate(previa.ids.length > 1 ? tarefas.makeModelIndex(k, miniatura.index) : tarefas.makeModelIndex(k))
+                                previa.aberta = false
+                            }
+                        }
+                        Rectangle {   // fechar esta janela
+                            visible: hmin.hovered
+                            anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4
+                            width: 22; height: 22; radius: 11; color: Qt.rgba(0.2, 0.2, 0.23, 0.95)
+                            Icone { anchors.centerIn: parent; width: 10; height: 10; nome: "x"; peso: "bold"; cor: "white" }
+                            TapHandler {
+                                onTapped: {
+                                    const k = previa.alvo.index
+                                    tarefas.requestClose(previa.ids.length > 1 ? tarefas.makeModelIndex(k, miniatura.index) : tarefas.makeModelIndex(k))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ---- nome em cápsula acima do ícone --------------------------------------------------------
         Rectangle {
             id: nome
             property Item alvo: null
             property string rotulo: ""
             function mostrar(item, texto) { alvo = item; rotulo = texto }
-            readonly property bool visivel: alvo !== null && win.arrastando < 0 && win.fator > 0.5 && (hover.hovered || win.testeExpandido) && !menu.aberto && !pilha.aberta
+            readonly property bool visivel: alvo !== null && win.arrastando < 0 && !previa.visible && win.fator > 0.5 && (hover.hovered || win.testeExpandido) && !menu.aberto && !pilha.aberta
                                             && (hoverAlgum())
             function hoverAlgum() { return true }
             visible: opacity > 0
