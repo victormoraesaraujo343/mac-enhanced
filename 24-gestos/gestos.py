@@ -24,10 +24,28 @@ ACOES = {
 }
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ACOES["cima3"] = ["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]
-ACOES["baixo3"] = ["sh", "-c", "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript '" + AQUI +
-                   "/janelas-do-app.js' redrix-expose-$$); qdbus6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run;"
-                   " sleep 0.5; qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript redrix-expose-$$"]
+ACOES["baixo3"] = "expose"     # feito em Python (expose_app)
 FECHA, ABRE = 0.62, 1.55        # razão do espalhamento final/inicial para contar como pinça/abertura
+
+
+def expose_app():
+    """Janelas do app da frente no efeito Window View (App Exposé)."""
+    q = ["qdbus6", "org.kde.KWin"]
+    nome = f"redrix-expose-{os.getpid()}-{int(time.time() * 1000)}"
+    num = subprocess.run(q + ["/Scripting", "org.kde.kwin.Scripting.loadScript", os.path.join(AQUI, "janelas-do-app.js"), nome],
+                         capture_output=True, text=True).stdout.strip()
+    subprocess.run(q + [f"/Scripting/Script{num}", "org.kde.kwin.Script.run"])
+    ids = None
+    for _ in range(10):
+        time.sleep(0.05)
+        log = subprocess.run(["journalctl", "--user", "-n", "40", "-o", "cat", "--since", "-5s"], capture_output=True, text=True).stdout
+        linhas = [l for l in log.splitlines() if "REDRIX-EXPOSE" in l]
+        if linhas:
+            ids = linhas[-1].split("REDRIX-EXPOSE", 1)[1].split()
+            break
+    subprocess.run(q + ["/Scripting", "org.kde.kwin.Scripting.unloadScript", nome])
+    if ids:
+        subprocess.run(q + ["/org/kde/KWin/Effect/WindowView1", "org.kde.KWin.Effect.WindowView1.activate", ",".join(ids)])
 
 
 def slots_do_kernel(dev, codigo, n):
@@ -104,7 +122,10 @@ class Aparelho:
                 if abs(dy) > 15 and abs(dy) > 2 * abs(dx):
                     g = "cima3" if dy < 0 else "baixo3"
                     print(f"gesto: {g} ({self.dev.name}, {dy:.0f} mm)", flush=True)
-                    subprocess.Popen(ACOES[g], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    if ACOES[g] == "expose":
+                        expose_app()
+                    else:
+                        subprocess.Popen(ACOES[g], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.tres = None; self.mais = False
             return
         if n > 3:
