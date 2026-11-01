@@ -8,6 +8,8 @@ Lê comandos de um FIFO (um por linha), em px lógicos da tela (1556×1037):
   pinca X Y D1 D2 MS         dois dedos afastando/aproximando (D = distância entre eles)
   varrer N X Y DX DY MS      N dedos (1–5, lado a lado a 60 px) deslizando juntos DX,DY
   pinca4 X Y D1 D2 MS        4 dedos em círculo de diâmetro D1 → D2 (pinça/abrir com a mão)
+  tp_varrer N DX DY MS       touchpad virtual (100×66 mm): N dedos deslizando DX,DY mm
+  tp_pinca4 D1 D2 MS         touchpad virtual: 4 dedos de D1 a D2 mm de diâmetro
   deslizar DX DY MS          mouse virtual: move DX,DY em MS ms, um passo a cada 8 ms (125 Hz),
                              movimento contínuo de verdade para medir a fluidez (o ydotool cria
                              um processo por movimento e não passa de ~30 Hz)
@@ -33,6 +35,38 @@ cap = {
 # id próprio: o padrão 0001:0001 é o do teclado interno, e o keyd capturaria o aparelho
 ui = UInput(cap, name="redrix dedo de teste", vendor=0x7272, product=0x0001, input_props=[e.INPUT_PROP_DIRECT])
 ident = 100
+# touchpad virtual: o libinput exige resolução (unidades por mm) e as propriedades de touchpad
+RES = 12
+tp = UInput({
+    e.EV_KEY: [e.BTN_LEFT, e.BTN_TOUCH, e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP, e.BTN_TOOL_TRIPLETAP,
+               e.BTN_TOOL_QUADTAP, e.BTN_TOOL_QUINTTAP],
+    e.EV_ABS: [(e.ABS_X, AbsInfo(0, 0, 1200, 0, 0, RES)), (e.ABS_Y, AbsInfo(0, 0, 800, 0, 0, RES)),
+               (e.ABS_MT_SLOT, AbsInfo(0, 0, 4, 0, 0, 0)), (e.ABS_MT_TRACKING_ID, AbsInfo(0, 0, 65535, 0, 0, 0)),
+               (e.ABS_MT_POSITION_X, AbsInfo(0, 0, 1200, 0, 0, RES)), (e.ABS_MT_POSITION_Y, AbsInfo(0, 0, 800, 0, 0, RES))]},
+    name="redrix touchpad de teste", vendor=0x7272, product=0x0003,
+    input_props=[e.INPUT_PROP_POINTER, e.INPUT_PROP_BUTTONPAD])
+tp_id = 5000
+
+
+def tp_quadro(pts, n=None, novos=False):
+    """pts: [(slot, x_mm, y_mm)] ou [(slot, None)]"""
+    global tp_id
+    for p in pts:
+        tp.write(e.EV_ABS, e.ABS_MT_SLOT, p[0])
+        if p[1] is None:
+            tp.write(e.EV_ABS, e.ABS_MT_TRACKING_ID, -1); continue
+        if novos:
+            tp_id += 1; tp.write(e.EV_ABS, e.ABS_MT_TRACKING_ID, tp_id)
+        tp.write(e.EV_ABS, e.ABS_MT_POSITION_X, int(p[1] * RES)); tp.write(e.EV_ABS, e.ABS_MT_POSITION_Y, int(p[2] * RES))
+        if p[0] == 0:
+            tp.write(e.EV_ABS, e.ABS_X, int(p[1] * RES)); tp.write(e.EV_ABS, e.ABS_Y, int(p[2] * RES))
+    if n is not None:
+        tp.write(e.EV_KEY, e.BTN_TOUCH, 1 if n else 0)
+        for k, cod in enumerate([e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP, e.BTN_TOOL_TRIPLETAP, e.BTN_TOOL_QUADTAP, e.BTN_TOOL_QUINTTAP], 1):
+            tp.write(e.EV_KEY, cod, 1 if n == k else 0)
+    tp.syn()
+
+
 mouse = UInput({e.EV_REL: [e.REL_X, e.REL_Y], e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT]},
                name="redrix mouse de teste", vendor=0x7272, product=0x0002)
 
@@ -104,6 +138,22 @@ def executar(c):
         for j in range(1, k + 1):
             time.sleep(dt); dedos(pos(d1 + (d2 - d1) * j / k))
         time.sleep(0.03); dedos([(i, None) for i in range(4)], 0)
+    elif c[0] == "tp_varrer":
+        n = int(c[1]); dx, dy = float(c[2]), float(c[3]); k, dt = passos(c[4])
+        base = [(i, 50 + (i - (n - 1) / 2) * 14, 33) for i in range(n)]
+        tp_quadro(base, n, novos=True)
+        for j in range(1, k + 1):
+            time.sleep(dt); tp_quadro([(i, bx + dx * j / k, by + dy * j / k) for i, bx, by in base])
+        time.sleep(0.03); tp_quadro([(i, None) for i in range(n)], 0)
+    elif c[0] == "tp_pinca4":
+        import math
+        d1, d2 = float(c[1]), float(c[2]); k, dt = passos(c[3])
+        ang = [math.pi / 4 + i * math.pi / 2 for i in range(4)]
+        pos = lambda d: [(i, 50 + math.cos(a) * d / 2, 33 + math.sin(a) * d / 2) for i, a in enumerate(ang)]
+        tp_quadro(pos(d1), 4, novos=True)
+        for j in range(1, k + 1):
+            time.sleep(dt); tp_quadro(pos(d1 + (d2 - d1) * j / k))
+        time.sleep(0.03); tp_quadro([(i, None) for i in range(4)], 0)
     elif c[0] == "deslizar":
         dx, dy, ms = float(c[1]), float(c[2]), float(c[3])
         n = max(1, int(ms / 8)); ax = ay = 0.0
@@ -131,7 +181,7 @@ while True:
         for linha in f:
             c = linha.split()
             if c and c[0] == "sair":
-                ui.close(); mouse.close(); os.remove(FIFO); sys.exit(0)
+                ui.close(); mouse.close(); tp.close(); os.remove(FIFO); sys.exit(0)
             if c:
                 print("cmd", c, flush=True)
                 executar(c)
