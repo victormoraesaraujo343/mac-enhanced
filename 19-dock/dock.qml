@@ -121,6 +121,10 @@ Window {
         tarefas.launcherList = fixos
         ajustes.fixos = fixos
     }
+    function janelaDoApp(acao, item) {
+        const ids = item.model.WinIdList || []
+        if (ids.length) rodar("python3 '" + ajudante + "' janela " + acao + " " + ids.map(i => citar(i)).join(" "))
+    }
     function deslocamento(k) {           // os outros abrem espaço para o ícone arrastado
         if (arrastando < 0 || k === arrastando || removendo) return 0
         if (arrastando < alvoArrasto && k > arrastando && k <= alvoArrasto) return -casa
@@ -330,6 +334,14 @@ Window {
                         onTapped: {
                             menu.fechar()
                             if (!app.aberto) pulando.start()
+                            // app já na frente (Vorssaint "Dock clicks"): uma janela → minimiza;
+                            // várias → passa para a próxima janela do app
+                            if (app.model.IsActive === true) {
+                                const n = (app.model.WinIdList || []).length
+                                if (n > 1) win.rodar("qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut 'Walk Through Windows of Current Application'")
+                                else win.janelaDoApp("minimizar", app)
+                                return
+                            }
                             tarefas.requestActivate(tarefas.makeModelIndex(app.index))
                         }
                     }
