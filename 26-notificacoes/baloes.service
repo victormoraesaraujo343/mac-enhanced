@@ -8,6 +8,9 @@ StartLimitIntervalSec=0
 [Service]
 Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
 Environment=QT_FORCE_STDERR_LOGGING=1
+# desenho por software: sem efeitos de GPU aqui, e sem o driver de vídeo o processo fica ~50 MB menor
+Environment=QT_QUICK_BACKEND=software
+Environment=MALLOC_ARENA_MAX=2
 ExecStart=/usr/bin/qml6 @REPO@/26-notificacoes/baloes.qml
 # é o servidor de notificações da sessão: se cair, volta na hora
 Restart=always
