@@ -99,7 +99,6 @@ Window {
                 readonly property bool doFoco: model.wasAddedDuringInhibition === true && !critica && !win.naoPerturbe
                 visible: !doFoco
                 Component.onCompleted: if (doFoco) Qt.callLater(() => noti.expire(balao.idx()))
-                Component.onCompleted: console.warn("balao", balao.titulo, "durante=", balao.model.wasAddedDuringInhibition)
 
                 AreaDeEntrada { anchors.fill: parent }
 

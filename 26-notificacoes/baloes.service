@@ -2,6 +2,8 @@
 Description=Notificações (servidor e balões no estilo do macOS)
 PartOf=graphical-session.target
 After=plasma-plasmashell.service
+# nunca desistir: é o servidor de notificações da sessão
+StartLimitIntervalSec=0
 
 [Service]
 Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
