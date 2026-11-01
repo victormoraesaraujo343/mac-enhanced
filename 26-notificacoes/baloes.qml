@@ -36,7 +36,7 @@ Window {
     // Não Perturbe: a mesma conta que o applet do Plasma fazia (Globals.qml), agora aqui:
     // "Não Perturbe até…" das configurações, apps que pedem inibição (o Foco da Central faz isso)
     // e telas espelhadas. O resultado vai para o servidor (histórico "adicionadas durante…").
-    NM.Settings { id: ajustesNoti }
+    NM.Settings { id: ajustesNoti; live: true }
     property real agora: Date.now()
     Timer { interval: 30000; running: true; repeat: true; onTriggered: win.agora = Date.now() }
     readonly property bool naoPerturbe: {
@@ -55,6 +55,7 @@ Window {
         id: noti
         showExpired: false
         showDismissed: false
+        showAddedDuringInhibition: false   // as que chegaram no Foco vão só para a Central de Notificações
         showJobs: true
         showNotifications: true
         // Não Perturbe/Foco (inibição): só as críticas aparecem, como no Mac
