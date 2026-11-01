@@ -744,6 +744,7 @@ Window {
             else if (tipo === "downloads") win.receberDownloads(texto)
             else if (tipo === "agentes") { try { win.atualizarAgentes(JSON.parse(texto)) } catch (e) {} }
             else if (tipo === "alternar") win.aberta ? win.fechar() : win.abrir(false)     // atalho de teclado
+            else if (tipo === "abrir") { win.abrir(false); win.secao = texto }       // abre num app (Central › Som › Mixer)
         }
     }
     // liga o eq.py só com música tocando

@@ -66,4 +66,4 @@ telas; cada submenu abre a partir do bloco tocado e Esc/clique fora volta para a
 | Mission Control (F3) | tecla da fileira de cima | tecla de visão geral → Visão Geral do KWin (keyd) |
 | Spotlight (⌘Espaço) | busca no centro | KRunner (Meta+Espaço), no centro |
 | Segurar ícone do Dock | abre o menu | igual (mouse e dedo) |
-| Mixer por app | (Vorssaint) | Central › Som › Apps, reforço até 150% |
+| Mixer por app | (Vorssaint) | Ilha › Som (saídas, entradas, apps tocando e gravando; reforço até 150%); Central › Som › Mixer… abre |

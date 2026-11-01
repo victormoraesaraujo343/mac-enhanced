@@ -24,6 +24,7 @@ var apps = [
     { id: "rede",       nome: "Rede",       icone: "globe",             cor: "#64d2ff", largura: 504, altura: 150, pagina: "apps/rede/Pagina.qml" },
     { id: "area",       nome: "Copiados",   icone: "clipboard-text",    cor: "#ac8e68", largura: 504, altura: 186, pagina: "apps/area/Pagina.qml" },
     { id: "camera",     nome: "Câmera",     icone: "camera",            cor: "#8e8e93", largura: 344, altura: 194, pagina: "apps/camera/Pagina.qml" },
+    { id: "som",        nome: "Som",        icone: "speaker-high",      cor: "#5e5ce6", largura: 504, altura: 120, pagina: "apps/som/Pagina.qml" },
     { id: "foco",       nome: "Foco",       icone: "brain",             cor: "#bf5af2", largura: 504, altura: 140, pagina: "apps/foco/Pagina.qml" },
     { id: "lembretes",  nome: "Lembretes",  icone: "bell-ringing",      cor: "#64d2ff", largura: 504, altura: 150, pagina: "apps/lembretes/Pagina.qml" },
     { id: "ajustes",    nome: "Ajustes",    icone: "gear-six",          cor: "#98989d", largura: 504, altura: 236, pagina: "apps/ajustes/Pagina.qml" },
