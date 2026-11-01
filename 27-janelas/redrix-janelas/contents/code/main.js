@@ -127,3 +127,11 @@ function vigiarTelaCheia(w) {
 }
 workspace.windowList().forEach(vigiarTelaCheia);
 workspace.windowAdded.connect(vigiarTelaCheia);
+
+// janelas próprias feitas em QML (Visualização Rápida etc.) não aparecem no Dock nem no ⌘Tab,
+// como o Quick Look do Mac, que pertence ao Finder
+function janelaPropria(w) {
+    if (w.resourceClass === "org.qt-project.qml6" && w.normalWindow) { w.skipTaskbar = true; w.skipSwitcher = true; w.skipPager = true; }
+}
+workspace.windowList().forEach(janelaPropria);
+workspace.windowAdded.connect(janelaPropria);
