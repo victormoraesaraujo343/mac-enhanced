@@ -7,6 +7,8 @@ o KWin e os apps continuam recebendo tudo):
   touchpad, 3 dedos para baixo                          -> janelas do app ativo (App Exposé)
 No touchscreen, os de 3 dedos o KWin já faz; no touchpad ele só usa 4 (o Mac usa 3). Acesso aos aparelhos: regra de udev
 (71-redrix-gestos.rules) que dá ao usuário logado leitura só de touchscreen e touchpad."""
+import array
+import fcntl
 import math
 import os
 import selectors
@@ -28,6 +30,18 @@ ACOES["baixo3"] = ["sh", "-c", "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin
 FECHA, ABRE = 0.62, 1.55        # razão do espalhamento final/inicial para contar como pinça/abertura
 
 
+def slots_do_kernel(dev, codigo, n):
+    """EVIOCGMTSLOTS: o valor atual de `codigo` em cada slot (o kernel só manda mudanças, então um
+    dedo que encosta onde outro saiu não reenvia a coordenada igual)."""
+    buf = array.array("i", [codigo] + [0] * n)
+    req = (2 << 30) | ((4 * (n + 1)) << 16) | (ord("E") << 8) | 0x0A
+    try:
+        fcntl.ioctl(dev.fd, req, buf)
+        return list(buf[1:])
+    except OSError:
+        return [None] * n
+
+
 class Aparelho:
     def __init__(self, dev):
         self.dev = dev
@@ -42,6 +56,12 @@ class Aparelho:
         self.inicio = None        # (espalhamento, centro) quando chegou a 4 dedos
         self.ultimo = None
         self.touchpad = e.INPUT_PROP_POINTER in dev.input_props()
+        nslots = abs_[e.ABS_MT_SLOT].max + 1 if e.ABS_MT_SLOT in abs_ else 1
+        xs = slots_do_kernel(dev, e.ABS_MT_POSITION_X, nslots)
+        ys = slots_do_kernel(dev, e.ABS_MT_POSITION_Y, nslots)
+        for k in range(nslots):
+            if xs[k] is not None and ys[k] is not None:
+                self.ultima[k] = [xs[k] * self.sx, ys[k] * self.sy]
         self.tres = None          # [centro inicial, centro atual] de um gesto de exatamente 3 dedos
         self.mais = False         # o gesto passou de 3 dedos (aí não é o de 3)
 
