@@ -53,11 +53,12 @@ PlasmoidItem {
     }
 
     property int aberto: -1               // índice do título com o menu aberto
+    property int ultimoClique: -1
     // o kded (módulo appmenu) só pede os menus aos apps quando existe "org.kde.kappmenuview" no
     // barramento — quem registrava era o applet de menu do KDE que este substitui
     ServicoDBus { nome: "org.kde.kappmenuview"; caminho: "" }
     // estado para os testes: serviço|caminho|nº de menus|app ativo
-    ServicoDBus { nome: "org.redrix.MenuApp"; estado: menu.servico + "|" + menu.caminho + "|" + menu.itens.length + "|" + (raiz.ativa ? raiz.ativa.AppName : "-") + "|aberto=" + raiz.aberto }
+    ServicoDBus { nome: "org.redrix.MenuApp"; estado: menu.servico + "|" + menu.caminho + "|" + menu.itens.length + "|" + (raiz.ativa ? raiz.ativa.AppName : "-") + "|aberto=" + raiz.aberto + "|clicado=" + raiz.ultimoClique }
     readonly property color cor: Kirigami.Theme.textColor
 
     fullRepresentation: Item {
@@ -225,7 +226,7 @@ PlasmoidItem {
                             TapHandler {
                                 enabled: ln.ativo && !modelData.temSubmenu
                                 gesturePolicy: TapHandler.ReleaseWithinBounds
-                                onTapped: { const id = modelData.id; raiz.aberto = -1; menu.clicar(id) }
+                                onTapped: { const id = modelData.id; raiz.ultimoClique = id; menu.clicar(id); raiz.aberto = -1 }
                             }
                         }
                     }
