@@ -8,8 +8,8 @@
 #   borda arredondava (um retângulo dentro da moldura redonda); sem ela, o conteúdo é recortado.
 # - Kvantum: os apps Qt pediam desfoque atrás da janela inteira, e o desfoque do KWin é retangular
 #   (o Aurorae não informa o raio), então vazava nos cantos de baixo. A cópia de usuário do tema
-#   (MacTahoeDark#, o jeito do Kvantum de ajustar um tema) deixa as janelas opacas; menus e
-#   popups continuam com desfoque.
+#   (MacTahoeDark#, o jeito do Kvantum de ajustar um tema) deixa as janelas opacas e não desfoca
+#   as que já são translúcidas por conta própria (o Konsole); menus e popups continuam com desfoque.
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 [[ -f /usr/lib/qt6/plugins/kwin/effects/plugins/kwin4_effect_shapecorners.so ]] || { echo "falta kwin-effect-rounded-corners-git (00-dependencias)"; exit 1; }
@@ -26,7 +26,7 @@ ORIG=/usr/share/Kvantum/MacTahoe; COPIA=~/.config/Kvantum/MacTahoeDark#
 if [[ -f $ORIG/MacTahoeDark.kvconfig ]]; then
   mkdir -p "$COPIA"
   cp "$ORIG/MacTahoeDark.svg" "$COPIA/MacTahoeDark#.svg"
-  sed 's/^translucent_windows=true/translucent_windows=false/' "$ORIG/MacTahoeDark.kvconfig" > "$COPIA/MacTahoeDark#.kvconfig"
+  sed -e 's/^translucent_windows=true/translucent_windows=false/' -e 's/^blur_translucent=true/blur_translucent=false/' "$ORIG/MacTahoeDark.kvconfig" > "$COPIA/MacTahoeDark#.kvconfig"
   kwriteconfig6 --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme 'MacTahoeDark#'
 fi
 
