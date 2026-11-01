@@ -500,6 +500,34 @@ Window {
             }
         }
     }
+    // imagem com cantos arredondados (capa de música, miniatura): a própria imagem desenhada com uma
+    // máscara arredondada. Antes era ShadowedTexture lendo uma Image escondida, que com algumas
+    // capas (KDE Connect) falhava ("No QSGTexture…") e travava a pintura da ilha.
+    component Capa: Item {
+        id: cp
+        property url url
+        property real raio: 8
+        property bool borda: false
+        property color fundo: "#1c1c1e"
+        readonly property bool pronta: img.status === Image.Ready
+        Rectangle { anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta }
+        Image {
+            id: img
+            anchors.fill: parent
+            source: cp.url; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
+            sourceSize: Qt.size(cp.width * 2, cp.height * 2)
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent; source: img; visible: cp.pronta
+            maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
+        }
+        Item {
+            id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true
+            Rectangle { anchors.fill: parent; radius: cp.raio; antialiasing: true }
+        }
+        Rectangle { anchors.fill: parent; radius: cp.raio; color: "transparent"; visible: cp.borda; border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14) }
+    }
     // um app na tela Apps: ícone na cor do app sobre um quadrado suave, nome embaixo
     component BlocoApp: Rectangle {
         id: ba
@@ -849,12 +877,7 @@ Window {
                         id: capaCompacta
                         x: compacta.recuo; anchors.verticalCenter: parent.verticalCenter
                         width: win.barra - 6; height: width
-                        Image { id: capaMini; anchors.fill: parent; source: win.player?.artUrl ?? ""; fillMode: Image.PreserveAspectCrop; visible: false; sourceSize: Qt.size(64, 64) }
-                        Kirigami.ShadowedTexture {
-                            anchors.fill: parent; radius: Math.max(width * 0.2, win.raio(win.barra) - (win.barra - width) / 2)
-                            source: capaMini; color: "#1c1c1e"
-                            border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14)
-                        }
+                        Capa { anchors.fill: parent; raio: width / 2; url: win.player?.artUrl ?? ""; borda: true }
                     }
                     Equalizador {
                         id: eqCompacto
@@ -951,8 +974,7 @@ Window {
                     Item {
                         id: capaPrevia
                         x: 10; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44
-                        Image { id: capaPreviaImg; anchors.fill: parent; source: win.player?.artUrl ?? ""; fillMode: Image.PreserveAspectCrop; visible: false; sourceSize: Qt.size(96, 96) }
-                        Kirigami.ShadowedTexture { anchors.fill: parent; radius: 10; source: capaPreviaImg; color: "#1c1c1e" }
+                        Capa { anchors.fill: parent; raio: 10; url: win.player?.artUrl ?? "" }
                     }
                     Column {
                         x: capaPrevia.x + capaPrevia.width + 12; anchors.verticalCenter: parent.verticalCenter
@@ -1054,13 +1076,8 @@ Window {
                                 width: 56; height: 56
                                 scale: win.tocando ? 1 : 0.94
                                 Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                                Image { id: capa; anchors.fill: parent; source: win.player?.artUrl ?? ""; fillMode: Image.PreserveAspectCrop; visible: false; sourceSize: Qt.size(168, 168) }
-                                Kirigami.ShadowedTexture {
-                                    anchors.fill: parent; radius: 56 * 0.19
-                                    source: capa.status === Image.Ready ? capa : null; color: "#1c1c1e"
-                                    border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.12)
-                                }
-                                Icone { anchors.centerIn: parent; visible: capa.status !== Image.Ready; width: 24; height: 24; nome: "music-note-simple"; cor: Qt.rgba(1, 1, 1, 0.4) }
+                                Capa { id: capa; anchors.fill: parent; raio: 56 * 0.19; url: win.player?.artUrl ?? ""; borda: true }
+                                Icone { anchors.centerIn: parent; visible: !capa.pronta; width: 24; height: 24; nome: "music-note-simple"; cor: Qt.rgba(1, 1, 1, 0.4) }
                             }
                             Column {
                                 width: parent.width - 56 - 14 - 40; anchors.bottom: parent.bottom; spacing: 1
@@ -1210,8 +1227,7 @@ Window {
                                     anchors.centerIn: parent; spacing: 6; width: parent.width - 12
                                     Item {
                                         anchors.horizontalCenter: parent.horizontalCenter; width: 56; height: 56
-                                        Image { id: mini; anchors.fill: parent; source: arq.imagem ? arq.url : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(112, 112); visible: false }
-                                        Kirigami.ShadowedTexture { anchors.fill: parent; radius: 10; source: arq.imagem ? mini : null; color: "transparent"; visible: arq.imagem }
+                                        Capa { anchors.fill: parent; raio: 10; url: arq.imagem ? arq.url : ""; visible: arq.imagem; fundo: "transparent" }
                                         Kirigami.Icon { anchors.fill: parent; visible: !arq.imagem; source: "text-x-generic" }
                                     }
                                     Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: arq.nome; color: "white"; font.pixelSize: 11 }
