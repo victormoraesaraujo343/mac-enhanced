@@ -62,7 +62,7 @@ Window {
         { sep: true },
         { t: "Itens Recentes", sub: true },
         { sep: true },
-        { t: "Forçar Encerrar…", a: "⌃⌥⎋", c: "qdbus6 org.kde.KWin /KWin org.kde.KWin.killWindow" },
+        { t: "Forçar Encerrar…", a: "⌥⌘⎋", c: "$HOME/.local/bin/encerrar-apps" },
         { sep: true },
         { t: "Repousar", c: "systemctl suspend" },
         { t: "Reiniciar…", c: "qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptReboot" },

@@ -11,6 +11,18 @@ D=~/.config/systemd/user/plasma-plasmashell.service.d; mkdir -p "$D"
 printf '[Service]\nEnvironment=QML_IMPORT_PATH=%%h/.local/lib/qt6/qml\n' > "$D/redrix-qml.conf"
 systemctl --user daemon-reload
 mkdir -p ~/.local/bin && ln -sf "$HERE/menu-maca" ~/.local/bin/menu-maca
+# Forçar Encerrar Aplicativos (⌥⌘⎋ = Meta+Alt+Esc), como no Mac
+ln -sf "$HERE/encerrar-apps" ~/.local/bin/encerrar-apps
+mkdir -p ~/.local/share/applications
+sed "s|@ENCERRAR@|$HOME/.local/bin/encerrar-apps|" "$HERE/redrix-encerrar.desktop" > ~/.local/share/applications/redrix-encerrar.desktop
+python3 - <<'PY'
+import dbus
+ga = dbus.Interface(dbus.SessionBus().get_object("org.kde.kglobalaccel", "/kglobalaccel"), "org.kde.KGlobalAccel")
+ident = dbus.Array(["redrix-encerrar.desktop", "_launch", "Forçar Encerrar Aplicativos", "Forçar Encerrar Aplicativos"], signature="s")
+ga.doRegister(ident)
+seq = dbus.Array([dbus.Struct((dbus.Array([0x10000000 | 0x08000000 | 0x01000000], signature="i"),), signature="(ai)")], signature="(ai)")
+ga.setShortcutKeys(ident, seq, dbus.UInt32(0x2 | 0x4))
+PY
 for pkg in org.redrix.relogio org.redrix.maca org.redrix.status org.redrix.menuapp; do
   kpackagetool6 -t Plasma/Applet -u "$HERE/$pkg" 2>/dev/null || kpackagetool6 -t Plasma/Applet -i "$HERE/$pkg"
 done

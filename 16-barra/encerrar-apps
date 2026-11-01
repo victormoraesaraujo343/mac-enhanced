@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Forçar Encerrar Aplicativos (⌥⌘⎋ / menu da maçã). Se já estiver aberta, só traz para a frente.
+pgrep -f "qml6 .*16-barra/encerrar.qml" >/dev/null && exit 0
+export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+exec qml6 "$(dirname "$(readlink -f "$0")")/encerrar.qml"
