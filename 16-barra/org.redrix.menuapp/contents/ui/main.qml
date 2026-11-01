@@ -182,9 +182,9 @@ PlasmoidItem {
                     }
                     Component {
                         id: linhaMenu
-                        Rectangle {
+                        Squircle {   // concêntrico: menu de 12 com 5 de margem
                             id: ln
-                            radius: 6
+                            radius: 7
                             readonly property bool ativo: modelData.ativo
                             readonly property bool destacado: hl.hovered && ativo
                             color: destacado || (col.nivel === 0 && modelData.temSubmenu && raiz.subId === modelData.id && raiz.sub.length > 0) ? "#0a64d6" : "transparent"

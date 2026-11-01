@@ -79,7 +79,7 @@ Window {
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             AreaDeEntrada { anchors.fill: parent }
             AreaDeVidro { anchors.fill: parent; raio: win.temResultados ? 22 : height / 2; contraste: true }
-            Rectangle {
+            Squircle {
                 anchors.fill: parent; radius: win.temResultados ? 22 : height / 2
                 color: Qt.rgba(0.09, 0.09, 0.11, 0.86)
                 border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
@@ -127,11 +127,11 @@ Window {
                     leftPadding: 12; topPadding: 8; bottomPadding: 3
                     text: section; color: win.texto2; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.DemiBold
                 }
-                delegate: Rectangle {
+                delegate: Squircle {   // concêntrico: cartão de 22 com 8 de margem
                     id: linha
                     required property int index
                     required property var model
-                    width: lista.width; height: 38; radius: 9
+                    width: lista.width; height: 38; radius: 14
                     color: ListView.isCurrentItem ? "#0a64d6" : hl.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
                     Kirigami.Icon {
                         id: ic

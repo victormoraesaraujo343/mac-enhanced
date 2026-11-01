@@ -14,10 +14,14 @@ import "../comum"
 Item {
     id: pagina
     property var ilha: null
+    // altura do maior cartão (conteúdo + 12 em cima e embaixo)
+    readonly property real altura: Math.max(96, cartoes.count === 2 && cartoes.itemAt(0) && cartoes.itemAt(1)
+                                                ? Math.max(cartoes.itemAt(0).precisa, cartoes.itemAt(1).precisa) : 0)
     Row {
         anchors.fill: parent
         spacing: 10
         Repeater {
+            id: cartoes
             model: ["claude", "codex"]
             Squircle {
                 id: card
@@ -27,8 +31,10 @@ Item {
                 readonly property color tinta: ilha.tintas[modelData]
                 width: (parent.width - 10) / 2; height: parent.height
                 radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                readonly property real precisa: col.implicitHeight + 24
                 Column {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 10; bottomMargin: 10 }
+                    id: col
+                    anchors { fill: parent; margins: 12 }
                     spacing: 6
                     Row {
                         spacing: 6; width: parent.width

@@ -81,6 +81,7 @@ Window {
     // um app pode informar a altura do próprio conteúdo (propriedade "altura" da página, ex. por aba);
     // senão vale a do registro
     property real alturaDoApp: 0
+    property string donoDaAltura: ""   // a página que definiu alturaDoApp (só ela a desfaz)
     readonly property var paginaAtual: {
         const p = paginas[secaoMostrada] ?? paginas.secoes
         return alturaDoApp > 0 ? { w: p.w, h: alturaDoApp } : p
@@ -1140,8 +1141,9 @@ Window {
                             active: win.secaoMostrada === modelData.id
                             // a ilha entra como propriedade inicial: as ligações da página já nascem com ela
                             Component.onCompleted: setSource(Qt.resolvedUrl(modelData.pagina), { ilha: win })
-                            onLoaded: if (item.altura !== undefined) win.alturaDoApp = Qt.binding(() => item ? item.altura : 0)
-                            onActiveChanged: if (!active && win.alturaDoApp > 0 && win.secaoMostrada !== modelData.id) win.alturaDoApp = 0
+                            // a página que sai não desfaz a altura da que entrou (a ordem dos sinais varia)
+                            onLoaded: if (item.altura !== undefined) { win.donoDaAltura = modelData.id; win.alturaDoApp = Qt.binding(() => item ? item.altura : 0) }
+                            onActiveChanged: if (!active && win.donoDaAltura === modelData.id) { win.donoDaAltura = ""; win.alturaDoApp = 0 }
                         }
                     }
                 }

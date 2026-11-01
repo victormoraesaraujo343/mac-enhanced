@@ -20,7 +20,7 @@ Item {
                 required property var modelData
                 width: (parent.width - 10) / 2; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
                 Column {
-                    x: 14; y: 14; width: parent.width - 28; spacing: 10
+                    x: 12; y: 12; width: parent.width - 24; spacing: 10
                     Row { spacing: 8
                         Icone { width: 18; height: 18; nome: modelData.g; cor: modelData.cor; anchors.verticalCenter: parent.verticalCenter }
                         Text { text: modelData.t; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold } }

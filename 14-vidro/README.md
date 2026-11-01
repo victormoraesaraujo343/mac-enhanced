@@ -25,3 +25,11 @@ fazia o Dock "pular" gigante por um quadro quando o mouse entrava e saía rápid
 superfícies de cantos arredondados: cantos contínuos como os da Apple (suavização 0,6). Raio na
 metade do lado menor vira pílula. `corFim` faz degradê vertical. A `AreaDeVidro` usa o mesmo
 contorno, então o desfoque do KWin acompanha a forma. Pílulas e círculos continuam `Rectangle`.
+
+### Regra de cantos e margens (vale para todas as superfícies)
+
+- Canto de fora = canto de dentro + margem entre eles (concêntricos). Ex.: Central 40 = blocos 28 + 12;
+  ilha aberta 38 = cartões 16 + 22; menus 12 com 5 de margem → linhas 7.
+- Margem interna igual nos quatro lados de cada cartão (páginas da ilha: 12).
+- A página/cartão tem a altura do conteúdo, sem sobra embaixo.
+- Pílulas e círculos ficam pílulas e círculos (como no Mac).

@@ -540,7 +540,8 @@ Window {
                         readonly property string titulo: previa.ids.length > 1 ? (filhos.items.count > index ? filhos.items.get(index).model.display : "")
                                                                                : (previa.alvo ? previa.alvo.model.display : "")
                         width: aoVivo ? 200 : 260; height: aoVivo ? 130 : 44
-                        Squircle { anchors.fill: parent; radius: 10; color: Qt.rgba(1, 1, 1, hmin.hovered ? 0.14 : 0.06) }
+                        // concêntrica: prévia de 16 com 10 de margem
+                        Squircle { anchors.fill: parent; radius: 6; color: Qt.rgba(1, 1, 1, hmin.hovered ? 0.14 : 0.06) }
                         PipeWire.PipeWireSourceItem {
                             visible: miniatura.aoVivo
                             anchors.fill: parent; anchors.margins: 6
@@ -778,9 +779,9 @@ Window {
         }
         Component {
             id: cLinha
-            Rectangle {
+            Squircle {
                 id: ln
-                radius: 6
+                radius: 7   // concêntrica: menu de 12 com 5 de margem
                 readonly property bool ativa: !dados.desativado
                 color: (hl.hovered && ativa) || (dados.sub && menu.subIndice === indice) ? "#0a64d6" : "transparent"
                 Text { x: 10; anchors.verticalCenter: parent.verticalCenter; visible: dados.marcado === true; text: "✓"; color: win.texto; font.pixelSize: 12 }
@@ -892,7 +893,7 @@ Window {
                 y: pilha.height - win.fundoAltura - win.margemBaixo - height - 12
                 AreaDeVidro { anchors.fill: parent; raio: 20; contraste: true }
                 Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
-                Text { x: 16; y: 12; text: "Downloads"; color: win.texto; font.family: win.fonte; font.pixelSize: 13; font.weight: Font.DemiBold }
+                Text { x: 16; y: 14; text: "Downloads"; color: win.texto; font.family: win.fonte; font.pixelSize: 13; font.weight: Font.DemiBold }
                 Text {
                     visible: win.downloadsItens.length === 0
                     x: 0; y: 40; width: parent.width; height: 60
@@ -900,8 +901,8 @@ Window {
                     text: "Nenhum item"; color: win.texto2; font.family: win.fonte; font.pixelSize: 13
                 }
                 // rodapé como o do Mac ("Abrir no Finder")
-                Rectangle {
-                    anchors.bottom: parent.bottom; anchors.bottomMargin: 8; x: 8; width: parent.width - 16; height: 26; radius: 6
+                Squircle {
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 8; x: 8; width: parent.width - 16; height: 26; radius: 12   // concêntrico: pilha de 20 com 8 de margem
                     color: habrir.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
                     Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "Abrir no Dolphin"; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
                     HoverHandler { id: habrir }

@@ -44,14 +44,14 @@ Item {
         }
         Squircle {   // Tailscale
             width: parent.width - 190; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
-            Text { x: 12; y: 10; text: pagina.dados.tailscale.ligado ? "Tailscale" : "Tailscale desligado"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
+            Text { x: 12; y: 12; text: pagina.dados.tailscale.ligado ? "Tailscale" : "Tailscale desligado"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
             Text {
-                visible: !!pagina.servidor; anchors.right: parent.right; anchors.rightMargin: 12; y: 10
+                visible: !!pagina.servidor; anchors.right: parent.right; anchors.rightMargin: 12; y: 12
                 text: pagina.servidor && !pagina.servidor.online ? "servidor desligado" : pagina.ms >= 0 ? "servidor · " + pagina.ms + " ms" : "servidor · …"
                 color: pagina.servidor && pagina.servidor.online ? "#30d158" : "#ff453a"; font.pixelSize: 11; font.weight: Font.DemiBold
             }
             Flow {
-                x: 10; y: 30; width: parent.width - 20; height: parent.height - 38; spacing: 6; clip: true
+                x: 12; y: 34; width: parent.width - 24; height: parent.height - 46; spacing: 6; clip: true
                 Repeater {
                     model: pagina.dados.tailscale.aparelhos
                     delegate: Rectangle {

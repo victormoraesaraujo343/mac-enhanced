@@ -47,10 +47,10 @@ Item {
         }
         Squircle {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: abasNotas.bottom; topMargin: 8 }
-            radius: 14; color: Qt.rgba(1, 1, 1, 0.045)
+            radius: 16; color: Qt.rgba(1, 1, 1, 0.045)
             Flickable {
                 id: rolarNota
-                anchors.fill: parent; anchors.margins: 10; clip: true
+                anchors.fill: parent; anchors.margins: 12; clip: true
                 contentHeight: ilha.notaPrevia ? previa.height : editor.height
                 TextEdit {
                     id: editor

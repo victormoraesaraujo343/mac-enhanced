@@ -132,9 +132,9 @@ Window {
         width: parent ? parent.width : 0
         height: dados.sep ? 11 : 24
         Rectangle { visible: !!ln.dados.sep; anchors.centerIn: parent; width: parent.width - 18; height: 1; color: Qt.rgba(1, 1, 1, 0.12) }
-        Rectangle {
+        Squircle {   // concêntrico: menu de 12 com 5 de margem
             visible: !ln.dados.sep
-            anchors.fill: parent; radius: 6
+            anchors.fill: parent; radius: 7
             color: ln.marcada && !ln.dados.desativado ? win.azul : "transparent"
             Icone {
                 visible: !!ln.dados.i

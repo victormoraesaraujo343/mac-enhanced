@@ -247,13 +247,15 @@ Window {
             // Calendário do mês (médio)
             Cartao {
                 id: mes
-                width: coluna.width; height: 176
+                // altura das semanas do mês: a mesma folga (16) em cima, nos lados e embaixo
+                width: coluna.width; height: gradeMes.y + gradeMes.implicitHeight + 12
                 readonly property date hoje: new Date(win.agora)
                 readonly property int primeiro: new Date(hoje.getFullYear(), hoje.getMonth(), 1).getDay()
                 readonly property int dias: new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
-                Texto { x: 16; y: 12; text: Qt.locale().toString(mes.hoje, "MMMM").toUpperCase(); color: win.vermelho; font.pixelSize: 12; font.weight: Font.Bold }
+                Texto { x: 16; y: 13; text: Qt.locale().toString(mes.hoje, "MMMM").toUpperCase(); color: win.vermelho; font.pixelSize: 12; font.weight: Font.Bold }
                 Grid {
-                    x: 12; y: 34; columns: 7; columnSpacing: 0; rowSpacing: 0
+                    id: gradeMes
+                    x: 12; y: 35; columns: 7; columnSpacing: 0; rowSpacing: 0
                     Repeater {
                         model: ["D", "S", "T", "Q", "Q", "S", "S"]
                         Texto { required property string modelData; width: (coluna.width - 24) / 7; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: win.texto2; font.pixelSize: 10; font.weight: Font.DemiBold }

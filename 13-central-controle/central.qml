@@ -263,20 +263,21 @@ Window {
         Item { visible: rg.titulo !== ""; x: 0; y: 0; width: parent.width; height: 30; TapHandler { onTapped: rg.detalhe() } }
         Texto { x: 16; y: 10; text: rg.titulo; font.weight: Font.DemiBold }
         // sem título (dentro dos submenus) o slider fica centrado na altura
-        readonly property real ySlider: rg.titulo === "" ? (rg.height - 18) / 2 : 36
+        // medidas do Mac 27: título a 16; trilho centrado a 42 do topo; trilho começa logo depois do ícone
+        readonly property real ySlider: rg.titulo === "" ? (rg.height - 18) / 2 : 33
         Simbolo { id: s1; x: 16; y: rg.ySlider; width: 18; height: 18; nome: rg.iconeMenor }
-        Simbolo { id: s2; anchors.right: parent.right; anchors.rightMargin: rg.comExtra ? 56 : 16; y: rg.ySlider; width: 18; height: 18; nome: rg.iconeMaior }
+        Simbolo { id: s2; anchors.right: parent.right; anchors.rightMargin: rg.comExtra ? 48 : 16; y: rg.ySlider; width: 18; height: 18; nome: rg.iconeMaior }
         Item {
             id: trilho
-            anchors { left: s1.right; right: s2.left; leftMargin: 10; rightMargin: 10; verticalCenter: s1.verticalCenter }
+            anchors { left: s1.right; right: s2.left; leftMargin: 4; rightMargin: 6; verticalCenter: s1.verticalCenter }
             height: 20
             property real local: rg.valor / 100
             readonly property bool mexendo: arr.active || tq.pressed
             readonly property real p: mexendo ? local : rg.valor / 100
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 5; radius: 2.5; color: Qt.rgba(1, 1, 1, 0.16) }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
             Rectangle {
-                anchors.verticalCenter: parent.verticalCenter; height: 5; radius: 2.5; color: win.rotulo
-                width: Math.max(5, parent.width * parent.p)
+                anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2; color: win.rotulo
+                width: Math.max(4, parent.width * parent.p)
             }
             function em(x) { local = Math.max(0, Math.min(1, x / width)); rg.mudou(Math.round(local * 100)) }
             DragHandler { id: arr; target: null; yAxis.enabled: false; onCentroidChanged: if (active) trilho.em(centroid.position.x) }
@@ -404,11 +405,12 @@ Window {
                 iconeMenor: win.e.mudo ? "speaker-x" : "speaker-low"; iconeMaior: "speaker-high"
                 onMudou: (v) => win.acao("volume", v)
                 onDetalhe: painelDetalhe.abrir("som", regSom)
-                // saída de áudio (no lugar do AirPlay): círculo de 32 alinhado à borda do bloco
+                // saída de áudio (no lugar do AirPlay): círculo de 26 como o do Mac, centrado na linha
+                // do trilho (42), a 14 da direita e 9 do fundo
                 Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 16; y: 30
-                    width: 32; height: 32; radius: 16; color: win.circDesl
-                    Simbolo { anchors.centerIn: parent; width: 16; height: 16; nome: "airplay" }
+                    anchors.right: parent.right; anchors.rightMargin: 14; y: 29
+                    width: 26; height: 26; radius: 13; color: win.circDesl
+                    Simbolo { anchors.centerIn: parent; width: 14; height: 14; nome: "airplay" }
                     TapHandler { onTapped: painelDetalhe.abrir("som", regSom) }
                 }
             }
@@ -576,7 +578,8 @@ Window {
         }
         component Secao: Texto { x: 4; height: 24; verticalAlignment: Text.AlignVCenter; font.pixelSize: 11; font.weight: Font.DemiBold; color: win.rotulo2 }
         component Divisor: Item { width: parent ? parent.width : 0; height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 8; height: 1; color: Qt.rgba(1, 1, 1, 0.10) } }
-        component LinhaMenu: Rectangle {
+        // concêntrica com o cartão: 28 de canto com 12 de margem (menus da barra: 14 com 12 -> 6)
+        component LinhaMenu: Squircle {
             id: lm
             property string icone
             property bool ativo: false
@@ -584,7 +587,7 @@ Window {
             property string detalheTexto
             property string extra          // ícone à direita (cadeado, check)
             signal clicado()
-            width: parent ? parent.width : 0; height: 34; radius: 8
+            width: parent ? parent.width : 0; height: 34; radius: win.modoMenu ? 6 : 16
             color: hlm.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
             Rectangle {
                 visible: lm.icone !== ""

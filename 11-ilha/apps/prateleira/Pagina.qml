@@ -78,16 +78,13 @@ Item {
     Item {
         anchors.fill: parent
         anchors.bottomMargin: pagina.comBarra ? 40 : 0
-        Shape {   // vazia: retângulo tracejado
+        Squircle {   // vazia: squircle tracejado, concêntrico com a ilha (16 a 22 da borda de 38)
             anchors.fill: parent
             visible: ilha.modeloPrateleira.count === 0 || ilha.arrastando
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: ilha.arrastando ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-                strokeColor: Qt.rgba(1, 1, 1, ilha.arrastando ? 0.6 : 0.18); strokeWidth: 0.75
-                strokeStyle: ShapePath.DashLine; dashPattern: ilha.arrastando ? [5, 4] : [4, 5]
-                PathRectangle { x: 0.5; y: 0.5; width: pagina.width - 1; height: pagina.height - 1; radius: ilha.arrastando ? 16 : 20 }
-            }
+            radius: 16
+            color: ilha.arrastando ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+            border.width: 0.75; border.color: Qt.rgba(1, 1, 1, ilha.arrastando ? 0.6 : 0.18)
+            tracejado: ilha.arrastando ? [5, 4] : [4, 5]
         }
         Column {
             anchors.centerIn: parent; spacing: 8

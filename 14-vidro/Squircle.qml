@@ -11,6 +11,7 @@ Shape {
     property real radius: 0
     property real suavizacao: 0.6
     property Borda border: Borda { }
+    property var tracejado: []                // ex.: [4, 5] deixa a borda tracejada
     property color corFim: "transparent"     // com cor aqui, degradê vertical de color até corFim
     readonly property bool degrade: corFim.a > 0
     preferredRendererType: Shape.CurveRenderer
@@ -54,6 +55,8 @@ Shape {
         fillGradient: sq.degrade ? degrade : null
         strokeWidth: sq.border.width > 0 ? sq.border.width : -1
         strokeColor: sq.border.width > 0 ? sq.border.color : "transparent"
+        strokeStyle: sq.tracejado.length > 0 ? ShapePath.DashLine : ShapePath.SolidLine
+        dashPattern: sq.tracejado.length > 0 ? sq.tracejado : [4, 2]
         // a borda fica por dentro, como a do Rectangle
         PathSvg {
             readonly property real m: sq.border.width / 2

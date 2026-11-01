@@ -14,8 +14,11 @@ import "../comum"
 Item {
     id: pagina
     property var ilha: null
+    // a página tem a altura do conteúdo (sem sobra embaixo)
+    readonly property real altura: conteudo.implicitHeight
     Column {
-        anchors.centerIn: parent
+        id: conteudo
+        anchors.horizontalCenter: parent.horizontalCenter
         spacing: 12
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 16
