@@ -76,7 +76,8 @@ Window {
             nome: win.simbolo; cor: Qt.rgba(1, 1, 1, 0.92)
         }
         Kirigami.Icon {
-            visible: win.tipo === "texto"
+            id: iconeTexto
+            visible: win.tipo === "texto" && valid   // ícone que não existe: só o texto
             x: 16; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22
             source: win.iconeTexto; isMask: true; color: Qt.rgba(1, 1, 1, 0.92)
         }
@@ -95,7 +96,7 @@ Window {
         }
         Text {
             visible: win.tipo === "texto"
-            anchors { left: parent.left; leftMargin: 50; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: iconeTexto.visible ? 50 : 20; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
             elide: Text.ElideRight; text: win.texto
             color: Qt.rgba(1, 1, 1, 0.92); font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
         }
