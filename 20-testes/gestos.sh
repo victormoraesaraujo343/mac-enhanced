@@ -14,8 +14,8 @@ dedo varrer 3 778 700 0 -350 400; sleep 1.2; confere "3 dedos para cima: Mission
 pkill -f apps.qml; dedo pinca4 778 500 320 90 400; sleep 2; confere "pinça de 4 dedos: Apps" apps; pkill -f apps.qml; sleep 0.5
 m0=$(mesa); dedo pinca4 778 500 90 320 400; sleep 1.2; confere "abrir 4 dedos: mostra a Mesa" '[[ $(mesa) == true ]]'
 [[ $(mesa) != "$m0" ]] && { qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "Show Desktop"; sleep 0.8; }
-dedo varrer 4 778 700 0 -300 400; sleep 1.2; confere "deslizar 4 dedos não é pinça" '! apps'
-dedo pinca 778 500 300 80 400; sleep 1.2; confere "pinça de 2 dedos não faz nada" '! apps && [[ -z $(ef) ]]'
+dedo varrer 4 778 700 0 -300 400; sleep 1.2; confere "deslizar 4 dedos não é pinça" '! apps'; fechar_efeito
+dedo pinca 778 500 300 80 400; sleep 1.2; confere "pinça de 2 dedos não faz nada" '! apps && [[ -z $(ef) ]]'; fechar_efeito
 
 echo "== touchpad"
 dedo tp_varrer 3 0 -30 300; sleep 1.3; confere "3 dedos para cima: Mission Control" '[[ $(ef) == *overview* ]]'; fechar_efeito
