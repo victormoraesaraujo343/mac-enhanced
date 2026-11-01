@@ -19,5 +19,6 @@ passo "Alternador ⌘Tab"          bash "$R/17-alternador/instalar-alternador.sh
 passo "Animações"                bash "$R/18-animacoes/aplicar-animacoes.sh"
 passo "Dolphin como Finder"      bash "$R/22-finder/instalar-finder.sh"
 passo "Indicador de volume/brilho" bash "$R/25-hud/instalar-hud.sh"
+passo "Janelas (⌘W/⌘Q, folhas, botão verde)" bash "$R/27-janelas/instalar-janelas.sh"
 passo "Gestos (pede sudo 1x)"    bash "$R/24-gestos/instalar-gestos.sh"
 echo; echo "pronto. Para testar: bash $R/20-testes/central.sh (e dock.sh, barra.sh)"
