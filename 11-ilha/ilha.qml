@@ -522,12 +522,13 @@ Window {
                 }
                 // baixando: seta azul à esquerda, velocidade à direita (Vorssaint)
                 Item {
+                    id: dlCompacto
                     anchors.fill: parent
                     visible: win.atividade === "download"
                     Icone {
                         x: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
                         width: 14; height: 14; nome: "download-simple"; cor: "#0a84ff"
-                        SequentialAnimation on y { loops: Animation.Infinite; running: parent.visible
+                        SequentialAnimation on y { loops: Animation.Infinite; running: dlCompacto.visible
                             NumberAnimation { from: -2; to: 2; duration: 600; easing.type: Easing.InOutSine }
                             NumberAnimation { from: 2; to: -2; duration: 600; easing.type: Easing.InOutSine } }
                     }
