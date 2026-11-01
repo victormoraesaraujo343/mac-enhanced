@@ -1,0 +1,8 @@
+[Unit]
+Description=Equalizador ao vivo da ilha (lê o som que está tocando)
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 @REPO@/11-ilha/eq.py
+Restart=on-failure
+RestartSec=2

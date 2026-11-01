@@ -389,6 +389,21 @@ Window {
         TapHandler { id: trd; onTapped: rd.clicado() }
     }
     // equalizador (NotchEqualizerBars.swift): barras com envelope no centro, onda cossenoide
+    // níveis reais (eq.py); vazio ou velho (> 0,4 s) = animação sintética
+    property var eqNiveis: []
+    property real eqHora: 0
+    readonly property bool eqReal: eqNiveis.length === 7 && eqAgora - eqHora < 400
+    property real eqAgora: 0
+    Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
+    ServicoDBus {
+        nome: "org.redrix.Ilha"
+        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal
+        onChamada: (tipo, valor, texto) => { if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() } }
+    }
+    // liga o eq.py só com música tocando
+    P5S.DataSource { id: execEq; engine: "executable"; onNewData: (f) => disconnectSource(f) }
+    onTocandoChanged: execEq.connectSource("systemctl --user " + (tocando ? "start" : "stop") + " redrix-eq.service #" + Date.now())
+
     component Equalizador: Item {
         id: eq
         property int barras: 7
@@ -409,7 +424,10 @@ Window {
                 readonly property real fase: (1 - Math.cos((5.2 + 0.61 * index) * eq.t + 0.17 * index)) / 2
                 x: index * eq.larg * 1.85
                 width: eq.larg; radius: eq.larg / 2; color: eq.cor
-                height: eq.ativo ? baixo + (alto - baixo) * fase : eq.larg
+                // nível real da faixa correspondente (7 faixas espalhadas nas barras), suavizado
+                readonly property real real: win.eqReal ? win.eqNiveis[Math.round(index * 6 / Math.max(1, eq.barras - 1))] : 0
+                height: !eq.ativo ? eq.larg : win.eqReal ? eq.larg + (alto - eq.larg) * real : baixo + (alto - baixo) * fase
+                Behavior on height { enabled: win.eqReal; NumberAnimation { duration: 60 } }
                 anchors.verticalCenter: parent.verticalCenter
             }
         }

@@ -8,6 +8,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
 mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/ilha.service" > ~/.config/systemd/user/ilha.service
+sed "s|@REPO@|$REPO|g" "$HERE/eq.service" > ~/.config/systemd/user/redrix-eq.service   # a ilha liga só com música
 systemctl --user daemon-reload
 systemctl --user enable --now ilha.service
 systemctl --user --no-pager status ilha.service | head -5
