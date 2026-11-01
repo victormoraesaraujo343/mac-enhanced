@@ -13,4 +13,5 @@ mkdir -p ~/.local/bin ~/.local/share/kio/servicemenus
 ln -sf "$HERE/olhar" ~/.local/bin/olhar
 sed "s|@OLHAR@|$HOME/.local/bin/olhar|" "$HERE/redrix-olhar.desktop" > ~/.local/share/kio/servicemenus/redrix-olhar.desktop
 chmod +x ~/.local/share/kio/servicemenus/redrix-olhar.desktop
+bash "$HERE/menus-contexto.sh"
 echo "pronto: abra o Dolphin"
