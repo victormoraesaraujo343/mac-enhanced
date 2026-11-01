@@ -48,8 +48,9 @@ Window {
     Timer { id: abrir; interval: 450; onTriggered: if (win.sobreBotao) win.aberto = true }      // como o Mac: espera um instante
     Timer { id: fechar; interval: 350; onTriggered: if (!win.sobreBotao && !hcartao.hovered) win.aberto = false }
 
-    P5S.DataSource { id: exec; engine: "executable"; onNewData: (f) => disconnectSource(f) }
+    P5S.DataSource { id: exec; engine: "executable"; onNewData: (f, d) => { if (d["exit code"]) console.warn("menu verde: falhou", f, d["stderr"]); disconnectSource(f) } }
     function acao(nome) {
+        console.warn("menu verde:", nome)
         win.aberto = false
         const k = "qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "
         exec.connectSource("sh -c \"" + k + "'Redrix: ativar janela do botão verde'; " + k + "'" + nome + "'\" #" + Date.now())
