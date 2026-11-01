@@ -726,8 +726,27 @@ Window {
                             opacity: linhaApp.modelData.mudo ? 0.4 : 1
                         }
                         Texto {
-                            x: 40; y: 4; width: parent.width - 40 - 70; elide: Text.ElideRight
+                            x: 40; y: 4; width: parent.width - 40 - 70 - seletor.width; elide: Text.ElideRight
                             text: linhaApp.modelData.nome; font.pixelSize: 12
+                        }
+                        // saída deste app (Vorssaint): toque passa para a próxima saída disponível
+                        Rectangle {
+                            id: seletor
+                            visible: win.saidas.length > 1
+                            anchors.right: botaoMudo.left; anchors.rightMargin: 44; y: 2
+                            height: 18; radius: 9; width: visible ? ts.implicitWidth + 16 : 0
+                            color: Qt.rgba(1, 1, 1, hsel.hovered ? 0.18 : 0.10)
+                            readonly property var atual: win.saidas.find(o => o.id === linhaApp.modelData.saida)
+                            Texto { id: ts; anchors.centerIn: parent; font.pixelSize: 10; text: (seletor.atual ? seletor.atual.nome : "Saída") + " ⌄" }
+                            HoverHandler { id: hsel }
+                            TapHandler {
+                                gesturePolicy: TapHandler.ReleaseWithinBounds
+                                onTapped: {
+                                    const i = win.saidas.findIndex(o => o.id === linhaApp.modelData.saida)
+                                    const prox = win.saidas[(i + 1) % win.saidas.length]
+                                    win.cc("appsaida " + linhaApp.modelData.id + " " + win.citar(prox.id)); win.cc("apps")
+                                }
+                            }
                         }
                         Texto {
                             anchors.right: botaoMudo.left; anchors.rightMargin: 6; y: 4

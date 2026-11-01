@@ -13,6 +13,7 @@
   cc.py apps                 -> mixer por app: [{id, nome, icone, volume, mudo}]
   cc.py appvol <id> <0..150> -> volume do app (acima de 100 = reforço, como no Vorssaint)
   cc.py appmudo <id>         -> silencia/volta o app
+  cc.py appsaida <id> <saida> -> manda o som do app para outra saída (música no alto-falante, chamada no fone)
 """
 import json
 import re
@@ -145,6 +146,11 @@ def apps():
         lista = json.loads(sh("pactl", "-f", "json", "list", "sink-inputs") or "[]")
     except ValueError:
         lista = []
+    try:
+        sinks = json.loads(sh("pactl", "-f", "json", "list", "sinks") or "[]")
+    except ValueError:
+        sinks = []
+    nomes_saida = {k["index"]: k["name"] for k in sinks}
     saida = []
     for f in lista:
         pr = f.get("properties", {})
@@ -154,7 +160,8 @@ def apps():
         vols = [int(str(c.get("value_percent", "0")).rstrip("%")) for c in canais] or [0]
         nome = pr.get("application.name") or pr.get("application.process.binary") or "App"
         icone = pr.get("application.icon_name") or (pr.get("application.process.binary") or "").lower() or "audio-x-generic"
-        saida.append({"id": f["index"], "nome": nome, "icone": icone, "volume": max(vols), "mudo": f.get("mute", False)})
+        saida.append({"id": f["index"], "nome": nome, "icone": icone, "volume": max(vols), "mudo": f.get("mute", False),
+                      "saida": nomes_saida.get(f.get("sink"), "")})
     return saida
 
 
@@ -198,6 +205,8 @@ if __name__ == "__main__":
         print(json.dumps(apps(), ensure_ascii=False))
     elif c == "appvol":
         sh("pactl", "set-sink-input-volume", a[0], f"{max(0, min(150, int(a[1])))}%")
+    elif c == "appsaida":
+        sh("pactl", "move-sink-input", a[0], a[1])
     elif c == "appmudo":
         sh("pactl", "set-sink-input-mute", a[0], "toggle")
     elif c == "bateria":
