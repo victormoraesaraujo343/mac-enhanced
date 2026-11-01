@@ -19,7 +19,10 @@ e gestos contam (o macOS 27 foi pensado para toque).
 - [ ] **Clique direito / atalhos** (Lixeira foi o exemplo) — em todo lugar onde o Mac tem
 - [ ] **Tamanhos de ícone uniformes**, principalmente no Dock
 - [x] **Apps do sistema** — Dolphin: barra lateral corrigida (apontava para pastas que não existem mais) e na ordem do Finder, barra de ferramentas do Finder (22-finder); Configurações: Tom claro/escuro/Automático com MacTahoe (23-ajustes). O que não dá sem reescrever o KDE ficou escrito nos READMEs
-- [ ] **Interface pensada para toque** do macOS 27 (o notebook é touch) — feito: toque longo no Dock abre o menu, na Central abre o detalhe; barra/Central/Dock testados com o dedo virtual. Falta: gestos (pinça, 3 dedos), alvos de toque nos apps
+- [x] **Interface pensada para toque** — toque longo no Dock e na Central; gestos (24-gestos): pinça de 4 dedos = Apps, abrir = Mesa, touchpad 3 dedos ↑ Mission Control / ↓ janelas do app. Falta só: alvos de toque nos apps (depende de cada app)
+- [x] **Indicador de volume/brilho** (25-hud) no lugar do popup do Plasma
+- [x] **Central de Notificações** (26-notificacoes): clique na data, grupos empilhados, widgets
+- [x] **Dock: arrastar para reordenar e para fora para remover**
 - [ ] **Ilha (Vorssaint)** — feito: letras sincronizadas (com permissão), limites do Claude, mixer por app (na Central › Som). Falta: calendário (não há agenda configurada no notebook) e notificações na ilha
 - [x] Menu da maçã próprio — virou janela própria (menu-maca.qml), com teclado, Itens Recentes ›, atalhos com símbolos do Mac
 - [x] Bateria com porcentagem dentro do ícone — desenhada no org.redrix.status, número vazado como no macOS 27; menu da bateria do Mac
