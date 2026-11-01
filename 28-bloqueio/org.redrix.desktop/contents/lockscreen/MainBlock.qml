@@ -64,8 +64,19 @@ SessionManagementScreen {
             Layout.fillWidth: true
             text: PasswordSync.password
 
-            placeholderText: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")
+            placeholderText: "Digite a senha"
             focus: true
+            // Redrix: pílula translúcida do macOS no lugar do campo do Plasma
+            color: "white"
+            placeholderTextColor: Qt.rgba(1, 1, 1, 0.6)
+            horizontalAlignment: TextInput.AlignHCenter
+            leftPadding: 16; rightPadding: 34
+            implicitHeight: 34
+            background: Rectangle {
+                radius: height / 2
+                color: Qt.rgba(1, 1, 1, passwordBox.activeFocus ? 0.24 : 0.18)
+                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22)
+            }
 
             // In Qt this is implicitly active based on focus rather than visibility
             // in any other application having a focussed invisible object would be weird
@@ -117,6 +128,9 @@ SessionManagementScreen {
             Layout.preferredWidth: loginButton.Layout.preferredHeight
 
             icon.name: LayoutMirroring.enabled ? "go-previous" : "go-next"
+            // Redrix: botão redondo na mesma pílula translúcida (o Mac mostra a seta ao digitar)
+            visible: passwordBox.text.length > 0
+            background: Rectangle { radius: height / 2; color: Qt.rgba(1, 1, 1, loginButton.hovered ? 0.30 : 0.20) }
 
             onClicked: sessionManager.startLogin()
             Keys.onEnterPressed: clicked()
