@@ -8,7 +8,13 @@ e() { qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.estado; }
 ate() { local n=$3 i; for i in $(seq $n); do passar $(( $1 / n )) $(( $2 / n )); sleep 0.02; done; sleep 0.3; }
 N=~/.local/share/redrix-notas; mkdir -p $N; cp -a $N /tmp/notas-antes
 # abre a ilha (hover), vai ao botão Seções (530,21) e clica
-secoes() { ir 778 600; sleep 1.2; ir 778 10; sleep 1.3; ate -240 12 20; clicar; sleep 0.9; }
+# o botão fica à esquerda da ilha, e a largura da ilha depende da página aberta (música/timer: 344)
+secoes() {
+  ir 778 600; sleep 1.2; ir 778 10; sleep 1.3
+  local pag w esq; pag=$(e | cut -d"|" -f3)
+  case $pag in musica|timer) w=344 ;; *) w=504 ;; esac
+  esq=$(( 778 - (w + 56 + 28) / 2 )); ate $(( esq - 34 - 778 )) 12 20; clicar; sleep 0.9
+}
 
 secoes; confere "Seções abre a grade" '[[ $(e) == *"|secoes|"* ]]'
 ate 432 70 20; clicar; sleep 1     # Notas (972,91)
