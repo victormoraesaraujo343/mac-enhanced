@@ -53,7 +53,7 @@ Window {
     Timer { id: fimAviso; onTriggered: win.aviso = null }
 
     // atividade compacta que está aparecendo (fechada)
-    readonly property string atividade: aviso ? "aviso" : timerAtivo ? "timer" : tocando ? "musica"
+    readonly property string atividade: aviso ? "aviso" : timerAtivo ? "timer" : baixando ? "download" : tocando ? "musica"
                                       : agenteTrabalhando ? "agente" : ""
 
     // ---- tamanhos --------------------------------------------------------------------------------
@@ -68,6 +68,7 @@ Window {
         agentes:    { w: 504, h: 170 },
         secoes:     { w: 504, h: 186 },
         notas:      { w: 504, h: 186 },
+        downloads:  { w: 504, h: 150 },
         sistema:    { w: 504, h: 150 } })
     readonly property real largAberta: paginas[secaoMostrada].w + 56
     readonly property real altAberta: 36 + 12 + paginas[secaoMostrada].h + 16
@@ -183,6 +184,7 @@ Window {
             // abre na página da atividade que está aparecendo; senão, na última usada
             if (atividade === "musica" || (atividade === "aviso" && aviso.secao === "musica")) secao = "musica"
             else if (atividade === "timer") secao = "timer"
+            else if (atividade === "download" || (atividade === "aviso" && aviso.secao === "downloads")) secao = "downloads"
             else if (atividade === "agente" || (atividade === "aviso" && aviso.secao === "agentes")) secao = "agentes"
             else if (secao === "secoes") secao = temMusica ? "musica" : "secoes"
             porHover = hover
@@ -279,6 +281,32 @@ Window {
         const u = ["B", "KB", "MB", "GB"]; let i = 0
         while (n >= 1000 && i < u.length - 1) { n /= 1000; i++ }
         return (i ? n.toFixed(n < 10 ? 1 : 0).replace(".", ",") : Math.round(n)) + " " + u[i] + (porSeg ? "/s" : "")
+    }
+
+    // ---- downloads (Vorssaint): andamento e prontos; avisa quando um termina -------------------
+    property var dl: ({ andamento: [], recentes: [] })
+    property var dlBytes: ({})           // nome -> bytes na leitura anterior (velocidade)
+    property var dlTaxa: ({})
+    readonly property bool baixando: dl.andamento.length > 0
+    readonly property string scriptDownloads: Qt.resolvedUrl("downloads.py").toString().replace("file://", "")
+    P5S.DataSource {
+        engine: "executable"
+        interval: 2000
+        connectedSources: ["python3 '" + win.scriptDownloads + "'"]
+        onNewData: (fonte, dados) => {
+            try {
+                const d = JSON.parse(dados["stdout"]), antes = win.dl
+                const taxa = {}
+                for (const a of d.andamento) taxa[a.nome] = Math.max(0, (a.bytes - (win.dlBytes[a.nome] ?? a.bytes)) / 2)
+                const b = {}; for (const a of d.andamento) b[a.nome] = a.bytes
+                // terminou: estava em andamento e agora aparece entre os prontos
+                for (const a of antes.andamento)
+                    if (!d.andamento.some(x => x.nome === a.nome) && d.recentes.some(x => x.nome === a.nome)) {
+                        win.avisar("Download concluído · " + a.nome, "#0a84ff", 4000, 1); win.aviso.secao = "downloads"
+                    }
+                win.dlBytes = b; win.dlTaxa = taxa; win.dl = d
+            } catch (e) {}
+        }
     }
 
     // ---- notas (Scratchpad do Vorssaint): abas salvas sozinhas ----------------------------------
@@ -490,6 +518,23 @@ Window {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
                         text: win.mmss(timer.restante); color: win.laranja
                         font.pixelSize: Math.min(16, win.barra - 12); font.weight: Font.Medium; font.features: { "tnum": 1 }
+                    }
+                }
+                // baixando: seta azul à esquerda, velocidade à direita (Vorssaint)
+                Item {
+                    anchors.fill: parent
+                    visible: win.atividade === "download"
+                    Icone {
+                        x: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
+                        width: 14; height: 14; nome: "download-simple"; cor: "#0a84ff"
+                        SequentialAnimation on y { loops: Animation.Infinite; running: parent.visible
+                            NumberAnimation { from: -2; to: 2; duration: 600; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 2; to: -2; duration: 600; easing.type: Easing.InOutSine } }
+                    }
+                    Text {
+                        anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
+                        text: { let t = 0; for (const k in win.dlTaxa) t += win.dlTaxa[k]; return win.bytes(t, true) }
+                        color: "#0a84ff"; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                     }
                 }
                 // agente trabalhando: marca pulsando + tempo
@@ -869,6 +914,48 @@ Window {
                         }
                     }
 
+                    // ---------------- downloads ----------------
+                    Item {
+                        anchors.fill: parent
+                        visible: win.secaoMostrada === "downloads"
+                        Text {
+                            visible: win.dl.andamento.length === 0 && win.dl.recentes.length === 0
+                            anchors.centerIn: parent; text: "Nenhum download nas últimas 24 horas"; color: win.secundario; font.pixelSize: 13
+                        }
+                        Column {
+                            anchors.fill: parent; spacing: 6
+                            Repeater {   // em andamento
+                                model: win.dl.andamento
+                                Rectangle {
+                                    required property var modelData
+                                    width: parent.width; height: 40; radius: 12; color: Qt.rgba(1, 1, 1, 0.065)
+                                    Icone { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; nome: "download-simple"; cor: "#0a84ff" }
+                                    Text { x: 40; y: 5; width: parent.width - 52; elide: Text.ElideMiddle; text: modelData.nome; color: "white"; font.pixelSize: 12 }
+                                    Text { x: 40; y: 21; text: win.bytes(modelData.bytes) + "  ·  " + win.bytes(win.dlTaxa[modelData.nome] || 0, true); color: win.secundario; font.pixelSize: 10 }
+                                }
+                            }
+                            Repeater {   // prontos: tocar abre; arrastar leva o arquivo para outro app
+                                model: win.dl.recentes.slice(0, Math.max(0, 3 - win.dl.andamento.length))
+                                Rectangle {
+                                    id: dlItem
+                                    required property var modelData
+                                    width: parent.width; height: 40; radius: 12
+                                    color: Qt.rgba(1, 1, 1, hdl.hovered ? 0.10 : 0.045)
+                                    Kirigami.Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; source: "text-x-generic"; fallback: "text-x-generic" }
+                                    Text { x: 40; y: 5; width: parent.width - 52; elide: Text.ElideMiddle; text: modelData.nome; color: "white"; font.pixelSize: 12 }
+                                    Text { x: 40; y: 21; text: win.bytes(modelData.bytes) + "  ·  arraste para usar"; color: win.secundario; font.pixelSize: 10 }
+                                    HoverHandler { id: hdl }
+                                    TapHandler { onTapped: Qt.openUrlExternally(modelData.url) }
+                                    Drag.active: arrastoDl.active
+                                    Drag.dragType: Drag.Automatic
+                                    Drag.supportedActions: Qt.CopyAction
+                                    Drag.mimeData: { "text/uri-list": modelData.url }
+                                    DragHandler { id: arrastoDl; target: null }
+                                }
+                            }
+                        }
+                    }
+
                     // ---------------- notas ----------------
                     Item {
                         anchors.fill: parent
@@ -975,7 +1062,8 @@ Window {
                         Repeater {
                             model: [ { id: "musica", t: "Música", g: "music-note-simple" }, { id: "prateleira", t: "Prateleira", g: "tray" },
                                      { id: "timer", t: "Timer", g: "timer" }, { id: "agentes", t: "Agentes", g: "sparkle" },
-                                     { id: "notas", t: "Notas", g: "note-pencil" }, { id: "sistema", t: "Sistema", g: "cpu" } ]
+                                     { id: "notas", t: "Notas", g: "note-pencil" }, { id: "sistema", t: "Sistema", g: "cpu" },
+                                     { id: "downloads", t: "Downloads", g: "download-simple" } ]
                             Rectangle {
                                 required property var modelData
                                 width: 92; height: 86; radius: 16
