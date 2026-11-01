@@ -274,10 +274,12 @@ Window {
                                 win.iconeArrasto = app.model.decoration
                                 win.arrastando = app.index; win.alvoArrasto = app.index; win.removendo = false
                             } else if (win.arrastando === app.index) {
+                                // estado limpo ANTES de mexer no modelo: remover destrói este ícone
                                 const url = String(app.model.LauncherUrlWithoutIcon || "")
-                                if (win.removendo && url) tarefas.requestRemoveLauncher(url)
-                                else if (win.alvoArrasto !== app.index) win.reordenar(app.index, win.alvoArrasto)
+                                const de = app.index, para = win.alvoArrasto, tirar = win.removendo
                                 win.arrastando = -1; win.alvoArrasto = -1; win.removendo = false
+                                if (tirar && url) Qt.callLater(() => tarefas.requestRemoveLauncher(url))
+                                else if (para !== de) Qt.callLater(() => win.reordenar(de, para))
                             }
                         }
                         onCentroidChanged: {
