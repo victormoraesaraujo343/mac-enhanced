@@ -94,3 +94,36 @@ workspace.cursorPosChanged.connect(() => {
 registerShortcut("Redrix: ativar janela do botão verde", "Ativar a janela do botão verde", "", () => {
     if (janelaVerde && !janelaVerde.deleted) workspace.activeWindow = janelaVerde;
 });
+
+// Tela Cheia como no Mac: a janela ganha um Space (área de trabalho) só dela, logo depois da
+// atual; ao sair da tela cheia (ou fechar), volta para onde estava e o Space some.
+// Preencher (maximizar) NÃO cria Space, também como no Mac.
+const spaces = new Map();   // id da janela -> { espaco, origem }
+function entrarEmTelaCheia(w) {
+    if (spaces.has(w.internalId.toString())) return;
+    const origem = workspace.currentDesktop;
+    const pos = workspace.desktops.indexOf(origem) + 1;
+    workspace.createDesktop(pos, w.caption.split(" — ").pop());
+    const espaco = workspace.desktops[pos];
+    spaces.set(w.internalId.toString(), { espaco: espaco, origem: origem });
+    w.desktops = [espaco];
+    workspace.currentDesktop = espaco;
+    workspace.activeWindow = w;
+}
+function sairDaTelaCheia(w) {
+    const k = w.internalId.toString(), e = spaces.get(k);
+    if (!e) return;
+    spaces.delete(k);
+    const origem = workspace.desktops.includes(e.origem) ? e.origem : workspace.desktops[0];
+    if (!w.deleted) w.desktops = [origem];
+    workspace.currentDesktop = origem;
+    if (workspace.desktops.includes(e.espaco) && workspace.desktops.length > 1) workspace.removeDesktop(e.espaco);
+    if (!w.deleted) workspace.activeWindow = w;
+}
+function vigiarTelaCheia(w) {
+    if (!deApp(w)) return;
+    w.fullScreenChanged.connect(() => w.fullScreen ? entrarEmTelaCheia(w) : sairDaTelaCheia(w));
+    w.closed.connect(() => sairDaTelaCheia(w));
+}
+workspace.windowList().forEach(vigiarTelaCheia);
+workspace.windowAdded.connect(vigiarTelaCheia);

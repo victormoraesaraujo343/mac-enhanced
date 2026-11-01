@@ -54,6 +54,12 @@ verde; ate 36 142; clicar; sleep 1; read fx fy fw fh < <(geo)
 confere "Preencher ($fw)" '[[ $fw -gt 1500 ]]'
 verde; ate 36 142; clicar; sleep 1     # desfaz o Preencher
 ir 700 600; sleep 0.6; confere "o menu fecha quando o mouse sai" '[[ $(menu) == fechado ]]'
+n0=$(areas_ids | wc -l)
+confere "Preencher não cria área de trabalho" '[[ $(areas_ids | wc -l) == $n0 ]]'
+echo "== Tela Cheia ganha um Space (área) só dela"
+inv() { qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "$1"; sleep 1.2; }
+inv "Window Fullscreen"; confere "Tela Cheia cria uma área nova e vai para ela" '[[ $(areas_ids | wc -l) == $((n0 + 1)) ]]'
+inv "Window Fullscreen"; confere "sair da Tela Cheia volta e apaga a área" '[[ $(areas_ids | wc -l) == $n0 ]]'
 echo "== arrastar até o topo preenche (como no Mac)"
 read fx fy fw fh < <(geo); ir $((fx + fw / 2)) $((fy + 12)); ydotool click 0x40; sleep 0.2
 for k in $(seq 20); do passar 0 -$(( (fy + 12) / 20 + 1 )); sleep 0.02; done; sleep 0.6; ydotool click 0x80; sleep 1
