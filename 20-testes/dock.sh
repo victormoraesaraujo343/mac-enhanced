@@ -10,6 +10,7 @@ FINDER=$(icone_x org.kde.dolphin.desktop); APPS=$(icone_x apps-mac.desktop); KON
 VLC=$(icone_x vlc.desktop); DL=$(icone_x Downloads); LIXO=$(icone_x Lixo)
 echo "(ícones: Dolphin $FINDER, Apps $APPS, VLC $VLC, Downloads $DL, Lixo $LIXO)"
 fora() { ir 778 400; sleep 0.4; }
+liberar_dock   # o Dock à vista (ele desvia das janelas)
 
 echo "== hover e ampliação"
 fora; foto parado
@@ -66,5 +67,5 @@ confere "toque no Apps abre a janela" 'pgrep -f apps.qml >/dev/null'
 tecla 1:1 1:0; sleep 0.6; pkill -f apps.qml
 
 fora
-restaurar_areas
+restaurar_areas; devolver_janelas
 echo; echo "resultado: $ok passaram, $falhou falharam"

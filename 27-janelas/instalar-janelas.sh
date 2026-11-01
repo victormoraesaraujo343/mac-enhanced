@@ -10,6 +10,7 @@ kwriteconfig6 --file kwinrc --group Plugins --key redrix-janelasEnabled true
 # de título (no Mac, só a Tela Cheia ganha um Space; Preencher mantém a janela e a barra)
 kwriteconfig6 --file kwinrc --group Plugins --key macsimize6Enabled false
 kwriteconfig6 --file kwinrc --group Plugins --key truely-maximizedEnabled false
+"$HERE/cantos.sh"
 qdbus6 org.kde.KWin /KWin reconfigure
 REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/menu-verde.service" > ~/.config/systemd/user/menu-verde.service

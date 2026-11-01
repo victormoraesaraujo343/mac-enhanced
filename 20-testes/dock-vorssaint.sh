@@ -7,6 +7,7 @@ js() { echo "$1" > /tmp/js-dv.js; local id; id=$(qdbus6 org.kde.KWin /Scripting 
 minim() { js 'print("R " + workspace.windowList().filter(w => w.resourceClass == "org.kde.dolphin" && w.minimized).length)'; }
 cap() { js 'print("R " + (workspace.activeWindow ? workspace.activeWindow.caption : "-"))'; }
 FINDER="464 996"
+liberar_dock   # o Dock à vista (ele desvia das janelas)
 pkill -x dolphin; sleep 0.5; setsid -f dolphin --new-window ~/Downloads >/dev/null 2>&1; sleep 3
 confere "Dolphin na frente" '[[ $(janela_ativa) == org.kde.dolphin ]]'
 F=$(icone_x org.kde.dolphin.desktop)
@@ -20,5 +21,5 @@ confere "com duas janelas, alterna entre elas ($c0 → $c1)" '[[ -n $c1 && $c1 !
 andar 700 700; sleep 0.6; andar $F 996; sleep 1.6; recorte previa 200 500 1156 537 >/dev/null
 confere "parar no ícone mostra a prévia das janelas" '[[ $(qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado) != "" && -s /tmp/testes/previa.png ]]'
 pkill -x dolphin; ir 778 600
-restaurar_areas
+restaurar_areas; devolver_janelas
 echo; echo "resultado: $ok passaram, $falhou falharam"

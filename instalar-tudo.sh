@@ -9,6 +9,7 @@ passo() { echo; echo "==> $1"; shift; "$@"; }
 passo "Ícones Phosphor"          bash "$R/15-icones/instalar-icones.sh"
 passo "Módulo de vidro (C++)"    bash "$R/14-vidro/compilar.sh"
 passo "Tema e cores (MacTahoe)"  bash "$R/23-ajustes/instalar-ajustes.sh"
+passo "Apps GTK e Firefox com a mesma cara" bash "$R/23-ajustes/apps-gtk.sh"
 passo "Central de Controle"      bash "$R/13-central-controle/instalar-central.sh"
 passo "Central de Notificações" bash "$R/26-notificacoes/instalar-notificacoes.sh"
 passo "Balões de notificação"    bash "$R/26-notificacoes/instalar-baloes.sh"

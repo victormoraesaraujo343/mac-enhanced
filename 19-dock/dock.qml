@@ -55,7 +55,9 @@ Window {
     LayerShell.Window.scope: "dock"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
-    LayerShell.Window.exclusionZone: fundoAltura + margemBaixo
+    // sem reservar espaço: as janelas maximizadas vão até a borda de baixo e o Dock desvia delas
+    // (ver "desviar das janelas" abaixo), como o Dock do PC do Victor ("Desviar das janelas")
+    LayerShell.Window.exclusionZone: 0
     // como o Dock do Mac, não pega o foco ao clicar (senão o app da frente deixaria de ser o da
     // frente); teclado só com um menu/pilha/confirmação aberto (Esc, setas)
     LayerShell.Window.keyboardInteractivity: menu.aberto || pilha.aberta || confirmar.aberta
@@ -148,7 +150,7 @@ Window {
     ServicoDBus {
         nome: "org.redrix.Dock"
         // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
-        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes })
+        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido })
         onChamada: (tipo, valor, texto) => {
             if (tipo !== "selo") return
             const [app, prog] = texto.split("|")
@@ -203,6 +205,49 @@ Window {
         return u
     }
 
+    // ---- desviar das janelas ------------------------------------------------------------------------
+    // Uma janela (não minimizada, nesta área de trabalho) que encoste na faixa do Dock o faz descer
+    // para fora da tela; encostar o mouse na borda de baixo o traz de volta por cima da janela, e ele
+    // desce de novo quando o mouse sai. Sem janela por perto, fica sempre à vista.
+    TaskManager.TasksModel {
+        id: janelasVisiveis
+        groupMode: TaskManager.TasksModel.GroupDisabled
+        filterByVirtualDesktop: true
+        filterByActivity: true
+        filterMinimized: true
+        virtualDesktop: areas.currentDesktop
+        activity: atividades.currentActivity
+    }
+    readonly property rect zonaDock: Qt.rect((Screen.width - larguraFundo) / 2, Screen.height - fundoAltura - margemBaixo,
+                                             larguraFundo, fundoAltura + margemBaixo)
+    Instantiator {
+        id: geometrias
+        model: janelasVisiveis
+        delegate: QtObject {
+            required property var model
+            readonly property rect g: model.Geometry ?? Qt.rect(0, 0, 0, 0)
+            readonly property bool cobre: !model.IsMinimized && g.width > 0
+                && g.x < win.zonaDock.x + win.zonaDock.width && g.x + g.width > win.zonaDock.x
+                && g.y < win.zonaDock.y + win.zonaDock.height && g.y + g.height > win.zonaDock.y
+            onCobreChanged: win.recontarCobertura()
+        }
+        onObjectAdded: win.recontarCobertura()
+        onObjectRemoved: Qt.callLater(win.recontarCobertura)
+    }
+    property bool coberto: false
+    function recontarCobertura() {
+        let c = false
+        for (let i = 0; i < geometrias.count; i++) { const o = geometrias.objectAt(i); if (o && o.cobre) { c = true; break } }
+        coberto = c
+    }
+    // desce depois de um instante (o mouse pode estar só passando); sobe na hora
+    readonly property bool deveRecolher: coberto && !expandido && arrastando < 0
+    property bool recolhido: false
+    onDeveRecolherChanged: deveRecolher ? recolher.restart() : (recolher.stop(), recolhido = false)
+    Timer { id: recolher; interval: 400; onTriggered: win.recolhido = win.deveRecolher }
+    property real desce: recolhido ? fundoAltura + margemBaixo + 8 : 0
+    Behavior on desce { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
     // ---- ampliação -----------------------------------------------------------------------------------
     property real mx: -9999                 // mouse, na coordenada do Dock sem ampliação
     property real fator: 0                  // 0 = parado, 1 = ampliando (entra e sai suave)
@@ -238,14 +283,16 @@ Window {
         AreaDeEntrada {
             x: fundo.x; width: fundo.width
             readonly property real extra: hover.hovered ? win.icone * (win.ampliacao - 1) + 34 : 0
-            y: fundo.y - extra; height: palco.height - y
+            y: fundo.y - extra; height: Math.max(0, palco.height - y)
         }
+        // Dock recolhido: a borda de baixo da tela (na largura do Dock) o chama de volta
+        AreaDeEntrada { visible: win.desce > 0; x: fundo.x; width: fundo.width; y: palco.height - 2; height: 2 }
 
         // fundo: cartão escuro com desfoque, acompanha a largura ampliada
         Item {
             id: fundo
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom; anchors.bottomMargin: win.margemBaixo
+            anchors.bottom: parent.bottom; anchors.bottomMargin: win.margemBaixo - win.desce
             width: linha.width + 12
             height: win.fundoAltura
             AreaDeVidro { anchors.fill: parent; raio: win.fundoRaio; contraste: true }

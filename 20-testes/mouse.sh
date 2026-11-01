@@ -62,6 +62,25 @@ encerrar() {
   return 0
 }
 
+# O Dock desvia das janelas: com uma janela por cima ele fica recolhido. Os roteiros do Dock
+# começam com ele à vista (minimizam as janelas, menos as classes pedidas) e devolvem no fim.
+kwin_js() {   # roda um trecho de script do KWin; imprime as linhas "R …" que ele der
+  echo "$1" > /tmp/kwin-js.js
+  local id; id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/kwin-js.js "kjs$RANDOM")
+  qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run; sleep 0.3
+  qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.stop
+  journalctl --user -n 40 -o cat --since "-3s" | grep -o 'R .*' | tail -1 | cut -c3-
+}
+liberar_dock() {   # liberar_dock [classe…]
+  local poupar; poupar=$(printf '"%s",' "$@")
+  JANELAS_GUARDADAS=$(kwin_js "const p=[${poupar%,}]; let n=[]; workspace.windowList().forEach(w=>{ if(w.normalWindow && !w.minimized && !w.skipTaskbar && p.indexOf(w.resourceClass)<0){ n.push(w.internalId.toString()); w.minimized=true; } }); print('R '+n.join(','))")
+  sleep 1
+}
+devolver_janelas() {
+  [[ -n ${JANELAS_GUARDADAS:-} ]] && kwin_js "const ids='$JANELAS_GUARDADAS'.split(','); workspace.windowList().forEach(w=>{ if(ids.indexOf(w.internalId.toString())>=0) w.minimized=false; }); print('R ok')" >/dev/null
+  JANELAS_GUARDADAS=
+}
+
 # ---- dedo (touchscreen virtual, dedo.py) ----
 iniciar_dedo() {
   [[ -p /tmp/dedo.fifo ]] && return
@@ -93,6 +112,14 @@ ir() {    # ir X Y  (px lógicos da tela), confere onde chegou
   read -r x y < <(pos)
   ydotool mousemove -x $(( $1 - ${x%.*} )) -y $(( $2 - ${y%.*} ))
   sleep 0.05
+  # Dock recolhido (uma janela encosta nele): como a pessoa faz, encosta na borda de baixo para
+  # chamá-lo e sobe até o ponto; a tela segura o cursor na borda
+  if (( $2 > 900 )) && qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado 2>/dev/null | grep -q '"recolhido":true'; then
+    read -r x y < <(pos)
+    ydotool mousemove -x 0 -y 400; sleep 0.5
+    read -r x y < <(pos)
+    ydotool mousemove -x 0 -y $(( $2 - ${y%.*} )); sleep 0.05
+  fi
 }
 passar() { ydotool mousemove -x "$1" -y "$2"; }   # movimento relativo (para hover contínuo)
 icone_x() {   # icone_x org.kde.dolphin.desktop -> centro x do ícone no Dock (o Dock informa por DBus)

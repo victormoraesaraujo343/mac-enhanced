@@ -15,6 +15,8 @@ AUR=(
   mactahoe-plasma-theme-git                 # tema MacTahoe: cores, Plasma, ícones, cursor, Kvantum, decoração
   plasma6-applets-panel-colorizer           # barra de cima transparente
   plasma6-applets-application-title-bar     # nome do app em negrito na barra (como o do Mac)
+  kwin-effect-rounded-corners-git           # cantos arredondados também embaixo (27-janelas/cantos.sh)
+  mactahoe-gtk-theme                        # Firefox e apps GTK com a mesma cara (23-ajustes/apps-gtk.sh)
 )
 sudo pacman -S --needed --noconfirm "${OFICIAIS[@]}"
 AJUDA=$(command -v paru || command -v yay || true)
@@ -25,3 +27,5 @@ else
 fi
 # o PKGBUILD do MacTahoe às vezes falha na parte GTK; se falhar, comente o passo do GTK no
 # PKGBUILD (só a parte do KDE é usada aqui) e rode makepkg -si de novo
+# mactahoe-gtk-theme: rode num terminal de verdade; sem TERM (ssh sem tty) o instalador dele morre
+# no setterm, e como root (fakeroot) ele tenta gravar o gnome-theme-switcher em /usr/bin
