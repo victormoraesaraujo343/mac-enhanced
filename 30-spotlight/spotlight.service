@@ -1,0 +1,14 @@
+[Unit]
+Description=Spotlight (busca, residente)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+Environment=MALLOC_ARENA_MAX=2
+Environment=QT_QUICK_BACKEND=software
+ExecStart=/usr/bin/qml6 @REPO@/30-spotlight/spotlight.qml -- --residente
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
