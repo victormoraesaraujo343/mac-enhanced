@@ -126,7 +126,16 @@ PlasmoidItem {
             LayerShell.Window.margins.top: 0
             LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
             onVisibleChanged: if (visible) { raiz.sub = []; raiz.subY = 0; menu.vaiAbrir(menu.itens[raiz.aberto].id) }
-            MouseArea { anchors.fill: parent; onClicked: raiz.aberto = -1 }
+            // clique fora das colunas fecha (TapHandler: não rouba o toque dos itens do menu)
+            Item {
+                anchors.fill: parent
+                TapHandler {
+                    onTapped: (ev) => {
+                        const p = colunas.mapFromItem(null, ev.scenePosition.x, ev.scenePosition.y)
+                        if (!colunas.contains(p)) raiz.aberto = -1
+                    }
+                }
+            }
             Shortcut { sequence: "Escape"; onActivated: raiz.aberto = -1 }
 
             Row {
