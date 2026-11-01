@@ -79,14 +79,14 @@ janela_ativa() {   # classe da janela ativa (KWin)
   qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.stop
   journalctl --user -n 30 -o cat | grep 'ATIVA ' | tail -1 | awk '{print $NF}'
 }
-# Teclas de verdade. Proteção: com um terminal em foco, só deixa passar Esc (1:x) — um teste
-# digitou "@s calc" no Konsole do Victor em 01/11 (foi apagado sem executar nada).
+# Teclas de verdade. Proteção: com um terminal em foco, NENHUMA tecla é enviada (nem Esc: no zsh,
+# Esc duas vezes mexe na linha de comando). Em 01/11 um teste digitou "@s calc" e outro "s" no
+# Konsole do Victor; foram apagados sem executar nada.
 tecla() {
-  if [[ "$*" != "1:1 1:0" ]]; then
-    case $(janela_ativa) in *konsole*|*terminal*|*kitty*|*alacritty*) echo "tecla bloqueada: terminal em foco"; return 1 ;; esac
-  fi
+  case $(janela_ativa) in *konsole*|*terminal*|*kitty*|*alacritty*|*yakuake*) echo "tecla bloqueada: terminal em foco"; return 1 ;; esac
   ydotool key "$@"
 }   # ex.: tecla 1:1 1:0  (Esc)
+esc() { tecla 1:1 1:0; }
 print() {  # o spectacle grava em segundo plano: espera o arquivo aparecer
   rm -f "$SAIDA/$1.png"; spectacle -b -n -f -o "$SAIDA/$1.png" >/dev/null 2>&1
   local i; for i in $(seq 40); do [[ -s $SAIDA/$1.png ]] && break; sleep 0.1; done; sleep 0.1
