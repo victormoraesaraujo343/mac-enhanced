@@ -152,7 +152,7 @@ def apps():
         sinks = []
     nomes_saida = {k["index"]: k["name"] for k in sinks}
     # o EQ dos alto-falantes (effect_input.…) aparece como a saída dos alto-falantes
-    falante = next((k["name"] for k in sinks if "Speaker" in k.get("active_port", "") or "Speaker" in k["name"]), "")
+    falante = next((k["name"] for k in sinks if "Speaker" in (k.get("active_port") or "") or "Speaker" in k["name"]), "")
     for k in sinks:
         if k["name"].startswith("effect_input"):
             nomes_saida[k["index"]] = falante
