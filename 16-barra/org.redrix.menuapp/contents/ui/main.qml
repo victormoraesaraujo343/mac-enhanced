@@ -165,7 +165,7 @@ PlasmoidItem {
         height: lista.height + 10
         onHeightChanged: { const a = raiz.alturas.slice(); a[nivel] = height; raiz.alturas = a }
         AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-        Rectangle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.84); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.84); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
         Column {
             id: lista
             x: 5; y: 5; width: parent.width - 10

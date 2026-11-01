@@ -3,6 +3,8 @@
 #include <KWindowEffects>
 #include <QHash>
 #include <QPainterPath>
+#include <QtMath>
+#include <cmath>
 #include <QQuickWindow>
 
 namespace
@@ -88,9 +90,50 @@ QRegion AreaDeVidro::regiao() const
     const qreal escala = ret.width() / qMax<qreal>(1, width());
     qreal raio = m_raio < 0 ? qMin(ret.width(), ret.height()) / 2 : m_raio * escala;
     raio = qMin(raio, qMin(ret.width(), ret.height()) / 2);
-    QPainterPath caminho;
-    caminho.addRoundedRect(ret, raio, raio);
-    return QRegion(caminho.toFillPolygon().toPolygon());
+    return QRegion(squircle(ret, raio).toFillPolygon().toPolygon());
+}
+
+// Retângulo de cantos contínuos (squircle, como os da Apple): o mesmo cálculo do Squircle.qml
+// (suavização 0,6, a do iOS/macOS). Com o raio na metade do lado menor vira pílula, como no Mac.
+QPainterPath squircle(const QRectF &q, qreal raio, qreal suave)
+{
+    const qreal w = q.width(), h = q.height();
+    const qreal limite = qMin(w, h) / 2;
+    const qreal r = qMin(raio, limite);
+    QPainterPath c;
+    if (r <= 0) { c.addRect(q); return c; }
+    const qreal s = qMin(suave, limite / r - 1);
+    const qreal p = qMin((1 + s) * r, limite);
+    const qreal arco = 90 * (1 - s);
+    const qreal secao = std::sin(qDegreesToRadians(arco / 2)) * r * std::sqrt(2.0);
+    const qreal alfa = (90 - arco) / 2;
+    const qreal p34 = r * std::tan(qDegreesToRadians(alfa / 2));
+    const qreal beta = 45 * s;
+    const qreal cc = p34 * std::cos(qDegreesToRadians(beta));
+    const qreal d = cc * std::tan(qDegreesToRadians(beta));
+    const qreal bb = (p - secao - cc - d) / 3;
+    const qreal aa = 2 * bb;
+    const qreal x0 = q.x(), y0 = q.y();
+    // canto: curva de entrada, arco (centrado na diagonal) e curva de saída; ux/uy = direção do lado
+    // que chega ao canto, vx/vy = direção do lado que sai; inicio = ângulo do arco no Qt
+    auto canto = [&](QPointF de, QPointF u, QPointF v, QRectF circulo, qreal inicio) {
+        const QPointF e1 = de + u * (aa + bb + cc) + v * d;
+        c.cubicTo(de + u * aa, de + u * (aa + bb), e1);
+        c.arcTo(circulo, inicio, -arco);
+        const QPointF ini = c.currentPosition();
+        c.cubicTo(ini + v * cc + u * d, ini + v * (bb + cc) + u * d, ini + v * (aa + bb + cc) + u * d);
+    };
+    c.moveTo(x0 + p, y0);
+    c.lineTo(x0 + w - p, y0);
+    canto({x0 + w - p, y0}, {1, 0}, {0, 1}, QRectF(x0 + w - 2 * r, y0, 2 * r, 2 * r), 45 + arco / 2);
+    c.lineTo(x0 + w, y0 + h - p);
+    canto({x0 + w, y0 + h - p}, {0, 1}, {-1, 0}, QRectF(x0 + w - 2 * r, y0 + h - 2 * r, 2 * r, 2 * r), -45 + arco / 2);
+    c.lineTo(x0 + p, y0 + h);
+    canto({x0 + p, y0 + h}, {-1, 0}, {0, -1}, QRectF(x0, y0 + h - 2 * r, 2 * r, 2 * r), -135 + arco / 2);
+    c.lineTo(x0, y0 + p);
+    canto({x0, y0 + p}, {0, -1}, {1, 0}, QRectF(x0, y0, 2 * r, 2 * r), 135 + arco / 2);
+    c.closeSubpath();
+    return c;
 }
 
 void AreaDeVidro::itemChange(ItemChange change, const ItemChangeData &value)

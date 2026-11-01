@@ -15,7 +15,7 @@ Item {
         Repeater {
             model: [ { id: "agua", t: "Água", g: "drop", cor: "#64d2ff", chave: "lembreteAgua", opcoes: [0, 30, 45, 60] },
                      { id: "postura", t: "Postura", g: "person-simple", cor: "#ff9f0a", chave: "lembretePostura", opcoes: [0, 20, 30, 45] } ]
-            delegate: Rectangle {
+            delegate: Squircle {
                 id: cartao
                 required property var modelData
                 width: (parent.width - 10) / 2; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)

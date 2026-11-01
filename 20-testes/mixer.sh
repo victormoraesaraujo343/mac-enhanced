@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Mixer (ilha › Som) com dedo e mouse de verdade, aberto pela Central › Som › Mixer…: volume e mudo
-# de app tocando e da saída; confere no PipeWire e devolve tudo como estava. Usa um tom mudo
+# Mixer da Central › Som e da ilha › Som com dedo e mouse de verdade: volume e mudo de app tocando
+# e da saída; confere no PipeWire e devolve tudo como estava. Usa um tom mudo
 # (pw-play --volume 0). Prints em /tmp/testes/mixer-*.png.
 cd "$(dirname "$0")"; source mouse.sh; iniciar; iniciar_dedo
 ok=0; falhou=0
@@ -20,11 +20,19 @@ id=$(pactl -f json list sink-inputs | python3 -c 'import json,sys; print(next(s[
 pactl set-sink-input-volume "$id" 100%; pactl set-sink-input-mute "$id" 1
 v0=$(vol); m0=$(mudo)
 
-# Central › Som › Mixer… abre a ilha no app Som
+# Central › Som: o app aparece embaixo das saídas (trilho 1298–1488 e mudo em 1509, y 236)
 pkill -f central.qml; sleep 0.3; ir 700 500; setsid -f central-controle >/dev/null 2>&1; sleep 1.4
 dedo toque 1506 473; sleep 1.2; recorte mixer-central 1156 0 400 650 >/dev/null
-dedo toque 1287 214; sleep 1.5
-confere "Central › Mixer… abre a ilha no Som e fecha a Central" '[[ $(secao) == "true|som" ]] && ! pgrep -f central.qml >/dev/null' "$(secao)"
+dedo toque 1509 236; sleep 0.5
+confere "Central, dedo: mudo do app desliga" '[[ $(app) == *False ]]' "$(app)"
+dedo arrastar 1300 240 1362 240 400; sleep 0.5
+r=($(app)); confere "Central, dedo: arrastar o app a 1/3 do trilho = ~50%" '(( r[0] >= 43 && r[0] <= 57 ))' "${r[0]}"
+ir 1509 236; clicar; sleep 0.5; confere "Central, mouse: mudo do app" '[[ $(app) == *True ]]' "$(app)"
+pkill -f central.qml; sleep 0.3
+
+# ilha › Som
+qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.mostrar abrir 0 som; sleep 1.5
+confere "ilha abre no Som" '[[ $(secao) == "true|som" ]]' "$(secao)"
 recorte mixer-ilha 380 0 800 420 >/dev/null
 
 # ilha aberta (px lógicos): trilhos de 729 a 948; saída em y 105, o app embaixo em y 139; mudos em 1010

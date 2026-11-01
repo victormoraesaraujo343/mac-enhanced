@@ -65,7 +65,7 @@ Window {
         visible: opacity > 0.01
 
         AreaDeVidro { anchors.fill: parent; raio: 26; contraste: true }
-        Rectangle {
+        Squircle {
             anchors.fill: parent; radius: 26
             color: Qt.rgba(0.10, 0.10, 0.12, 0.72)
             border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)

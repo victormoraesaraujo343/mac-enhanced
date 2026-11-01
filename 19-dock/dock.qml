@@ -300,7 +300,7 @@ Window {
             width: linha.width + 12
             height: win.fundoAltura
             AreaDeVidro { anchors.fill: parent; raio: win.fundoRaio; contraste: true }
-            Rectangle {
+            Squircle {
                 anchors.fill: parent; radius: win.fundoRaio
                 color: Qt.rgba(0.10, 0.10, 0.12, 0.55)
                 border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
@@ -518,7 +518,7 @@ Window {
             HoverHandler { id: hprev; onHoveredChanged: if (!hovered) previa.sair(); else fechar.stop() }
             AreaDeEntrada { anchors.fill: parent; visible: previa.visible }
             AreaDeVidro { anchors.fill: parent; raio: 16; contraste: true }
-            Rectangle { anchors.fill: parent; radius: 16; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            Squircle { anchors.fill: parent; radius: 16; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
             Column {   // uma janela por linha
                 id: linhaPrev
                 x: 10; y: 10; spacing: 6
@@ -540,7 +540,7 @@ Window {
                         readonly property string titulo: previa.ids.length > 1 ? (filhos.items.count > index ? filhos.items.get(index).model.display : "")
                                                                                : (previa.alvo ? previa.alvo.model.display : "")
                         width: aoVivo ? 200 : 260; height: aoVivo ? 130 : 44
-                        Rectangle { anchors.fill: parent; radius: 10; color: Qt.rgba(1, 1, 1, hmin.hovered ? 0.14 : 0.06) }
+                        Squircle { anchors.fill: parent; radius: 10; color: Qt.rgba(1, 1, 1, hmin.hovered ? 0.14 : 0.06) }
                         PipeWire.PipeWireSourceItem {
                             visible: miniatura.aoVivo
                             anchors.fill: parent; anchors.margins: 6
@@ -713,7 +713,7 @@ Window {
                 width: parent.width
                 height: colMenu.height + 10
                 AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-                Rectangle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
                 Column {
                     id: colMenu
                     x: 5; y: 5; width: parent.width - 10
@@ -749,7 +749,7 @@ Window {
                 y: Math.max(0, (menu.subY ?? 0) - 5)
                 AreaDeEntrada { anchors.fill: parent }
                 AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-                Rectangle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
                 Column {
                     id: colSub
                     x: 5; y: 5; width: parent.width - 10
@@ -818,7 +818,7 @@ Window {
             width: 300; height: colConf.height + 32
             AreaDeEntrada { anchors.fill: parent }
             AreaDeVidro { anchors.fill: parent; raio: 20; contraste: true }
-            Rectangle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
             Column {
                 id: colConf
                 x: 16; y: 16; width: parent.width - 32; spacing: 10
@@ -891,7 +891,7 @@ Window {
                 x: pilha.alvo ? Math.max(8, Math.min(pilha.width - width - 8, pilha.alvo.mapToItem(pilha, pilha.alvo.width / 2, 0).x - width / 2)) : 0
                 y: pilha.height - win.fundoAltura - win.margemBaixo - height - 12
                 AreaDeVidro { anchors.fill: parent; raio: 20; contraste: true }
-                Rectangle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
                 Text { x: 16; y: 12; text: "Downloads"; color: win.texto; font.family: win.fonte; font.pixelSize: 13; font.weight: Font.DemiBold }
                 Text {
                     visible: win.downloadsItens.length === 0

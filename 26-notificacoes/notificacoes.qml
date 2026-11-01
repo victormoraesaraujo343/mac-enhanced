@@ -91,7 +91,7 @@ Window {
         default property alias conteudo: dentro.data
         property real raio: 22
         AreaDeVidro { anchors.fill: parent; raio: parent.raio; contraste: true }
-        Rectangle { anchors.fill: parent; radius: parent.raio; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09) }
+        Squircle { anchors.fill: parent; radius: parent.raio; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09) }
         Item { id: dentro; anchors.fill: parent }
     }
     component Texto: Text { font.family: "Inter"; font.pixelSize: 13; color: win.texto }

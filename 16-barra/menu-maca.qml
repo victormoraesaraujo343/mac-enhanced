@@ -119,7 +119,7 @@ Window {
         width: win.largura
         height: col.height + 10
         AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-        Rectangle { anchors.fill: parent; radius: 12; color: win.fundo; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 12; color: win.fundo; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
         MouseArea { anchors.fill: parent }   // não fecha ao tocar no cartão
         Column { id: col; x: 5; y: 5; width: parent.width - 10 }
     }

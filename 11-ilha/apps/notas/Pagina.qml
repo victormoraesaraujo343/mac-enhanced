@@ -45,7 +45,7 @@ Item {
             Text { id: tmd; anchors.centerIn: parent; text: ilha.notaPrevia ? "Editar" : "Ver Markdown"; color: "white"; font.pixelSize: 11 }
             TapHandler { onTapped: ilha.notaPrevia = !ilha.notaPrevia }
         }
-        Rectangle {
+        Squircle {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: abasNotas.bottom; topMargin: 8 }
             radius: 14; color: Qt.rgba(1, 1, 1, 0.045)
             Flickable {

@@ -107,7 +107,7 @@ Window {
 
         // superfície escura com desfoque do KWin na mesma forma
         AreaDeVidro { anchors.fill: parent; raio: 26; contraste: true }
-        Rectangle {
+        Squircle {
             anchors.fill: parent; radius: 26
             color: Qt.rgba(0.10, 0.10, 0.12, 0.66)
             border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09)
@@ -230,13 +230,10 @@ Window {
                     width: 60; height: 60
                     scale: tc.pressed ? 0.92 : 1
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                    Rectangle {
+                    Squircle {
                         anchors.fill: parent; anchors.margins: 3; radius: 13
                         visible: base.precisa
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: "#5b5b60" }
-                            GradientStop { position: 1; color: "#3a3a3e" }
-                        }
+                        color: "#5b5b60"; corFim: "#3a3a3e"
                         border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
                     }
                     Kirigami.Icon {

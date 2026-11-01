@@ -24,7 +24,7 @@ Item {
             anchors.fill: parent; spacing: 6
             Repeater {   // em andamento
                 model: ilha.dl.andamento
-                Rectangle {
+                Squircle {
                     required property var modelData
                     width: parent.width; height: 40; radius: 12; color: Qt.rgba(1, 1, 1, 0.065)
                     Icone { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; nome: "download-simple"; cor: "#0a84ff" }
@@ -34,7 +34,7 @@ Item {
             }
             Repeater {   // prontos: tocar abre; arrastar leva o arquivo para outro app
                 model: ilha.dl.recentes.slice(0, Math.max(0, 3 - ilha.dl.andamento.length))
-                Rectangle {
+                Squircle {
                     id: dlItem
                     required property var modelData
                     width: parent.width; height: 40; radius: 12

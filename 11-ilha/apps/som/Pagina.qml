@@ -195,7 +195,7 @@ Item {
             width: parent.width; spacing: 6
             Repeater {
                 model: pagina.aparelhos
-                Rectangle {   // um aparelho e os apps nele
+                Squircle {   // um aparelho e os apps nele
                     id: grupo
                     required property var modelData
                     readonly property var apps: pagina.appsDe(modelData)

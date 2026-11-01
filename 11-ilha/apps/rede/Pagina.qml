@@ -29,7 +29,7 @@ Item {
 
     Row {
         anchors.fill: parent; spacing: 10
-        Rectangle {   // Wi-Fi e velocidade
+        Squircle {   // Wi-Fi e velocidade
             width: 180; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
             Column {
                 x: 12; y: 12; width: parent.width - 24; spacing: 6
@@ -42,7 +42,7 @@ Item {
                 Text { text: "↑ " + ilha.bytes(ilha.sisTaxas.tx, true); color: ilha.secundario; font.pixelSize: 13; font.features: { "tnum": 1 } }
             }
         }
-        Rectangle {   // Tailscale
+        Squircle {   // Tailscale
             width: parent.width - 190; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
             Text { x: 12; y: 10; text: pagina.dados.tailscale.ligado ? "Tailscale" : "Tailscale desligado"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
             Text {

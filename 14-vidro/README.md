@@ -18,3 +18,10 @@ Marca onde a janela recebe mouse e toque; fora da união das áreas visíveis, o
 a janela de trás (`QWindow::setMask`, que no Wayland vira a região de entrada da superfície).
 O Dock usa isso para ter **tamanho fixo**: redimensionar uma superfície layer-shell a cada hover
 fazia o Dock "pular" gigante por um quadro quando o mouse entrava e saía rápido.
+
+## Squircle
+
+`Squircle { radius: 16; color: …; border.width: 1; border.color: … }` no lugar do `Rectangle` em
+superfícies de cantos arredondados: cantos contínuos como os da Apple (suavização 0,6). Raio na
+metade do lado menor vira pílula. `corFim` faz degradê vertical. A `AreaDeVidro` usa o mesmo
+contorno, então o desfoque do KWin acompanha a forma. Pílulas e círculos continuam `Rectangle`.

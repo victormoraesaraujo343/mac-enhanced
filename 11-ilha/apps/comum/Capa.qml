@@ -21,7 +21,7 @@ Item {
     property color fundo: "#1c1c1e"
     property string iconeVazio: ""      // sem imagem (player sem capa): este ícone no lugar
     readonly property bool pronta: img.status === Image.Ready
-    Rectangle {
+    Squircle {
         anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta
         Icone { visible: cp.iconeVazio !== ""; anchors.centerIn: parent; width: parent.width * 0.5; height: width; nome: cp.iconeVazio; cor: Qt.rgba(1, 1, 1, 0.55) }
     }
@@ -38,7 +38,7 @@ Item {
     }
     Item {
         id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true
-        Rectangle { anchors.fill: parent; radius: cp.raio; antialiasing: true }
+        Squircle { anchors.fill: parent; radius: cp.raio; antialiasing: true }
     }
-    Rectangle { anchors.fill: parent; radius: cp.raio; color: "transparent"; visible: cp.borda; border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14) }
+    Squircle { anchors.fill: parent; radius: cp.raio; color: "transparent"; visible: cp.borda; border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14) }
 }

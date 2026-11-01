@@ -122,7 +122,7 @@ Window {
                     Behavior on opacity { NumberAnimation { duration: 200 } }
 
                     AreaDeVidro { anchors.fill: parent; raio: 18; contraste: true }
-                    Rectangle {
+                    Squircle {
                         anchors.fill: parent; radius: 18
                         color: Qt.rgba(0.11, 0.11, 0.13, hb.hovered ? 0.88 : 0.80)
                         border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)

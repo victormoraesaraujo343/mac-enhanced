@@ -108,7 +108,7 @@ Item {
                 width: 84; height: 110
                 readonly property string nome: decodeURIComponent(url.split("/").pop())
                 readonly property bool imagem: /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(url)
-                Rectangle { anchors.fill: parent; radius: 14; color: Qt.rgba(1, 1, 1, ha.hovered ? 0.09 : 0.045) }
+                Squircle { anchors.fill: parent; radius: 14; color: Qt.rgba(1, 1, 1, ha.hovered ? 0.09 : 0.045) }
                 HoverHandler { id: ha }
                 Column {
                     anchors.centerIn: parent; spacing: 6; width: parent.width - 12

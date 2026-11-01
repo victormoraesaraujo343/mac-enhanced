@@ -31,7 +31,7 @@ Item {
         spacing: 10
         Repeater {
             model: pagina.itens
-            delegate: Rectangle {
+            delegate: Squircle {
                 required property var modelData
                 width: 112; height: 88; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
                 readonly property int pct: modelData.bateria ?? -1

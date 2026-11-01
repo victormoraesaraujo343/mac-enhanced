@@ -25,7 +25,7 @@ Item {
                 { t: "Rede", v: "↓ " + ilha.bytes(ilha.sisTaxas.rx, true), p: -1, s: "↑ " + ilha.bytes(ilha.sisTaxas.tx, true) + (ilha.sis.ip ? "  ·  " + ilha.sis.ip : ""), g: "wifi-high" },
                 { t: "Bateria", v: ilha.sis.bat_saude ? ilha.sis.bat_saude + "%" : "–", p: (ilha.sis.bat_saude || 0) / 100,
                   s: "saúde · " + (ilha.sis.bat_ciclos || 0) + " ciclos" + (ilha.sis.potencia ? "  ·  " + String(ilha.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
-            Rectangle {
+            Squircle {
                 required property var modelData
                 width: (parent.width - 30) / 4; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
                 Column {

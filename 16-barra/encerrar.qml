@@ -63,7 +63,7 @@ Window {
     Item {
         anchors.fill: parent
         AreaDeVidro { anchors.fill: parent; raio: 14; contraste: true }
-        Rectangle { anchors.fill: parent; radius: 14; color: Qt.rgba(0.11, 0.11, 0.13, 0.9); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 14; color: Qt.rgba(0.11, 0.11, 0.13, 0.9); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
         DragHandler { target: null; onActiveChanged: if (active) win.startSystemMove() }
 
         Text { x: 20; y: 16; text: "Forçar Encerrar Aplicativos"; color: win.texto; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.Bold }
@@ -114,11 +114,11 @@ Window {
     }
 
     // confirmação do Mac
-    Rectangle {
+    Squircle {
         visible: win.confirmar !== null
         anchors.fill: parent; radius: 14; color: Qt.rgba(0, 0, 0, 0.55)
         MouseArea { anchors.fill: parent }
-        Rectangle {
+        Squircle {
             anchors.centerIn: parent; width: 300; height: 170; radius: 14
             color: Qt.rgba(0.16, 0.16, 0.18, 1); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
             Column {

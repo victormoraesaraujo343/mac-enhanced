@@ -60,7 +60,7 @@ Window {
         opacity: 0; scale: 0.96
 
         AreaDeVidro { anchors.fill: parent; raio: 16; contraste: true }
-        Rectangle { anchors.fill: parent; radius: 16; color: Qt.rgba(0.10, 0.10, 0.12, 0.86); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 16; color: Qt.rgba(0.10, 0.10, 0.12, 0.86); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
 
         // barra de cima: arrastar move a janela (como a barra do Quick Look)
         Item {

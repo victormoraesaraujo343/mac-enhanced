@@ -70,7 +70,7 @@ Window {
         visible: opacity > 0.01
         HoverHandler { id: hcartao; onHoveredChanged: if (!hovered) fechar.restart() }
         AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-        Rectangle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.82); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.82); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
 
         Column {
             id: col

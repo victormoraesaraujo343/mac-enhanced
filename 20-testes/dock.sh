@@ -62,9 +62,12 @@ systemctl --user stop dock; cp /tmp/dock-conf.teste "$C"; systemctl --user start
 confere "configuração restaurada" '[[ $(ordem) == *"localsend_app.desktop vlc.desktop"* ]]'
 
 echo "== Apps com o dedo"
-pkill -f apps.qml; dedo toque $APPS $Y; sleep 2
-confere "toque no Apps abre a janela" 'pgrep -f apps.qml >/dev/null'
-tecla 1:1 1:0; sleep 0.6; pkill -f apps.qml
+# o Apps fica residente (redrix-sessao): confere pelo estado que ele publica no DBus
+apps_estado() { qdbus6 org.redrix.Apps /Hud org.redrix.Hud.estado 2>/dev/null; }
+dedo toque $APPS $Y; sleep 1.5
+confere "toque no Apps abre a janela" '[[ $(apps_estado) != fechada ]]'
+tecla 1:1 1:0; sleep 0.8
+confere "Esc fecha o Apps" '[[ $(apps_estado) == fechada ]]'
 
 fora
 restaurar_areas; devolver_janelas

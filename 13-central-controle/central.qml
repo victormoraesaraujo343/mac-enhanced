@@ -64,7 +64,7 @@ Window {
     readonly property color rotulo2: Qt.rgba(1, 1, 1, 0.55)      // secondaryLabel
     readonly property color azul: Qt.rgba(0 / 255, 145 / 255, 255 / 255, 1)    // systemBlue (escuro)
     readonly property color indigo: Qt.rgba(109 / 255, 124 / 255, 255 / 255, 1) // Foco
-    readonly property color painel: Qt.rgba(0.10, 0.10, 0.12, 0.66)
+    readonly property color painel: Qt.rgba(0.08, 0.08, 0.10, 0.80)
     readonly property color bloco: Qt.rgba(1, 1, 1, 0.07)
     readonly property color blocoBorda: Qt.rgba(1, 1, 1, 0.07)
     readonly property color circDesl: Qt.rgba(1, 1, 1, 0.13)
@@ -176,7 +176,7 @@ Window {
     component Texto: Text {
         font.family: win.fonte; font.pixelSize: 13; color: win.rotulo
     }
-    component Bloco: Rectangle {
+    component Bloco: Squircle {
         radius: win.raioBloco
         color: win.bloco
         border.width: 1; border.color: win.blocoBorda
@@ -232,7 +232,7 @@ Window {
         width: 2 * win.u + win.g; height: win.u
         // o bloco todo abre o detalhe; o círculo (por cima) liga e desliga
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: pl.detalhe() }
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.rgba(1, 1, 1, hpl.hovered ? 0.04 : 0); HoverHandler { id: hpl } }
+        Squircle { anchors.fill: parent; radius: parent.radius; color: Qt.rgba(1, 1, 1, hpl.hovered ? 0.04 : 0); HoverHandler { id: hpl } }
         Circulo {
             x: win.recuo; anchors.verticalCenter: parent.verticalCenter
             icone: pl.icone; ligado: pl.ligado; corLigado: pl.corLigado
@@ -296,7 +296,7 @@ Window {
             // menus da barra têm cantos menores (Mac: ~14 pt), a Central é concêntrica com os blocos
             readonly property real raio: win.modoMenu ? 14 : win.raioPainel
             AreaDeVidro { anchors.fill: parent; raio: fundo.raio; contraste: true }
-            Rectangle {
+            Squircle {
                 anchors.fill: parent; radius: fundo.raio; color: win.painel
                 border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09)
             }
@@ -415,7 +415,7 @@ Window {
 
             // editando: o resto da grade fica apagado e não responde
             MouseArea { visible: win.editando; width: grade.width; height: grade.l7 - win.g / 2 }
-            Rectangle {
+            Squircle {
                 visible: opacity > 0; opacity: win.editando ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
                 width: grade.width; height: grade.l7 - win.g / 2; radius: win.raioBloco
@@ -479,9 +479,9 @@ Window {
             opacity: grade.entrou * (1 - painelDetalhe.progresso)
             visible: opacity > 0.01 && !win.modoMenu
             AreaDeVidro { anchors.fill: parent; raio: 15; contraste: true }
-            Rectangle {
+            Squircle {
                 anchors.fill: parent; radius: 15
-                color: win.editando ? win.azul : Qt.rgba(0.10, 0.10, 0.12, hEditar.hovered ? 0.80 : 0.66)
+                color: win.editando ? win.azul : Qt.rgba(0.10, 0.10, 0.12, hEditar.hovered ? 0.90 : 0.80)
                 border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
                 Behavior on color { ColorAnimation { duration: 160 } }
             }
@@ -534,7 +534,7 @@ Window {
                 height: painelDetalhe.origem.height + (painelDetalhe.destH - painelDetalhe.origem.height) * p
                 MouseArea { anchors.fill: parent }   // toque no cartão (fora das linhas) não fecha
                 // começa com a cor do bloco e se dissolve no painel, que encolheu até aqui
-                Rectangle {
+                Squircle {
                     anchors.fill: parent; radius: 28 + 4 * (1 - cartao.p)
                     color: Qt.rgba(1, 1, 1, 0.07 * (1 - cartao.p))
                     border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.07 * (1 - cartao.p))
@@ -699,15 +699,17 @@ Window {
         }
         Component {
             id: cSom
-            // como o Mac: volume, a lista de saídas (e de entradas) e os ajustes. O mixer por app
-            // fica na ilha (app Som). Listas ao vivo pelo módulo de áudio do Plasma; filtros do
-            // Redrix não aparecem (o EQ vale como "Alto-falantes", o microfone cru some atrás do
-            // microfone com ganho).
+            // como o Mac (volume, saídas e Ajustes de Som…) mais o mixer: entradas (com mais de uma)
+            // e os apps tocando, cada um com volume (até 150%), mudo e, tocando no nome, para qual
+            // saída o som vai. Tudo ao vivo pelo módulo de áudio do Plasma. Filtros do Redrix não
+            // aparecem (o EQ vale como "Alto-falantes", o microfone cru some atrás do com ganho).
+            // O mesmo mixer, com entradas e apps gravando, fica na ilha (app Som).
             Column {
                 id: som
                 width: parent ? parent.width : 0
                 Vol.SinkModel { id: mSaidas }
                 Vol.SourceModel { id: mEntradas }
+                Vol.SinkInputModel { id: mTocando }
                 Vol.SourceOutputModel { id: mGravando }
                 function objetos(m, n) {
                     const r = []
@@ -715,28 +717,133 @@ Window {
                     return r
                 }
                 function indisponivel(o) { return o.ports.length === 1 && o.ports[0].availability === Vol.Port.Unavailable }
-                readonly property var saidas: objetos(mSaidas, mSaidas.count).filter(o => !o.virtualDevice && o.name !== "auto_null" && !indisponivel(o))
+                readonly property var todasSaidas: objetos(mSaidas, mSaidas.count)
+                readonly property var todosTocando: objetos(mTocando, mTocando.count)
+                readonly property var saidas: todasSaidas.filter(o => !o.virtualDevice && o.name !== "auto_null" && !indisponivel(o))
+                readonly property var padrao: saidas.find(o => o.default) ?? null
                 readonly property var entradas: {
                     const crus = objetos(mGravando, mGravando.count).filter(f => f.virtualStream).map(f => f.deviceIndex)
                     return objetos(mEntradas, mEntradas.count).filter(o => !o.name.endsWith(".monitor") && !crus.includes(o.index) && !indisponivel(o))
                 }
-                function nome(o) { return Aparelhos.nome(o) }
-                function simbolo(o, entrada) { return Aparelhos.simbolo(o, entrada) }
+                readonly property var apps: todosTocando.filter(f => !f.virtualStream && f.properties["media.role"] !== "event"
+                                                                 && !String(f.properties["application.name"] ?? "").startsWith("speech-dispatcher"))
+                // EQ (sink virtual) -> aparelho onde ele toca
+                function saidaReal(i) {
+                    const s = todasSaidas.find(o => o.index === i)
+                    if (!s || !s.virtualDevice) return i
+                    const f = todosTocando.find(f => f.virtualStream && f.properties["node.link-group"] === s.properties["node.link-group"])
+                    return f ? f.deviceIndex : i
+                }
+                property var movendo: null
 
                 Cabecalho { titulo: "Som" }
-                Regulador { width: parent.width; titulo: ""; valor: win.e.volume; iconeMenor: "speaker-low"; iconeMaior: "speaker-high"; color: "transparent"; border.width: 0; height: 40; onMudou: (v) => win.acao("volume", v) }
+                // volume da saída padrão, ao vivo (não espera o estado.sh)
+                Regulador {
+                    width: parent.width; titulo: ""; color: "transparent"; border.width: 0; height: 40
+                    valor: som.padrao ? Math.round(som.padrao.volume / Vol.PulseAudio.NormalVolume * 100) : win.e.volume
+                    iconeMenor: som.padrao && som.padrao.muted ? "speaker-x" : "speaker-low"; iconeMaior: "speaker-high"
+                    onMudou: (v) => { if (som.padrao) { som.padrao.volume = Math.round(v / 100 * Vol.PulseAudio.NormalVolume); if (som.padrao.muted) som.padrao.muted = false } else win.acao("volume", v) }
+                }
                 Secao { text: "Saída" }
                 Repeater {
                     model: som.saidas
-                    LinhaMenu { required property var modelData; icone: som.simbolo(modelData, false); ativo: modelData.default; texto: som.nome(modelData); onClicado: modelData.default = true }
+                    LinhaMenu { required property var modelData; icone: Aparelhos.simbolo(modelData, false); ativo: modelData.default; texto: Aparelhos.nome(modelData); onClicado: modelData.default = true }
                 }
                 Secao { visible: som.entradas.length > 1; text: "Entrada" }
                 Repeater {
                     model: som.entradas.length > 1 ? som.entradas : []
-                    LinhaMenu { required property var modelData; icone: som.simbolo(modelData, true); ativo: modelData.default; texto: som.nome(modelData); onClicado: modelData.default = true }
+                    LinhaMenu { required property var modelData; icone: Aparelhos.simbolo(modelData, true); ativo: modelData.default; texto: Aparelhos.nome(modelData); onClicado: modelData.default = true }
+                }
+                Secao { visible: som.apps.length > 0; text: "Apps" }
+                Repeater {
+                    model: som.apps
+                    Column {
+                        id: app
+                        required property var modelData
+                        width: som.width
+                        Item {
+                            id: linhaApp
+                            width: parent.width; height: 44
+                            readonly property int vol: Math.round(app.modelData.volume / Vol.PulseAudio.NormalVolume * 100)
+                            property int local: vol
+                            readonly property int mostrado: trilhoApp.mexendo ? local : vol
+                            readonly property bool podeMover: som.saidas.length > 1
+                            readonly property var destino: som.saidas.find(o => o.index === som.saidaReal(app.modelData.deviceIndex))
+                            Kirigami.Icon {
+                                x: 6; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24
+                                source: app.modelData.properties["application.icon_name"] || String(app.modelData.properties["application.process.binary"] ?? "").toLowerCase() || "audio-x-generic"
+                                fallback: "audio-x-generic"
+                                opacity: app.modelData.muted ? 0.4 : 1
+                            }
+                            Item {   // nome e, com mais de uma saída, para onde o som vai (toque troca)
+                                x: 40; y: 4; height: 18; width: pctApp.x - x - 6
+                                Texto {
+                                    id: tnApp
+                                    width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; font.pixelSize: 12
+                                    text: (app.modelData.properties["application.name"] || app.modelData.name)
+                                          + (linhaApp.podeMover && linhaApp.destino ? "  ·  " + Aparelhos.nome(linhaApp.destino) : "")
+                                    color: app.modelData.muted ? win.rotulo2 : win.rotulo
+                                }
+                                TapHandler { enabled: linhaApp.podeMover; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: som.movendo = som.movendo === app.modelData ? null : app.modelData }
+                            }
+                            Texto {
+                                id: pctApp
+                                anchors.right: mudoApp.left; anchors.rightMargin: 8; y: 5
+                                text: linhaApp.mostrado + "%"; font.pixelSize: 11; font.features: { "tnum": 1 }
+                                color: linhaApp.mostrado > 100 ? "#ff9f0a" : win.rotulo2
+                            }
+                            Item {   // trilho 0–150%; acima de 100% fica laranja (reforço)
+                                id: trilhoApp
+                                x: 40; y: 22; width: mudoApp.x - x - 8; height: 18
+                                readonly property bool mexendo: arrApp.active || tqApp.pressed
+                                readonly property real p: linhaApp.mostrado / 150
+                                opacity: app.modelData.muted ? 0.4 : 1
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2
+                                    width: Math.max(4, parent.width * parent.p)
+                                    color: linhaApp.mostrado > 100 ? "#ff9f0a" : win.rotulo
+                                }
+                                Rectangle { x: parent.width * 100 / 150 - 0.5; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 8; color: Qt.rgba(1, 1, 1, 0.35) }
+                                function em(x) {
+                                    let v = Math.round(Math.max(0, Math.min(1, x / width)) * 150)
+                                    if (Math.abs(v - 100) <= 4) v = 100   // encaixa nos 100%
+                                    linhaApp.local = v
+                                    app.modelData.volume = Math.round(v / 100 * Vol.PulseAudio.NormalVolume)
+                                    if (app.modelData.muted && v > 0) app.modelData.muted = false
+                                }
+                                DragHandler { id: arrApp; target: null; yAxis.enabled: false; onCentroidChanged: if (active) trilhoApp.em(centroid.position.x) }
+                                TapHandler { id: tqApp; onTapped: (ev) => trilhoApp.em(ev.position.x) }
+                            }
+                            Rectangle {
+                                id: mudoApp
+                                anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
+                                width: 26; height: 26; radius: 13
+                                color: app.modelData.muted ? "white" : Qt.rgba(1, 1, 1, hmuApp.hovered ? 0.18 : 0.10)
+                                Simbolo { anchors.centerIn: parent; width: 13; height: 13; nome: app.modelData.muted ? "speaker-x" : "speaker-high"; cor: app.modelData.muted ? "black" : win.rotulo }
+                                HoverHandler { id: hmuApp }
+                                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: app.modelData.muted = !app.modelData.muted }
+                            }
+                        }
+                        Flow {   // para qual saída mandar o som deste app
+                            visible: som.movendo === app.modelData
+                            x: 40; width: parent.width - 40; spacing: 6; bottomPadding: 6
+                            Repeater {
+                                model: parent.visible ? som.saidas : []
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property bool atual: linhaApp.destino === modelData
+                                    height: 24; radius: 12; width: tdApp.implicitWidth + 20
+                                    color: atual ? win.azul : Qt.rgba(1, 1, 1, hdApp.hovered ? 0.18 : 0.10)
+                                    Texto { id: tdApp; anchors.centerIn: parent; font.pixelSize: 11; text: Aparelhos.nome(modelData) }
+                                    HoverHandler { id: hdApp }
+                                    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { app.modelData.deviceIndex = modelData.index; som.movendo = null } }
+                                }
+                            }
+                        }
+                    }
                 }
                 Divisor { }
-                Rodape { texto: "Mixer…"; onClicado: win.rodar("qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.mostrar abrir 0 som") }
                 Rodape { texto: "Ajustes de Som…"; onClicado: win.rodar("systemsettings kcm_pulseaudio") }
             }
         }

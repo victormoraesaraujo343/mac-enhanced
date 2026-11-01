@@ -17,7 +17,7 @@ Item {
         camera: Camera { id: camera; cameraDevice: dispositivos.defaultVideoInput; active: true }
         videoOutput: saida
     }
-    Rectangle {
+    Squircle {
         anchors.fill: parent; radius: 16; color: "#0d0d0f"; clip: true
         VideoOutput {
             id: saida

@@ -19,7 +19,7 @@ Item {
         spacing: 10
         Repeater {
             model: ["claude", "codex"]
-            Rectangle {
+            Squircle {
                 id: card
                 required property string modelData
                 readonly property var d: ilha.agentes[modelData]

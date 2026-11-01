@@ -594,7 +594,7 @@ Window {
         }
     }
     // um app na tela Apps: ícone na cor do app sobre um quadrado suave, nome embaixo
-    component BlocoApp: Rectangle {
+    component BlocoApp: Squircle {
         id: ba
         property var app
         width: 92; height: 86; radius: 16
@@ -604,7 +604,7 @@ Window {
         Behavior on scale { NumberAnimation { duration: 120 } }
         Column {
             anchors.centerIn: parent; spacing: 8
-            Rectangle {
+            Squircle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 34; height: 34; radius: 10
                 color: Qt.rgba(Qt.color(ba.app.cor).r, Qt.color(ba.app.cor).g, Qt.color(ba.app.cor).b, 0.18)
@@ -790,7 +790,7 @@ Window {
 
             // vidro escuro, o mesmo material do Dock e da Central (mais escuro que o Liquid Glass)
             AreaDeVidro { anchors.fill: parent; raio: win.raio(height); contraste: true }
-            Rectangle {
+            Squircle {
                 anchors.fill: parent
                 radius: win.raio(height)
                 color: Qt.rgba(0.06, 0.06, 0.07, win.aberta || win.arrastando ? 0.92 : 0.78)

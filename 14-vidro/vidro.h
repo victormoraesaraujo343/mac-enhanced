@@ -1,13 +1,16 @@
 // Vidro: áreas desfocadas para QML no KDE Plasma (Wayland/X11).
-// Cada AreaDeVidro marca um retângulo arredondado da janela. O módulo junta as áreas de cada
+// Cada AreaDeVidro marca um retângulo de cantos contínuos (squircle) da janela. O módulo junta as áreas de cada
 // janela e pede ao KWin desfoque (e, se pedido, ajuste de contraste) só nessas formas, com o raio
 // que o QML define, e atualiza quando elas mudam de lugar, tamanho, escala ou visibilidade.
 #pragma once
 
+#include <QPainterPath>
 #include <QPointer>
 #include <QQuickItem>
 #include <QRegion>
 #include <QtQml/qqmlregistration.h>
+
+QPainterPath squircle(const QRectF &q, qreal raio, qreal suave = 0.6);
 
 class AreaDeVidro : public QQuickItem
 {
