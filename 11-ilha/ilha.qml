@@ -66,7 +66,9 @@ Window {
         timer:      { w: 344, h: 170 },
         prateleira: { w: 504, h: 150 },
         agentes:    { w: 504, h: 170 },
-        secoes:     { w: 504, h: 186 } })
+        secoes:     { w: 504, h: 186 },
+        notas:      { w: 504, h: 186 },
+        sistema:    { w: 504, h: 150 } })
     readonly property real largAberta: paginas[secaoMostrada].w + 56
     readonly property real altAberta: 36 + 12 + paginas[secaoMostrada].h + 16
     readonly property real alvoW: (aberta || arrastando) ? largAberta + 2 * ombro(altAberta) : largCompacta + 2 * ombro(barra)
@@ -250,6 +252,58 @@ Window {
                 win.avisar(win.player.track, win.tom, 3000, 0); win.aviso.secao = "musica"
             }
         }
+    }
+
+    // ---- sistema (monitor do Vorssaint): lê a cada 1,5 s só com a página aberta ------------------
+    property var sis: ({})
+    property var sisAnterior: null
+    property var sisTaxas: ({ cpu: 0, rx: 0, tx: 0 })
+    readonly property string scriptSistema: Qt.resolvedUrl("sistema.py").toString().replace("file://", "")
+    P5S.DataSource {
+        engine: "executable"
+        interval: 1500
+        connectedSources: win.aberta && win.secao === "sistema" ? ["python3 '" + win.scriptSistema + "'"] : []
+        onNewData: (fonte, dados) => {
+            try {
+                const d = JSON.parse(dados["stdout"]), a = win.sisAnterior
+                if (a) {
+                    const dt = 1.5, total = d.cpu_total - a.cpu_total
+                    win.sisTaxas = { cpu: total > 0 ? Math.round(100 * (1 - (d.cpu_ocioso - a.cpu_ocioso) / total)) : 0,
+                                     rx: Math.max(0, (d.rx - a.rx) / dt), tx: Math.max(0, (d.tx - a.tx) / dt) }
+                }
+                win.sisAnterior = d; win.sis = d
+            } catch (e) {}
+        }
+    }
+    function bytes(n, porSeg) {
+        const u = ["B", "KB", "MB", "GB"]; let i = 0
+        while (n >= 1000 && i < u.length - 1) { n /= 1000; i++ }
+        return (i ? n.toFixed(n < 10 ? 1 : 0).replace(".", ",") : Math.round(n)) + " " + u[i] + (porSeg ? "/s" : "")
+    }
+
+    // ---- notas (Scratchpad do Vorssaint): abas salvas sozinhas ----------------------------------
+    property var notas: [{ n: 1, texto: "" }]
+    property int notaAtual: 0
+    property bool notaPrevia: false
+    readonly property string scriptNotas: Qt.resolvedUrl("notas.py").toString().replace("file://", "")
+    P5S.DataSource {
+        id: execNotas
+        engine: "executable"
+        connectedSources: ["python3 '" + win.scriptNotas + "' ler"]
+        onNewData: (fonte, dados) => {
+            if (fonte.endsWith("' ler")) { try { win.notas = JSON.parse(dados["stdout"]) } catch (e) {} }
+            disconnectSource(fonte)
+        }
+    }
+    function salvarNota(i, texto) {
+        const l = notas.slice(); l[i] = { n: l[i].n, texto: texto }; notas = l
+        execNotas.connectSource("python3 '" + scriptNotas + "' salvar " + l[i].n + " '" + encodeURIComponent(texto).replace(/'/g, "%27") + "' #" + Date.now())
+    }
+    function novaNota() { const n = Math.max(...notas.map(x => x.n)) + 1; notas = notas.concat([{ n: n, texto: "" }]); notaAtual = notas.length - 1 }
+    function apagarNota(i) {
+        if (notas.length <= 1) { salvarNota(0, ""); return }
+        execNotas.connectSource("python3 '" + scriptNotas + "' apagar " + notas[i].n + " #" + Date.now())
+        const l = notas.slice(); l.splice(i, 1); notas = l; notaAtual = Math.min(notaAtual, l.length - 1)
     }
 
     // ---- timer -----------------------------------------------------------------------------------
@@ -815,6 +869,104 @@ Window {
                         }
                     }
 
+                    // ---------------- notas ----------------
+                    Item {
+                        anchors.fill: parent
+                        visible: win.secaoMostrada === "notas"
+                        Row {   // abas
+                            id: abasNotas
+                            spacing: 6; height: 26
+                            Repeater {
+                                model: win.notas
+                                Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    height: 26; width: Math.min(130, ta.implicitWidth + 24); radius: 13
+                                    color: win.notaAtual === index ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, hab.hovered ? 0.08 : 0.04)
+                                    Text { id: ta; anchors.centerIn: parent; width: Math.min(110, implicitWidth); elide: Text.ElideRight
+                                           text: (modelData.texto.split("\n")[0].replace(/^#+\s*/, "") || "Nota " + modelData.n); color: "white"; font.pixelSize: 11 }
+                                    HoverHandler { id: hab }
+                                    TapHandler { onTapped: win.notaAtual = index; onDoubleTapped: win.apagarNota(index) }
+                                }
+                            }
+                            Rectangle {
+                                width: 26; height: 26; radius: 13; color: Qt.rgba(1, 1, 1, hmaisn.hovered ? 0.14 : 0.06)
+                                Icone { anchors.centerIn: parent; width: 12; height: 12; nome: "plus"; peso: "bold"; cor: "white" }
+                                HoverHandler { id: hmaisn }
+                                TapHandler { onTapped: win.novaNota() }
+                            }
+                        }
+                        Rectangle {   // Markdown: editar | ver
+                            anchors.right: parent.right; height: 26; width: tmd.implicitWidth + 20; radius: 13
+                            color: win.notaPrevia ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06)
+                            Text { id: tmd; anchors.centerIn: parent; text: win.notaPrevia ? "Editar" : "Ver Markdown"; color: "white"; font.pixelSize: 11 }
+                            TapHandler { onTapped: win.notaPrevia = !win.notaPrevia }
+                        }
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: abasNotas.bottom; topMargin: 8 }
+                            radius: 14; color: Qt.rgba(1, 1, 1, 0.045)
+                            Flickable {
+                                id: rolarNota
+                                anchors.fill: parent; anchors.margins: 10; clip: true
+                                contentHeight: win.notaPrevia ? previa.height : editor.height
+                                TextEdit {
+                                    id: editor
+                                    visible: !win.notaPrevia
+                                    width: rolarNota.width; height: Math.max(rolarNota.height, implicitHeight)
+                                    wrapMode: TextEdit.Wrap; color: "white"; selectionColor: "#0a64d6"
+                                    font.family: "Inter"; font.pixelSize: 13
+                                    text: (win.notas[win.notaAtual] || {}).texto || ""
+                                    onTextChanged: if (activeFocus) salvarAtraso.restart()
+                                    Timer { id: salvarAtraso; interval: 700; onTriggered: win.salvarNota(win.notaAtual, editor.text) }
+                                    Text { visible: editor.text === ""; text: "Escreva aqui… (salva sozinho)"; color: Qt.rgba(1, 1, 1, 0.35); font: editor.font }
+                                }
+                                Text {
+                                    id: previa
+                                    visible: win.notaPrevia
+                                    width: rolarNota.width; wrapMode: Text.Wrap; textFormat: Text.MarkdownText
+                                    text: (win.notas[win.notaAtual] || {}).texto || ""; color: "white"; font.pixelSize: 13
+                                }
+                            }
+                            // a ilha precisa do teclado para escrever
+                            TapHandler { onTapped: { win.requestActivate(); editor.forceActiveFocus() } }
+                        }
+                    }
+
+                    // ---------------- sistema ----------------
+                    Row {
+                        anchors.fill: parent
+                        visible: win.secaoMostrada === "sistema"
+                        spacing: 10
+                        Repeater {
+                            model: [
+                                { t: "CPU", v: win.sisTaxas.cpu + "%", p: win.sisTaxas.cpu / 100, s: win.sis.temp ? win.sis.temp + " °C" : "", g: "cpu" },
+                                { t: "Memória", v: win.sis.mem_total ? Math.round(100 * (1 - win.sis.mem_livre / win.sis.mem_total)) + "%" : "–",
+                                  p: win.sis.mem_total ? 1 - win.sis.mem_livre / win.sis.mem_total : 0, s: win.sis.mem_total ? win.bytes(win.sis.mem_total - win.sis.mem_livre) + " em uso" : "", g: "circuitry" },
+                                { t: "Rede", v: "↓ " + win.bytes(win.sisTaxas.rx, true), p: -1, s: "↑ " + win.bytes(win.sisTaxas.tx, true) + (win.sis.ip ? "  ·  " + win.sis.ip : ""), g: "wifi-high" },
+                                { t: "Bateria", v: win.sis.bat_saude ? win.sis.bat_saude + "% de saúde" : "–", p: (win.sis.bat_saude || 0) / 100,
+                                  s: (win.sis.bat_ciclos || 0) + " ciclos" + (win.sis.potencia ? "  ·  " + String(win.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
+                            Rectangle {
+                                required property var modelData
+                                width: (parent.width - 30) / 4; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                                Column {
+                                    anchors { fill: parent; margins: 12 } spacing: 6
+                                    Row { spacing: 6
+                                        Icone { width: 14; height: 14; nome: modelData.g; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                                        Text { text: modelData.t; color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: 11; font.weight: Font.DemiBold } }
+                                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.v; color: "white"; font.pixelSize: 17; font.weight: Font.Medium }
+                                    Rectangle {
+                                        visible: modelData.p >= 0
+                                        width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+                                        Rectangle { height: 4; radius: 2; width: parent.width * Math.min(1, modelData.p)
+                                                    color: modelData.p > 0.85 ? "#ff453a" : modelData.p > 0.6 ? win.laranja : "#30d158"
+                                                    Behavior on width { NumberAnimation { duration: 300 } } }
+                                    }
+                                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: modelData.s; color: Qt.rgba(1, 1, 1, 0.55); font.pixelSize: 10 }
+                                }
+                            }
+                        }
+                    }
+
                     // ---------------- seções (grade) ----------------
                     Flow {
                         anchors.fill: parent
@@ -822,7 +974,8 @@ Window {
                         spacing: 8
                         Repeater {
                             model: [ { id: "musica", t: "Música", g: "music-note-simple" }, { id: "prateleira", t: "Prateleira", g: "tray" },
-                                     { id: "timer", t: "Timer", g: "timer" }, { id: "agentes", t: "Agentes", g: "sparkle" } ]
+                                     { id: "timer", t: "Timer", g: "timer" }, { id: "agentes", t: "Agentes", g: "sparkle" },
+                                     { id: "notas", t: "Notas", g: "note-pencil" }, { id: "sistema", t: "Sistema", g: "cpu" } ]
                             Rectangle {
                                 required property var modelData
                                 width: 92; height: 86; radius: 16
