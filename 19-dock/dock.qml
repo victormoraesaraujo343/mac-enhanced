@@ -108,6 +108,19 @@ Window {
     property bool removendo: false       // arrastado para fora do Dock: soltar tira o ícone
     property point pontoArrasto: Qt.point(0, 0)   // na cena
     property var iconeArrasto: null
+    // nova ordem: move na tela e grava a ordem dos fixados (o move do TasksModel não mexe na lista)
+    function reordenar(de, para) {
+        const urls = []
+        for (let i = 0; i < linha.children.length; i++) {
+            const c = linha.children[i]
+            if (c.model && c.index !== undefined) urls[c.index] = String(c.model.LauncherUrlWithoutIcon || "")
+        }
+        const [movido] = urls.splice(de, 1); urls.splice(para, 0, movido)
+        const fixos = urls.filter(u => u && tarefas.launcherPosition(u) >= 0)
+        tarefas.move(de, para)
+        tarefas.launcherList = fixos
+        ajustes.fixos = fixos
+    }
     function deslocamento(k) {           // os outros abrem espaço para o ícone arrastado
         if (arrastando < 0 || k === arrastando || removendo) return 0
         if (arrastando < alvoArrasto && k > arrastando && k <= alvoArrasto) return -casa
@@ -263,7 +276,7 @@ Window {
                             } else if (win.arrastando === app.index) {
                                 const url = String(app.model.LauncherUrlWithoutIcon || "")
                                 if (win.removendo && url) tarefas.requestRemoveLauncher(url)
-                                else if (win.alvoArrasto !== app.index) tarefas.move(app.index, win.alvoArrasto)
+                                else if (win.alvoArrasto !== app.index) win.reordenar(app.index, win.alvoArrasto)
                                 win.arrastando = -1; win.alvoArrasto = -1; win.removendo = false
                             }
                         }
