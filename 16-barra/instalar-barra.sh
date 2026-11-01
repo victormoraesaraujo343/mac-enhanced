@@ -109,7 +109,9 @@ var g = $(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$G");
 panels().forEach(function (p) {
   if (p.location !== 'top') return;
   p.widgets('luisbocanegra.panel.colorizer').forEach(function (c) {
-    c.currentConfigGroup = ['General']; c.writeConfig('globalSettings', g); c.reloadConfig();
+    c.currentConfigGroup = ['General']; c.writeConfig('globalSettings', g);
+    // o serviço DBus opcional do Colorizer deixava um python3 e dois gdbus por barra (~35 MB cada); nada usa
+    c.writeConfig('enableDBusService', false); c.reloadConfig();
   });
 });
 print('ok')"

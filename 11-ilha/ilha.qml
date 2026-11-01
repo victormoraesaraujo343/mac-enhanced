@@ -869,7 +869,7 @@ Window {
                         id: capaCompacta
                         x: compacta.recuo; anchors.verticalCenter: parent.verticalCenter
                         width: win.barra - 6; height: width
-                        Capa { anchors.fill: parent; raio: width / 2; url: win.player?.artUrl ?? ""; borda: true }
+                        Capa { anchors.fill: parent; raio: width / 2; url: win.player?.artUrl ?? ""; borda: true; iconeVazio: "music-note-simple" }
                     }
                     Equalizador { ilha: win;
                         id: eqCompacto
@@ -979,7 +979,7 @@ Window {
                     Item {
                         id: capaPrevia
                         x: 10; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44
-                        Capa { anchors.fill: parent; raio: 10; url: win.player?.artUrl ?? "" }
+                        Capa { anchors.fill: parent; raio: 10; url: win.player?.artUrl ?? ""; iconeVazio: "music-note-simple" }
                     }
                     Column {
                         x: capaPrevia.x + capaPrevia.width + 12; anchors.verticalCenter: parent.verticalCenter
