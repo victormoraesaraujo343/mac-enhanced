@@ -95,6 +95,12 @@ ir() {    # ir X Y  (px lógicos da tela), confere onde chegou
   sleep 0.05
 }
 passar() { ydotool mousemove -x "$1" -y "$2"; }   # movimento relativo (para hover contínuo)
+andar() {   # andar X Y: vai até o ponto em passos curtos, sem pular (o hover não se perde no caminho)
+  local x y n=16 i; read -r x y < <(pos); x=${x%.*}; y=${y%.*}
+  local dx=$(( $1 - x )) dy=$(( $2 - y ))
+  for i in $(seq $n); do ydotool mousemove -x $(( dx * i / n - dx * (i - 1) / n )) -y $(( dy * i / n - dy * (i - 1) / n )); sleep 0.02; done
+  read -r x y < <(pos); ydotool mousemove -x $(( $1 - ${x%.*} )) -y $(( $2 - ${y%.*} )); sleep 0.25
+}
 clicar() {  # clicar [esq|dir]
   case ${1:-esq} in dir) ydotool click 0xC1 ;; *) ydotool click 0xC0 ;; esac
 }

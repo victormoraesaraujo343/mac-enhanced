@@ -13,22 +13,22 @@ secoes() {
   ir 778 600; sleep 1.2; ir 778 10; sleep 1.3
   local pag w esq; pag=$(e | cut -d"|" -f3)
   case $pag in musica|timer) w=344 ;; *) w=504 ;; esac
-  esq=$(( 778 - (w + 56 + 28) / 2 )); ate $(( esq - 34 - 778 )) 12 20; clicar; sleep 0.9
+  esq=$(( 778 - (w + 56 + 28) / 2 )); andar $(( esq - 34 )) 22; clicar; sleep 0.9
 }
 
 secoes; confere "Seções abre a grade" '[[ $(e) == *"|secoes|"* ]]'
-ate 432 70 20; clicar; sleep 1     # Notas (972,91)
+andar 972 91; clicar; sleep 1      # Notas
 confere "Notas abre" '[[ $(e) == *"|notas|"* ]]'
-ate -200 100 10; clicar; sleep 0.5   # dentro do editor
+andar 780 200; clicar; sleep 0.5   # dentro do editor
 ydotool type "Nota de teste do Redrix" >/dev/null 2>&1; sleep 1.5
 recorte ilha-notas 300 0 956 330 >/dev/null
 confere "escrever salva sozinho" 'espera "grep -q \"Nota de teste do Redrix\" $N/*.md 2>/dev/null"'
 
-secoes; ate 42 164 20; clicar; sleep 2.5   # Sistema (572,185)
+secoes; andar 572 185; clicar; sleep 2.5   # Sistema
 confere "Sistema abre" '[[ $(e) == *"|sistema|"* ]]'
 recorte ilha-sistema 300 0 956 330 >/dev/null
 
-secoes; ate 142 164 20; clicar; sleep 1   # Downloads (672,185)
+secoes; andar 672 185; clicar; sleep 1   # Downloads
 confere "Downloads abre" '[[ $(e) == *"|downloads|"* ]]'
 D=$(python3 -c "import re,os;print(next((l.split('=')[1].strip().strip('\"').replace('\$HOME',os.path.expanduser('~')) for l in open(os.path.expanduser('~/.config/user-dirs.dirs')) if l.startswith('XDG_DOWNLOAD_DIR')),os.path.expanduser('~/Downloads')))")
 head -c 2000000 /dev/zero > "$D/teste-ilha.bin.part"; sleep 2.5
