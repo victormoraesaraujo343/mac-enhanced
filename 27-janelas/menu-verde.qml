@@ -51,7 +51,8 @@ Window {
     P5S.DataSource { id: exec; engine: "executable"; onNewData: (f) => disconnectSource(f) }
     function acao(nome) {
         win.aberto = false
-        exec.connectSource("qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut '" + nome + "' #" + Date.now())
+        const k = "qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "
+        exec.connectSource("sh -c \"" + k + "'Redrix: ativar janela do botão verde'; " + k + "'" + nome + "'\" #" + Date.now())
     }
 
     readonly property color texto: Qt.rgba(1, 1, 1, 0.92)

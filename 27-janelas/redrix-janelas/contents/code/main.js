@@ -65,17 +65,31 @@ registerShortcut("Redrix: centralizar", "Centralizar janela", "", () => {
 // botão verde: avisa o menu (menu-verde.qml) quando o cursor entra/sai dele na janela ativa.
 // MacTahoe: botões de 13 pt; o verde a 76 pt da borda esquerda e 18 pt do topo do quadro.
 const VERDE_X = 76, VERDE_Y = 18, RAIO = 9;
-let sobreVerde = false;
+let sobreVerde = false, janelaVerde = null;
+function janelaSob(c) {   // a janela de app mais de cima sob o cursor (o Mac responde em qualquer uma)
+    const pilha = workspace.stackingOrder;
+    for (let i = pilha.length - 1; i >= 0; i--) {
+        const w = pilha[i], g = w.frameGeometry;
+        if (!w.minimized && w.onCurrentDesktop !== false && c.x >= g.x && c.x < g.x + g.width && c.y >= g.y && c.y < g.y + g.height)
+            return deApp(w) ? w : null;
+    }
+    return null;
+}
 workspace.cursorPosChanged.connect(() => {
-    const w = workspace.activeWindow, c = workspace.cursorPos;
+    const c = workspace.cursorPos, w = janelaSob(c);
     let dentro = false, bx = 0, by = 0;
-    if (deApp(w) && !w.noBorder && !w.fullScreen && w.maximizable) {
+    if (w && !w.noBorder && !w.fullScreen && w.maximizable) {
         bx = w.frameGeometry.x + VERDE_X; by = w.frameGeometry.y + VERDE_Y;
         dentro = Math.hypot(c.x - bx, c.y - by) <= RAIO;
     }
     if (dentro !== sobreVerde) {
         sobreVerde = dentro;
+        if (dentro) janelaVerde = w;
         callDBus("org.redrix.MenuVerde", "/Hud", "org.redrix.Hud", "mostrar", dentro ? "entrou" : "saiu", 0,
                  Math.round(bx) + "," + Math.round(by));
     }
+});
+// o menu ativa a janela do botão antes de aplicar a ação (as ações do KWin valem para a ativa)
+registerShortcut("Redrix: ativar janela do botão verde", "Ativar a janela do botão verde", "", () => {
+    if (janelaVerde && !janelaVerde.deleted) workspace.activeWindow = janelaVerde;
 });
