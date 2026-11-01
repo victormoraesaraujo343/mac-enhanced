@@ -63,3 +63,32 @@ private:
     void trocarJanela(QQuickWindow *w);
     QPointer<QQuickWindow> m_janela;
 };
+
+// ServicoDBus: publica um serviço no barramento da sessão e entrega as chamadas ao QML.
+//   ServicoDBus { nome: "org.redrix.Hud"; onChamada: (tipo, valor, texto) => … }
+// Outros processos chamam: qdbus6 org.redrix.Hud /Hud org.redrix.Hud.mostrar volume 40 ""
+class ServicoDBus : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_CLASSINFO("D-Bus Interface", "org.redrix.Hud")
+    Q_PROPERTY(QString nome READ nome WRITE setNome NOTIFY nomeChanged)
+    Q_PROPERTY(bool registrado READ registrado NOTIFY nomeChanged)
+
+public:
+    explicit ServicoDBus(QObject *parent = nullptr);
+    QString nome() const { return m_nome; }
+    void setNome(const QString &n);
+    bool registrado() const { return m_registrado; }
+
+public Q_SLOTS:
+    Q_SCRIPTABLE void mostrar(const QString &tipo, int valor, const QString &texto);
+
+Q_SIGNALS:
+    void nomeChanged();
+    void chamada(const QString &tipo, int valor, const QString &texto);
+
+private:
+    QString m_nome;
+    bool m_registrado = false;
+};

@@ -209,3 +209,31 @@ void AreaDeEntrada::trocarJanela(QQuickWindow *w)
     e.areas.append(this);
     w->update();
 }
+
+// ---- ServicoDBus ----------------------------------------------------------------------------------
+#include <QDBusConnection>
+
+ServicoDBus::ServicoDBus(QObject *parent)
+    : QObject(parent)
+{
+}
+
+void ServicoDBus::setNome(const QString &n)
+{
+    if (n == m_nome)
+        return;
+    auto bus = QDBusConnection::sessionBus();
+    if (m_registrado) {
+        bus.unregisterObject(QStringLiteral("/Hud"));
+        bus.unregisterService(m_nome);
+    }
+    m_nome = n;
+    m_registrado = !n.isEmpty() && bus.registerService(n)
+        && bus.registerObject(QStringLiteral("/Hud"), this, QDBusConnection::ExportScriptableSlots);
+    Q_EMIT nomeChanged();
+}
+
+void ServicoDBus::mostrar(const QString &tipo, int valor, const QString &texto)
+{
+    Q_EMIT chamada(tipo, valor, texto);
+}

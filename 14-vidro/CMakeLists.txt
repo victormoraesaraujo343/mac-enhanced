@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(vidro LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
-find_package(Qt6 REQUIRED COMPONENTS Quick Gui)
+find_package(Qt6 REQUIRED COMPONENTS Quick Gui DBus)
 find_package(KF6WindowSystem REQUIRED)
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -15,4 +15,4 @@ qt_add_qml_module(vidro
     QML_FILES Icone.qml
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/redrix/vidro
 )
-target_link_libraries(vidro PRIVATE Qt6::Quick Qt6::Gui KF6::WindowSystem)
+target_link_libraries(vidro PRIVATE Qt6::Quick Qt6::Gui Qt6::DBus KF6::WindowSystem)
