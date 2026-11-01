@@ -14,7 +14,8 @@ confere "⌘Tab vai para o app anterior (Calculadora)" '[[ $(janela_ativa) == or
 # volta (a Calculadora não é terminal; a tecla passa)
 tecla 125:1 15:1 15:0 125:0; sleep 0.8
 confere "⌘Tab de novo volta ao Dolphin" '[[ $(janela_ativa) == org.kde.dolphin ]]'
-c0=$(cap); tecla 125:1 41:1 41:0 125:0; sleep 0.8; c1=$(cap)
+# no teclado interno o keyd transforma Pesquisa+` em Meta+F19 (o ydotool passa por fora do keyd)
+c0=$(cap); tecla 125:1 189:1 189:0 125:0; sleep 0.8; c1=$(cap)
 confere "⌘\` troca de janela dentro do app ($c0 → $c1)" '[[ $c0 != "$c1" && $(janela_ativa) == org.kde.dolphin ]]'
 pkill -x kcalc; pkill -x dolphin
 restaurar_areas
