@@ -74,6 +74,8 @@ class ServicoDBus : public QObject
     Q_CLASSINFO("D-Bus Interface", "org.redrix.Hud")
     Q_PROPERTY(QString nome READ nome WRITE setNome NOTIFY nomeChanged)
     Q_PROPERTY(bool registrado READ registrado NOTIFY nomeChanged)
+    // estado que o QML quer mostrar para fora (testes): qdbus6 <nome> /Hud org.redrix.Hud.estado
+    Q_PROPERTY(QString estado MEMBER m_estado)
 
 public:
     explicit ServicoDBus(QObject *parent = nullptr);
@@ -83,6 +85,7 @@ public:
 
 public Q_SLOTS:
     Q_SCRIPTABLE void mostrar(const QString &tipo, int valor, const QString &texto);
+    Q_SCRIPTABLE QString estado() const { return m_estado; }
 
 Q_SIGNALS:
     void nomeChanged();
@@ -90,5 +93,6 @@ Q_SIGNALS:
 
 private:
     QString m_nome;
+    QString m_estado;
     bool m_registrado = false;
 };

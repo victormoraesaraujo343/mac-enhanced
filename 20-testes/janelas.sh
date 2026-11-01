@@ -37,18 +37,21 @@ confere "folha encostada no topo e centralizada ($f)" '[[ $f != sem && ${f% *} -
 [[ $(janela_ativa) == org.kde.dolphin ]] && { tecla 1:1 1:0; sleep 0.6; }
 
 echo "== botão verde"
+js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow); w.setMaximize(false, false); w.frameGeometry = { x: 400, y: 200, width: 760, height: 577 }; print("R ok")' >/dev/null; sleep 0.6
+menu() { qdbus6 org.redrix.MenuVerde /Hud org.redrix.Hud.estado; }
 geo() { js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow); print("R " + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" "))'; }
 ate() { local n=12 i; for i in $(seq $n); do passar $(( $1 / n )) $(( $2 / n )); sleep 0.03; done; }
 verde() { read fx fy fw fh < <(geo); ir $((fx + 76)) $((fy + 18)); sleep 1; }
 verde; recorte menu-verde $fx $fy 400 300 >/dev/null
-confere "parar no botão verde abre o menu" 'pgrep -f menu-verde >/dev/null'
+confere "parar no botão verde abre o menu" '[[ $(menu) == aberto ]]'
 ate 24 72; clicar; sleep 1; read fx fy fw fh < <(geo)
 confere "Mover e Redimensionar › Esquerda ($fx $fw)" '[[ $fx -le 2 && $fw -gt 700 && $fw -lt 800 ]]'
 verde; ate 36 168; clicar; sleep 1; read fx fy fw fh < <(geo)
-confere "Centralizar ($fx $fw)" '[[ $(( fx + fw / 2 )) -ge 770 && $(( fx + fw / 2 )) -le 786 ]]'
+confere "Centralizar ($fx $fw)" '[[ $fx -gt 50 && $(( fx + fw / 2 )) -ge 770 && $(( fx + fw / 2 )) -le 786 ]]'
 verde; ate 36 142; clicar; sleep 1; read fx fy fw fh < <(geo)
 confere "Preencher ($fw)" '[[ $fw -gt 1500 ]]'
 verde; ate 36 142; clicar; sleep 1     # desfaz o Preencher
+ir 700 600; sleep 0.6; confere "o menu fecha quando o mouse sai" '[[ $(menu) == fechado ]]'
 echo "== arrastar até o topo preenche (como no Mac)"
 read fx fy fw fh < <(geo); ir $((fx + fw / 2)) $((fy + 12)); ydotool click 0x40; sleep 0.2
 for k in $(seq 20); do passar 0 -$(( (fy + 12) / 20 + 1 )); sleep 0.02; done; sleep 0.6; ydotool click 0x80; sleep 1

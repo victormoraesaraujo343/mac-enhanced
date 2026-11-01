@@ -34,6 +34,7 @@ Window {
 
     ServicoDBus {
         nome: "org.redrix.MenuVerde"
+        estado: win.aberto ? "aberto" : "fechado"
         onChamada: (tipo, valor, texto) => {
             if (tipo === "entrou") {
                 const p = texto.split(",")
