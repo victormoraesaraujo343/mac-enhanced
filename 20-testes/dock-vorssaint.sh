@@ -15,7 +15,7 @@ andar 470 996; clicar; sleep 1.2
 confere "clicar de novo traz de volta" '[[ $(minim) == 0 && $(janela_ativa) == org.kde.dolphin ]]'
 setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 3
 c0=$(cap); andar 464 996; clicar; sleep 1.2; c1=$(cap)
-confere "com duas janelas, alterna entre elas ($c0 → $c1)" '[[ $c0 != "$c1" && $(minim) == 0 ]]'
+confere "com duas janelas, alterna entre elas ($c0 → $c1)" '[[ -n $c1 && $c1 != - && $c0 != "$c1" && $(minim) == 0 ]]'
 andar 700 700; sleep 0.6; andar 464 996; sleep 1.6; recorte previa 200 500 1156 537 >/dev/null
 confere "parar no ícone mostra a prévia das janelas" '[[ $(qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado) != "" && -s /tmp/testes/previa.png ]]'
 pkill -x dolphin; ir 778 600

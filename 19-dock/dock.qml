@@ -56,7 +56,11 @@ Window {
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
     LayerShell.Window.exclusionZone: fundoAltura + margemBaixo
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
+    // como o Dock do Mac, não pega o foco ao clicar (senão o app da frente deixaria de ser o da
+    // frente); teclado só com um menu/pilha/confirmação aberto (Esc, setas)
+    LayerShell.Window.keyboardInteractivity: menu.aberto || pilha.aberta || confirmar.aberta
+                                             ? LayerShell.Window.KeyboardInteractivityOnDemand
+                                             : LayerShell.Window.KeyboardInteractivityNone
 
     // ---- apps fixos ----------------------------------------------------------------------------------
     Settings {
