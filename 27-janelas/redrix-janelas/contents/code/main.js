@@ -39,7 +39,7 @@ function posicao(w) {
 function encaixar(w) {
     if (!w.transientFor) return;
     const p = posicao(w), g = w.frameGeometry;
-    if (Math.abs(g.x - p.x) > 1 || Math.abs(g.y - p.y) > 1) w.frameGeometry = Qt.rect(p.x, p.y, g.width, g.height);
+    if (Math.abs(g.x - p.x) > 1 || Math.abs(g.y - p.y) > 1) w.frameGeometry = { x: p.x, y: p.y, width: g.width, height: g.height };
 }
 function folha(w) {
     if (!w || !w.modal || !w.transient || !w.transientFor || w.specialWindow) return;
