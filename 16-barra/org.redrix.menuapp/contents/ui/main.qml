@@ -117,23 +117,22 @@ PlasmoidItem {
             visible: raiz.aberto >= 0 && menu.itens.length > raiz.aberto
             color: "transparent"
             flags: Qt.FramelessWindowHint
-            width: colunas.width + 16
-            height: Math.max(raiz.alturaColuna(0), raiz.alturaColuna(1) + raiz.subY) + 16
             readonly property var tituloAberto: raiz.aberto >= 0 ? linha.children[raiz.aberto] : null
+            // cobre a tela abaixo da barra enquanto aberto (o clique fora fecha, como no Mac) e NÃO
+            // pega o foco: o nome do app continua na barra e passar pelos títulos troca de menu
             LayerShell.Window.scope: "menu-app"
             LayerShell.Window.layer: LayerShell.Window.LayerTop
-            LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft
-            LayerShell.Window.margins.top: 2
-            LayerShell.Window.margins.left: tituloAberto ? Math.max(0, tituloAberto.mapToGlobal(0, 0).x - 8) : 0
+            LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight | LayerShell.Window.AnchorBottom
+            LayerShell.Window.margins.top: 0
             LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
-            onVisibleChanged: if (visible) { raiz.sub = []; raiz.subY = 0; menu.vaiAbrir(menu.itens[raiz.aberto].id); requestActivate() }
-            onActiveChanged: if (!active && visible) fechaAtraso.restart()
-            Timer { id: fechaAtraso; interval: 120; onTriggered: if (!suspenso.active) raiz.aberto = -1 }
+            onVisibleChanged: if (visible) { raiz.sub = []; raiz.subY = 0; menu.vaiAbrir(menu.itens[raiz.aberto].id) }
+            MouseArea { anchors.fill: parent; onClicked: raiz.aberto = -1 }
             Shortcut { sequence: "Escape"; onActivated: raiz.aberto = -1 }
 
             Row {
                 id: colunas
-                x: 8; y: 8
+                x: suspenso.tituloAberto ? Math.max(4, suspenso.tituloAberto.mapToGlobal(0, 0).x - 8) : 0
+                y: 4
                 spacing: 2
                 Coluna { itens: raiz.aberto >= 0 && menu.itens[raiz.aberto] ? raiz.limpar(menu.itens[raiz.aberto].submenu) : []; nivel: 0 }
                 Coluna { visible: raiz.sub.length > 0; itens: raiz.sub; nivel: 1; y: raiz.subY }
