@@ -1,0 +1,40 @@
+// Capa: componente compartilhado da ilha e dos apps (apps/<id>/Pagina.qml).
+// imagem com cantos arredondados (capa de música, miniatura): a própria imagem desenhada com uma
+// máscara arredondada. Antes era ShadowedTexture lendo uma Image escondida, que com algumas
+// capas (KDE Connect) falhava ("No QSGTexture…") e travava a pintura da ilha.
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Shapes
+import QtQuick.Effects
+import QtCore
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.plasma5support as P5S
+import org.redrix.vidro
+
+Item {
+    id: cp
+    property url url
+    property real raio: 8
+    property bool borda: false
+    property color fundo: "#1c1c1e"
+    readonly property bool pronta: img.status === Image.Ready
+    Rectangle { anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta }
+    Image {
+        id: img
+        anchors.fill: parent
+        source: cp.url; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
+        sourceSize: Qt.size(cp.width * 2, cp.height * 2)
+        visible: false
+    }
+    MultiEffect {
+        anchors.fill: parent; source: img; visible: cp.pronta
+        maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
+    }
+    Item {
+        id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true
+        Rectangle { anchors.fill: parent; radius: cp.raio; antialiasing: true }
+    }
+    Rectangle { anchors.fill: parent; radius: cp.raio; color: "transparent"; visible: cp.borda; border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14) }
+}

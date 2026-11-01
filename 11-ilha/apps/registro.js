@@ -8,19 +8,19 @@
 //   cor       cor do ícone na tela Apps (um tom por app, como os do Mac)
 //   largura   344 (estreita, como Música e Timer) ou 504 (larga)
 //   altura    altura do conteúdo da página, em pt (sem a faixa de cima e a margem)
-//   pagina    "embutida" (ainda dentro do ilha.qml) ou o caminho do QML do app, relativo a 11-ilha/
+//   pagina    caminho do QML do app, relativo a 11-ilha/ ("embutida" só para a tela Apps, que é da ilha)
 //   naGrade   false esconde da tela Apps (a própria tela Apps)
 .pragma library
 
 var apps = [
-    { id: "musica",     nome: "Música",     icone: "music-note-simple", cor: "#ff375f", largura: 344, altura: 146, pagina: "embutida" },
-    { id: "prateleira", nome: "Prateleira", icone: "tray",              cor: "#64d2ff", largura: 504, altura: 150, pagina: "embutida" },
-    { id: "timer",      nome: "Timer",      icone: "timer",             cor: "#ff9f0a", largura: 344, altura: 170, pagina: "embutida" },
-    { id: "agentes",    nome: "Agentes",    icone: "sparkle",           cor: "#d97757", largura: 504, altura: 170, pagina: "embutida" },
-    { id: "notas",      nome: "Notas",      icone: "note-pencil",       cor: "#ffd60a", largura: 504, altura: 186, pagina: "embutida" },
-    { id: "sistema",    nome: "Sistema",    icone: "cpu",               cor: "#30d158", largura: 504, altura: 110, pagina: "embutida" },
-    { id: "downloads",  nome: "Downloads",  icone: "download-simple",   cor: "#0a84ff", largura: 504, altura: 150, pagina: "embutida" },
-    { id: "ajustes",    nome: "Ajustes",    icone: "gear-six",          cor: "#98989d", largura: 504, altura: 212, pagina: "embutida" },
+    { id: "musica",     nome: "Música",     icone: "music-note-simple", cor: "#ff375f", largura: 344, altura: 146, pagina: "apps/musica/Pagina.qml" },
+    { id: "prateleira", nome: "Prateleira", icone: "tray",              cor: "#64d2ff", largura: 504, altura: 150, pagina: "apps/prateleira/Pagina.qml" },
+    { id: "timer",      nome: "Timer",      icone: "timer",             cor: "#ff9f0a", largura: 344, altura: 170, pagina: "apps/timer/Pagina.qml" },
+    { id: "agentes",    nome: "Agentes",    icone: "sparkle",           cor: "#d97757", largura: 504, altura: 170, pagina: "apps/agentes/Pagina.qml" },
+    { id: "notas",      nome: "Notas",      icone: "note-pencil",       cor: "#ffd60a", largura: 504, altura: 186, pagina: "apps/notas/Pagina.qml" },
+    { id: "sistema",    nome: "Sistema",    icone: "cpu",               cor: "#30d158", largura: 504, altura: 110, pagina: "apps/sistema/Pagina.qml" },
+    { id: "downloads",  nome: "Downloads",  icone: "download-simple",   cor: "#0a84ff", largura: 504, altura: 150, pagina: "apps/downloads/Pagina.qml" },
+    { id: "ajustes",    nome: "Ajustes",    icone: "gear-six",          cor: "#98989d", largura: 504, altura: 236, pagina: "apps/ajustes/Pagina.qml" },
     { id: "secoes",     nome: "Apps",       icone: "squares-four",      cor: "#ffffff", largura: 504, altura: 180, pagina: "embutida", naGrade: false }
 ]
 

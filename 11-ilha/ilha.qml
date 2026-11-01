@@ -20,6 +20,7 @@ import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.plasma5support as P5S
 import org.redrix.vidro
 import "apps/registro.js" as Registro
+import "apps/comum"
 
 Window {
     id: win
@@ -76,7 +77,13 @@ Window {
         o.secoes.h = alturaGrade
         return o
     }
-    readonly property var paginaAtual: paginas[secaoMostrada] ?? paginas.secoes
+    // um app pode informar a altura do próprio conteúdo (propriedade "altura" da página, ex. por aba);
+    // senão vale a do registro
+    property real alturaDoApp: 0
+    readonly property var paginaAtual: {
+        const p = paginas[secaoMostrada] ?? paginas.secoes
+        return alturaDoApp > 0 ? { w: p.w, h: alturaDoApp } : p
+    }
     readonly property real largAberta: paginaAtual.w + 2 * margem
     readonly property real altAberta: 36 + 12 + paginaAtual.h + margem
 
@@ -86,9 +93,20 @@ Window {
     readonly property int paginasGrade: Math.max(1, Math.ceil(appsDaGrade.length / porPaginaGrade))
     readonly property real alturaGrade: paginasGrade > 1 ? 86 * 2 + 8 + 18 : appsDaGrade.length > 5 ? 86 * 2 + 8 : 86
     // botões laterais: esquerda (2), direita (2), embaixo (1), escolhidos nos ajustes
-    readonly property var atalhos: {
-        const l = ajustes.atalhosLaterais.split(",").filter(id => Registro.app(id))
-        return l.length === 5 ? l : Registro.atalhosPadrao
+    // escolhidos em Ajustes › Apps (até 5, pode ser menos); sem escolha, o padrão do registro
+    readonly property var atalhos: ajustes.atalhosLaterais === "" ? Registro.atalhosPadrao
+                                   : ajustes.atalhosLaterais.split(",").filter(id => id === "-" || Registro.app(id)).filter(id => id !== "-").slice(0, 5)
+    readonly property var registro: Registro     // para os apps (Ajustes lista todos)
+    function alternarAtalho(id) {
+        let l = atalhos.slice()
+        if (l.indexOf(id) >= 0) l = l.filter(x => x !== id)
+        else { if (l.length >= 5) l.shift(); l.push(id) }
+        ajustes.atalhosLaterais = l.length ? l.join(",") : "-"     // "-" = nenhum botão
+    }
+    function alternarOculto(id) {
+        let l = ajustes.appsOcultos.split(",").filter(x => x)
+        l = l.indexOf(id) >= 0 ? l.filter(x => x !== id) : l.concat([id])
+        ajustes.appsOcultos = l.join(",")
     }
     readonly property bool mostraPrevia: emPrevia && !aberta && !arrastando
     readonly property real largPrevia: atividade === "musica" ? 400
@@ -203,6 +221,10 @@ Window {
     Timer { interval: 200; repeat: true; running: win.verLetras && win.aberta; onTriggered: { win.agora = Date.now(); if (win.tocando && Date.now() - win.tBase > 1000) win.player.updatePosition() } }
     readonly property real posLetra: posBase + (tocando ? Math.max(0, agora - tBase) / 1000 : 0)
     ListModel { id: prateleira }
+    // o que os apps (apps/<id>/Pagina.qml) usam da ilha além das propriedades
+    property alias modeloPrateleira: prateleira
+    property alias config: ajustes
+    property alias relogio: timer
     Component.onCompleted: {
         cartaoMostrado = cartaoAtual
         for (const arg of Qt.application.arguments)
@@ -500,34 +522,6 @@ Window {
             }
         }
     }
-    // imagem com cantos arredondados (capa de música, miniatura): a própria imagem desenhada com uma
-    // máscara arredondada. Antes era ShadowedTexture lendo uma Image escondida, que com algumas
-    // capas (KDE Connect) falhava ("No QSGTexture…") e travava a pintura da ilha.
-    component Capa: Item {
-        id: cp
-        property url url
-        property real raio: 8
-        property bool borda: false
-        property color fundo: "#1c1c1e"
-        readonly property bool pronta: img.status === Image.Ready
-        Rectangle { anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta }
-        Image {
-            id: img
-            anchors.fill: parent
-            source: cp.url; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
-            sourceSize: Qt.size(cp.width * 2, cp.height * 2)
-            visible: false
-        }
-        MultiEffect {
-            anchors.fill: parent; source: img; visible: cp.pronta
-            maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
-        }
-        Item {
-            id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true
-            Rectangle { anchors.fill: parent; radius: cp.raio; antialiasing: true }
-        }
-        Rectangle { anchors.fill: parent; radius: cp.raio; color: "transparent"; visible: cp.borda; border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14) }
-    }
     // um app na tela Apps: ícone na cor do app sobre um quadrado suave, nome embaixo
     component BlocoApp: Rectangle {
         id: ba
@@ -549,26 +543,6 @@ Window {
         }
         HoverHandler { id: hba }
         TapHandler { id: tba; onTapped: win.secao = ba.app.id }
-    }
-    component LinhaAjuste: Item {
-        id: la
-        property string rotulo
-        property bool ligado: false
-        signal alternado()
-        width: parent ? parent.width : 0; height: 24
-        Text { anchors.verticalCenter: parent.verticalCenter; text: la.rotulo; color: "white"; font.pixelSize: 12 }
-        Rectangle {   // interruptor do Mac
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            width: 30; height: 18; radius: 9
-            color: la.ligado ? "#30d158" : Qt.rgba(1, 1, 1, 0.18)
-            Behavior on color { ColorAnimation { duration: 150 } }
-            Rectangle {
-                width: 14; height: 14; radius: 7; color: "white"; y: 2
-                x: la.ligado ? parent.width - width - 2 : 2
-                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            }
-        }
-        TapHandler { onTapped: la.alternado() }
     }
     component ItemMenu: Rectangle {
         id: im
@@ -698,66 +672,6 @@ Window {
     P5S.DataSource { id: execEq; engine: "executable"; onNewData: (f) => disconnectSource(f) }
     onTocandoChanged: execEq.connectSource("systemctl --user " + (tocando ? "start" : "stop") + " redrix-eq.service #" + Date.now())
 
-    component Equalizador: Item {
-        id: eq
-        property int barras: 7
-        property real larg: 1.8
-        property color cor: "white"
-        property bool ativo: true
-        property real t: 0
-        width: barras * larg + (barras - 1) * larg * 0.85
-        Timer { interval: 33; repeat: true; running: eq.ativo && eq.visible; onTriggered: eq.t += 0.033 }
-        Repeater {
-            model: eq.barras
-            Rectangle {
-                required property int index
-                readonly property real centro: (eq.barras - 1) / 2
-                readonly property real env: Math.pow(1 - Math.abs(index - centro) / Math.max(1, centro), 1.5)
-                readonly property real baixo: eq.height * (0.12 + 0.25 * env)
-                readonly property real alto: eq.height * (0.12 + 0.88 * env)
-                readonly property real fase: (1 - Math.cos((5.2 + 0.61 * index) * eq.t + 0.17 * index)) / 2
-                x: index * eq.larg * 1.85
-                width: eq.larg; radius: eq.larg / 2; color: eq.cor
-                // nível real da faixa correspondente (7 faixas espalhadas nas barras), suavizado
-                readonly property real real: win.eqReal ? win.eqNiveis[Math.round(index * 6 / Math.max(1, eq.barras - 1))] : 0
-                height: !eq.ativo ? eq.larg : win.eqReal ? eq.larg + (alto - eq.larg) * real : baixo + (alto - baixo) * fase
-                Behavior on height { enabled: win.eqReal; NumberAnimation { duration: 60 } }
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
-    }
-    // controles de transporte desenhados
-    component Transporte: Item {
-        id: tr
-        property string tipo
-        property real glifo: 19
-        property bool tocando
-        signal clicado()
-        width: 44; height: 44
-        opacity: ttr.pressed ? 0.8 : 1
-        scale: ttr.pressed ? 0.965 : htr.hovered ? 1.022 : 1
-        Behavior on scale { SpringAnimation { spring: 4; damping: 0.7 } }
-        Icone {
-            anchors.centerIn: parent
-            width: tr.glifo; height: tr.glifo
-            nome: tr.tipo === "play" ? (tr.tocando ? "pause" : "play") : tr.tipo === "next" ? "fast-forward" : "rewind"
-            cor: "white"
-        }
-        HoverHandler { id: htr }
-        TapHandler { id: ttr; onTapped: tr.clicado() }
-    }
-    component Pilula: Rectangle {
-        id: pl
-        property string texto
-        property color corTexto: "white"
-        property color fundo: Qt.rgba(1, 1, 1, 0.14)
-        signal clicado()
-        height: 28; width: tpl.implicitWidth + 24; radius: 14
-        color: hpl.hovered ? Qt.lighter(fundo, 1.4) : fundo
-        Text { id: tpl; anchors.centerIn: parent; text: pl.texto; color: pl.corTexto; font.pixelSize: 12; font.weight: Font.Medium }
-        HoverHandler { id: hpl }
-        TapHandler { onTapped: pl.clicado() }
-    }
 
     // ---- palco -------------------------------------------------------------------------------------
     Item {
@@ -879,7 +793,7 @@ Window {
                         width: win.barra - 6; height: width
                         Capa { anchors.fill: parent; raio: width / 2; url: win.player?.artUrl ?? ""; borda: true }
                     }
-                    Equalizador {
+                    Equalizador { ilha: win;
                         id: eqCompacto
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 6
                         anchors.verticalCenter: parent.verticalCenter
@@ -982,7 +896,7 @@ Window {
                         Text { width: parent.width; elide: Text.ElideRight; text: win.player?.track ?? ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
                         Text { width: parent.width; elide: Text.ElideRight; text: win.player?.artist ?? ""; color: win.secundario; font.pixelSize: 12 }
                     }
-                    Equalizador { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; height: 16; cor: win.tom; ativo: win.tocando }
+                    Equalizador { ilha: win; anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; height: 16; cor: win.tom; ativo: win.tocando }
                 }
                 // o resto: a atividade (se houver) e todos os cartões lado a lado
                 Column {
@@ -1065,498 +979,6 @@ Window {
                     anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 36 + 12 }
 
                     height: win.paginaAtual.h
-                    // ---------------- música ----------------
-                    Column {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "musica"
-                        spacing: 14
-                        Row {
-                            width: parent.width; height: 56; spacing: 14
-                            Item {
-                                width: 56; height: 56
-                                scale: win.tocando ? 1 : 0.94
-                                Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                                Capa { id: capa; anchors.fill: parent; raio: 56 * 0.19; url: win.player?.artUrl ?? ""; borda: true }
-                                Icone { anchors.centerIn: parent; visible: !capa.pronta; width: 24; height: 24; nome: "music-note-simple"; cor: Qt.rgba(1, 1, 1, 0.4) }
-                            }
-                            Column {
-                                width: parent.width - 56 - 14 - 40; anchors.bottom: parent.bottom; spacing: 1
-                                Text { width: parent.width; elide: Text.ElideRight; text: win.temMusica ? win.player.track : "Nada tocando"; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
-                                Text { width: parent.width; elide: Text.ElideRight; text: win.player?.artist || win.player?.identity || ""; color: win.secundario; font.pixelSize: 13 }
-                            }
-                            Equalizador { barras: 4; larg: 2.5; height: 15; cor: Qt.rgba(1, 1, 1, 0.5); ativo: win.tocando; anchors.bottom: parent.bottom; anchors.bottomMargin: 4 }
-                        }
-                        // linha do tempo: decorrido | barra | −restante
-                        Item {
-                            id: tempo
-                            width: parent.width; height: 14
-                            readonly property real dur: (win.player?.length ?? 0) / 1e6
-                            readonly property real pos: (win.player?.position ?? 0) / 1e6
-                            Timer { interval: 1000; repeat: true; running: win.aberta && win.tocando; onTriggered: win.player.updatePosition() }
-                            Text { id: tDec; anchors.verticalCenter: parent.verticalCenter; width: 34; text: win.mmss(tempo.pos); color: win.secundario; font.pixelSize: 10; font.weight: Font.Medium; font.features: { "tnum": 1 } }
-                            Text { id: tRes; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 38; horizontalAlignment: Text.AlignRight; text: "−" + win.mmss(tempo.dur - tempo.pos); color: win.secundario; font.pixelSize: 10; font.weight: Font.Medium; font.features: { "tnum": 1 } }
-                            Rectangle {
-                                id: trilho
-                                anchors { left: tDec.right; right: tRes.left; leftMargin: 6; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                                height: 7.8; radius: 3.9; color: Qt.rgba(1, 1, 1, 0.14)
-                                Rectangle { height: parent.height; radius: 3.9; color: Qt.alpha(win.tom, 0.92); width: parent.width * Math.min(1, tempo.pos / Math.max(1, tempo.dur)) }
-                                TapHandler {
-                                    enabled: win.player?.canSeek ?? false
-                                    onTapped: (ev) => { const alvo = ev.position.x / trilho.width * tempo.dur; win.player.Seek((alvo - tempo.pos) * 1e6); win.player.updatePosition() }
-                                }
-                            }
-                        }
-                        // transporte: 5 vagas iguais (aleatório · anterior · tocar · próxima · volume)
-                        Row {
-                            width: parent.width; height: 44
-                            Item {
-                                width: parent.width / 5; height: 44
-                                Rectangle {
-                                    anchors.centerIn: parent; width: 32; height: 32; radius: 16
-                                    color: (win.player?.shuffle ?? 0) === Mpris.ShuffleStatus.On ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-                                    Icone { anchors.centerIn: parent; width: 16; height: 16; nome: "shuffle"
-                                            cor: (win.player?.shuffle ?? 0) === Mpris.ShuffleStatus.On ? win.tom : Qt.rgba(1, 1, 1, 0.55) }
-                                }
-                                TapHandler { onTapped: if (win.player) win.player.shuffle = (win.player.shuffle === Mpris.ShuffleStatus.On ? Mpris.ShuffleStatus.Off : Mpris.ShuffleStatus.On) }
-                            }
-                            Item { width: parent.width / 5; height: 44; Transporte { anchors.centerIn: parent; tipo: "prev"; glifo: 20; onClicado: win.player?.Previous() } }
-                            Item { width: parent.width / 5; height: 44; Transporte { anchors.centerIn: parent; tipo: "play"; glifo: 28; tocando: win.tocando; onClicado: win.player?.PlayPause() } }
-                            Item { width: parent.width / 5; height: 44; Transporte { anchors.centerIn: parent; tipo: "next"; glifo: 20; onClicado: win.player?.Next() } }
-                            Item {
-                                width: parent.width / 5; height: 44
-                                Icone { anchors.centerIn: parent; width: 16; height: 16; nome: "speaker-high"; cor: Qt.rgba(1, 1, 1, 0.55) }
-                                MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: (ev) => { if (win.player) win.player.volume = Math.max(0, Math.min(1, win.player.volume + (ev.angleDelta.y > 0 ? 0.05 : -0.05))) } }
-                            }
-                        }
-                        // letra: linha atual em destaque, vizinhas apagadas, rolando suave
-                        Item {
-                            id: areaLetra
-                            visible: win.verLetras
-                            width: parent.width; height: 112
-                            clip: true
-                            readonly property var linhas: win.letra.linhas ?? []
-                            readonly property int atual: {
-                                if (!win.letra.sincronizada) return -1
-                                let k = -1
-                                for (let i = 0; i < linhas.length; i++) { if (linhas[i].t <= win.posLetra + 0.25) k = i; else break }
-                                return k
-                            }
-                            Column {   // pedido de permissão (o Vorssaint também pergunta antes de ir à internet)
-                                visible: !win.letrasLiberadas
-                                anchors.centerIn: parent; width: parent.width - 20; spacing: 10
-                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: win.secundario; font.pixelSize: 12
-                                       text: "As letras vêm do LRCLIB, na internet: o nome da música e do artista é enviado para lá." }
-                                Rectangle {
-                                    anchors.horizontalCenter: parent.horizontalCenter; width: 150; height: 28; radius: 14
-                                    color: Qt.rgba(1, 1, 1, hperm.hovered ? 0.2 : 0.12)
-                                    Text { anchors.centerIn: parent; text: "Mostrar letras"; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    HoverHandler { id: hperm }
-                                    TapHandler { onTapped: { ajustes.letrasOnline = true; win.letraDe = ""; win.buscarLetra() } }
-                                }
-                            }
-                            Text {
-                                visible: win.letrasLiberadas && win.letra.estado !== "ok"
-                                anchors.centerIn: parent; color: win.secundario; font.pixelSize: 12
-                                text: win.letra.estado === "carregando" ? "Buscando a letra…" : "Letra não encontrada"
-                            }
-                            Column {   // sincronizada
-                                id: colLetra
-                                visible: win.letrasLiberadas && win.letra.estado === "ok"
-                                width: parent.width; spacing: 6
-                                property real alvoY: areaLetra.height / 2 - 12 - Math.max(0, areaLetra.atual) * 30
-                                y: alvoY
-                                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
-                                Repeater {
-                                    model: areaLetra.linhas
-                                    Text {
-                                        required property var modelData
-                                        required property int index
-                                        width: colLetra.width; height: 24; elide: Text.ElideRight
-                                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                                        text: modelData.x || "♪"
-                                        readonly property bool eh: index === areaLetra.atual || !win.letra.sincronizada
-                                        color: eh ? "white" : Qt.rgba(1, 1, 1, 0.32)
-                                        font.pixelSize: eh ? 15 : 13; font.weight: eh ? Font.DemiBold : Font.Normal
-                                        Behavior on color { ColorAnimation { duration: 300 } }
-                                        // toque numa linha leva a música até ela
-                                        TapHandler { enabled: win.letra.sincronizada && (win.player?.canSeek ?? false)
-                                                     onTapped: { win.player.Seek((modelData.t - win.posLetra) * 1e6); win.player.updatePosition() } }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // ---------------- prateleira ----------------
-                    Item {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "prateleira"
-                        Shape {   // vazia: retângulo tracejado
-                            anchors.fill: parent
-                            visible: prateleira.count === 0 || win.arrastando
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                fillColor: win.arrastando ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-                                strokeColor: Qt.rgba(1, 1, 1, win.arrastando ? 0.6 : 0.18); strokeWidth: 0.75
-                                strokeStyle: ShapePath.DashLine; dashPattern: win.arrastando ? [5, 4] : [4, 5]
-                                PathRectangle { x: 0.5; y: 0.5; width: corpo.width - 1; height: corpo.height - 1; radius: win.arrastando ? 16 : 20 }
-                            }
-                        }
-                        Column {
-                            anchors.centerIn: parent; spacing: 8
-                            visible: prateleira.count === 0 || win.arrastando
-                            Icone { anchors.horizontalCenter: parent.horizontalCenter; width: 26; height: 26; nome: "arrow-down"; peso: "regular"; cor: Qt.rgba(1, 1, 1, 0.5) }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.arrastando ? "Solte para guardar na prateleira" : "Arraste arquivos até o topo da tela"; color: win.secundario; font.pixelSize: 12 }
-                        }
-                        ListView {
-                            anchors.fill: parent
-                            visible: !win.arrastando && prateleira.count > 0
-                            orientation: ListView.Horizontal
-                            spacing: 10; clip: true
-                            model: prateleira
-                            delegate: Item {
-                                id: arq
-                                required property string url
-                                required property int index
-                                width: 84; height: 110
-                                readonly property string nome: decodeURIComponent(url.split("/").pop())
-                                readonly property bool imagem: /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(url)
-                                Rectangle { anchors.fill: parent; radius: 14; color: Qt.rgba(1, 1, 1, ha.hovered ? 0.09 : 0.045) }
-                                HoverHandler { id: ha }
-                                Column {
-                                    anchors.centerIn: parent; spacing: 6; width: parent.width - 12
-                                    Item {
-                                        anchors.horizontalCenter: parent.horizontalCenter; width: 56; height: 56
-                                        Capa { anchors.fill: parent; raio: 10; url: arq.imagem ? arq.url : ""; visible: arq.imagem; fundo: "transparent" }
-                                        Kirigami.Icon { anchors.fill: parent; visible: !arq.imagem; source: "text-x-generic" }
-                                    }
-                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: arq.nome; color: "white"; font.pixelSize: 11 }
-                                }
-                                Item {
-                                    anchors.fill: parent
-                                    Drag.active: dh.active; Drag.dragType: Drag.Automatic; Drag.supportedActions: Qt.CopyAction
-                                    Drag.mimeData: { "text/uri-list": arq.url }
-                                    DragHandler { id: dh; target: null }
-                                }
-                                Rectangle {
-                                    visible: ha.hovered
-                                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4
-                                    width: 18; height: 18; radius: 9; color: Qt.rgba(1, 1, 1, 0.2)
-                                    Icone { anchors.centerIn: parent; width: 10; height: 10; nome: "x"; peso: "bold"; cor: "white" }
-                                    TapHandler { onTapped: { prateleira.remove(arq.index); win.salvarPrateleira() } }
-                                }
-                            }
-                        }
-                    }
-
-                    // ---------------- timer (laranja) ----------------
-                    Column {
-                        anchors.centerIn: parent
-                        visible: win.secaoMostrada === "timer"
-                        spacing: 12
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter; spacing: 16
-                            Rectangle {
-                                width: 52; height: 52; radius: 26; anchors.verticalCenter: parent.verticalCenter
-                                color: Qt.alpha(win.laranja, 0.28)
-                                Icone { anchors.centerIn: parent; width: 22; height: 22; nome: win.timerAtivo ? "stop" : "play"; cor: win.laranja }
-                                TapHandler { onTapped: win.timerAtivo ? timer.parar() : timer.iniciar(timer.total > 0 ? timer.total / 60 : 5) }
-                            }
-                            Text {
-                                text: win.mmss(win.timerAtivo ? timer.restante : (timer.total || 300))
-                                color: win.laranja; font.pixelSize: 62; font.weight: Font.Thin; font.features: { "tnum": 1 }
-                            }
-                        }
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
-                            visible: !win.timerAtivo
-                            Repeater {
-                                model: [1, 5, 10, 25, 50]
-                                Pilula {
-                                    required property int modelData
-                                    texto: modelData + " min"
-                                    corTexto: (timer.total || 300) === modelData * 60 ? win.laranja : "white"
-                                    fundo: (timer.total || 300) === modelData * 60 ? Qt.alpha(win.laranja, 0.18) : Qt.rgba(1, 1, 1, 0.08)
-                                    onClicado: timer.total = modelData * 60
-                                }
-                            }
-                        }
-                    }
-
-                    // ---------------- agentes ----------------
-                    Row {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "agentes"
-                        spacing: 10
-                        Repeater {
-                            model: ["claude", "codex"]
-                            Rectangle {
-                                id: card
-                                required property string modelData
-                                readonly property var d: win.agentes[modelData]
-                                readonly property bool ativo: d?.estado === "trabalhando"
-                                readonly property color tinta: win.tintas[modelData]
-                                width: (parent.width - 10) / 2; height: parent.height
-                                radius: 18; color: Qt.rgba(1, 1, 1, 0.065)
-                                Column {
-                                    anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 10; bottomMargin: 10 }
-                                    spacing: 6
-                                    Row {
-                                        spacing: 6; width: parent.width
-                                        Rectangle {
-                                            width: 13; height: 13; radius: 6.5; color: card.tinta; anchors.verticalCenter: parent.verticalCenter
-                                            SequentialAnimation on opacity { running: card.ativo; loops: Animation.Infinite
-                                                NumberAnimation { to: 0.3; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
-                                        }
-                                        Text { text: card.modelData === "claude" ? "Claude" : "Codex"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                        Rectangle {
-                                            height: 16; width: chip.implicitWidth + 12; radius: 8; color: Qt.alpha(card.tinta, 0.14)
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            Text { id: chip; anchors.centerIn: parent; text: card.d ? (card.ativo ? "trabalhando" : "parado") : "sem uso"; color: card.tinta; font.pixelSize: 9; font.weight: Font.DemiBold }
-                                        }
-                                    }
-                                    Text { width: parent.width; elide: Text.ElideRight; text: card.d?.projeto || "—"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 12 }
-                                    // Claude: tokens de hoje
-                                    Column {
-                                        visible: card.modelData === "claude"; spacing: 0
-                                        Text { text: win.milhares(card.d?.tokensHoje); color: "white"; font.pixelSize: win.limitesClaude.length ? 17 : 22; font.weight: Font.Medium }
-                                        Text { text: "tokens de saída hoje"; color: win.secundario; font.pixelSize: 10 }
-                                    }
-                                    // limites (sessão de 5 h e semana): Codex pelos logs, Claude pelo /usage
-                                    Repeater {
-                                        model: card.modelData === "codex" ? (card.d?.limites ?? []) : win.limitesClaude
-                                        Column {
-                                            required property var modelData
-                                            width: parent.width; spacing: 3
-                                            Item {
-                                                width: parent.width; height: 14
-                                                Text { text: modelData.rotulo === "5 h" ? "Sessão" : "Semana"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 10; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                                                Text {
-                                                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                                    text: (modelData.reset ? "volta " + modelData.reset + "   " : "") + modelData.usado + "%"
-                                                    color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
-                                                }
-                                            }
-                                            Rectangle {
-                                                width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
-                                                Rectangle { height: 4; radius: 2; width: parent.width * modelData.usado / 100
-                                                            color: modelData.usado >= 95 ? "#ff453a" : modelData.usado >= 80 ? win.laranja : card.tinta }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // ---------------- downloads ----------------
-                    Item {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "downloads"
-                        Text {
-                            visible: win.dl.andamento.length === 0 && win.dl.recentes.length === 0
-                            anchors.centerIn: parent; text: "Nenhum download nas últimas 24 horas"; color: win.secundario; font.pixelSize: 13
-                        }
-                        Column {
-                            anchors.fill: parent; spacing: 6
-                            Repeater {   // em andamento
-                                model: win.dl.andamento
-                                Rectangle {
-                                    required property var modelData
-                                    width: parent.width; height: 40; radius: 12; color: Qt.rgba(1, 1, 1, 0.065)
-                                    Icone { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; nome: "download-simple"; cor: "#0a84ff" }
-                                    Text { x: 40; y: 5; width: parent.width - 52; elide: Text.ElideMiddle; text: modelData.nome; color: "white"; font.pixelSize: 12 }
-                                    Text { x: 40; y: 21; text: win.bytes(modelData.bytes) + "  ·  " + win.bytes(win.dlTaxa[modelData.nome] || 0, true); color: win.secundario; font.pixelSize: 10 }
-                                }
-                            }
-                            Repeater {   // prontos: tocar abre; arrastar leva o arquivo para outro app
-                                model: win.dl.recentes.slice(0, Math.max(0, 3 - win.dl.andamento.length))
-                                Rectangle {
-                                    id: dlItem
-                                    required property var modelData
-                                    width: parent.width; height: 40; radius: 12
-                                    color: Qt.rgba(1, 1, 1, hdl.hovered ? 0.10 : 0.045)
-                                    Kirigami.Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; source: "text-x-generic"; fallback: "text-x-generic" }
-                                    Text { x: 40; y: 5; width: parent.width - 52; elide: Text.ElideMiddle; text: modelData.nome; color: "white"; font.pixelSize: 12 }
-                                    Text { x: 40; y: 21; text: win.bytes(modelData.bytes) + "  ·  arraste para usar"; color: win.secundario; font.pixelSize: 10 }
-                                    HoverHandler { id: hdl }
-                                    TapHandler { onTapped: Qt.openUrlExternally(modelData.url) }
-                                    Drag.active: arrastoDl.active
-                                    Drag.dragType: Drag.Automatic
-                                    Drag.supportedActions: Qt.CopyAction
-                                    Drag.mimeData: { "text/uri-list": modelData.url }
-                                    DragHandler { id: arrastoDl; target: null }
-                                }
-                            }
-                        }
-                    }
-
-                    // ---------------- notas ----------------
-                    Item {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "notas"
-                        Row {   // abas
-                            id: abasNotas
-                            spacing: 6; height: 26
-                            Repeater {
-                                model: win.notas
-                                Rectangle {
-                                    required property var modelData
-                                    required property int index
-                                    height: 26; width: Math.min(130, ta.implicitWidth + 24); radius: 13
-                                    color: win.notaAtual === index ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, hab.hovered ? 0.08 : 0.04)
-                                    Text { id: ta; anchors.centerIn: parent; width: Math.min(110, implicitWidth); elide: Text.ElideRight
-                                           text: (modelData.texto.split("\n")[0].replace(/^#+\s*/, "") || "Nota " + modelData.n); color: "white"; font.pixelSize: 11 }
-                                    HoverHandler { id: hab }
-                                    TapHandler { onTapped: win.notaAtual = index; onDoubleTapped: win.apagarNota(index) }
-                                }
-                            }
-                            Rectangle {
-                                width: 26; height: 26; radius: 13; color: Qt.rgba(1, 1, 1, hmaisn.hovered ? 0.14 : 0.06)
-                                Icone { anchors.centerIn: parent; width: 12; height: 12; nome: "plus"; peso: "bold"; cor: "white" }
-                                HoverHandler { id: hmaisn }
-                                TapHandler { onTapped: win.novaNota() }
-                            }
-                        }
-                        Rectangle {   // Markdown: editar | ver
-                            anchors.right: parent.right; height: 26; width: tmd.implicitWidth + 20; radius: 13
-                            color: win.notaPrevia ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06)
-                            Text { id: tmd; anchors.centerIn: parent; text: win.notaPrevia ? "Editar" : "Ver Markdown"; color: "white"; font.pixelSize: 11 }
-                            TapHandler { onTapped: win.notaPrevia = !win.notaPrevia }
-                        }
-                        Rectangle {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; top: abasNotas.bottom; topMargin: 8 }
-                            radius: 14; color: Qt.rgba(1, 1, 1, 0.045)
-                            Flickable {
-                                id: rolarNota
-                                anchors.fill: parent; anchors.margins: 10; clip: true
-                                contentHeight: win.notaPrevia ? previa.height : editor.height
-                                TextEdit {
-                                    id: editor
-                                    visible: !win.notaPrevia
-                                    width: rolarNota.width; height: Math.max(rolarNota.height, implicitHeight)
-                                    wrapMode: TextEdit.Wrap; color: "white"; selectionColor: "#0a64d6"
-                                    font.family: "Inter"; font.pixelSize: 13
-                                    text: (win.notas[win.notaAtual] || {}).texto || ""
-                                    onTextChanged: if (activeFocus) salvarAtraso.restart()
-                                    Timer { id: salvarAtraso; interval: 700; onTriggered: win.salvarNota(win.notaAtual, editor.text) }
-                                    Text { visible: editor.text === ""; text: "Escreva aqui… (salva sozinho)"; color: Qt.rgba(1, 1, 1, 0.35); font: editor.font }
-                                }
-                                Text {
-                                    id: previa
-                                    visible: win.notaPrevia
-                                    width: rolarNota.width; wrapMode: Text.Wrap; textFormat: Text.MarkdownText
-                                    text: (win.notas[win.notaAtual] || {}).texto || ""; color: "white"; font.pixelSize: 13
-                                }
-                            }
-                            // a ilha precisa do teclado para escrever
-                            TapHandler { onTapped: { win.requestActivate(); editor.forceActiveFocus() } }
-                        }
-                    }
-
-                    // ---------------- sistema ----------------
-                    Row {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "sistema"
-                        spacing: 10
-                        Repeater {
-                            model: [
-                                { t: "CPU", v: win.sisTaxas.cpu + "%", p: win.sisTaxas.cpu / 100, s: win.sis.temp ? win.sis.temp + " °C" : "", g: "cpu" },
-                                { t: "Memória", v: win.sis.mem_total ? Math.round(100 * (1 - win.sis.mem_livre / win.sis.mem_total)) + "%" : "–",
-                                  p: win.sis.mem_total ? 1 - win.sis.mem_livre / win.sis.mem_total : 0, s: win.sis.mem_total ? win.bytes(win.sis.mem_total - win.sis.mem_livre) + " em uso" : "", g: "circuitry" },
-                                { t: "Rede", v: "↓ " + win.bytes(win.sisTaxas.rx, true), p: -1, s: "↑ " + win.bytes(win.sisTaxas.tx, true) + (win.sis.ip ? "  ·  " + win.sis.ip : ""), g: "wifi-high" },
-                                { t: "Bateria", v: win.sis.bat_saude ? win.sis.bat_saude + "%" : "–", p: (win.sis.bat_saude || 0) / 100,
-                                  s: "saúde · " + (win.sis.bat_ciclos || 0) + " ciclos" + (win.sis.potencia ? "  ·  " + String(win.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
-                            Rectangle {
-                                required property var modelData
-                                width: (parent.width - 30) / 4; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
-                                Column {
-                                    anchors { fill: parent; margins: 12 } spacing: 6
-                                    Row { spacing: 6
-                                        Icone { width: 14; height: 14; nome: modelData.g; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
-                                        Text { text: modelData.t; color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: 11; font.weight: Font.DemiBold } }
-                                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.v; color: "white"; font.pixelSize: 17; font.weight: Font.Medium }
-                                    Rectangle {
-                                        visible: modelData.p >= 0
-                                        width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
-                                        Rectangle { height: 4; radius: 2; width: parent.width * Math.min(1, modelData.p)
-                                                    color: modelData.p > 0.85 ? "#ff453a" : modelData.p > 0.6 ? win.laranja : "#30d158"
-                                                    Behavior on width { NumberAnimation { duration: 300 } } }
-                                    }
-                                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: modelData.s; color: Qt.rgba(1, 1, 1, 0.55); font.pixelSize: 10 }
-                                }
-                            }
-                        }
-                    }
-
-                    // ---------------- ajustes ----------------
-                    Row {
-                        anchors.fill: parent
-                        visible: win.secaoMostrada === "ajustes"
-                        spacing: 16
-                        Column {   // pílula e música
-                            width: (parent.width - 16) / 2; spacing: 2
-                            Text { text: "Na pílula"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
-                            Repeater {
-                                model: ["claude", "sistema", "clima"]
-                                delegate: LinhaAjuste {
-                                    required property string modelData
-                                    rotulo: win.nomesCartoes[modelData] + (modelData === "claude" && !win.limitesClaude.length ? "  (sem login)" : "")
-                                    ligado: ajustes.cartoes.split(",").indexOf(modelData) >= 0
-                                    onAlternado: win.ligarCartao(modelData, !ligado)
-                                }
-                            }
-                            LinhaAjuste {
-                                rotulo: "Revezar a cada 10 s"
-                                ligado: ajustes.cartaoFixo === ""
-                                onAlternado: ajustes.cartaoFixo = ajustes.cartaoFixo ? "" : win.cartaoAtual
-                            }
-                            LinhaAjuste {
-                                rotulo: "Letras das músicas"
-                                ligado: ajustes.mostrarLetras
-                                onAlternado: ajustes.mostrarLetras = !ajustes.mostrarLetras
-                            }
-                            Item { width: 1; height: 6 }
-                            Text { text: "Cidade do clima"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
-                            Rectangle {
-                                width: parent.width; height: 26; radius: 7
-                                color: Qt.rgba(1, 1, 1, 0.08); border.width: campoCidade.activeFocus ? 1 : 0; border.color: "#0a84ff"
-                                TextInput {
-                                    id: campoCidade
-                                    anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter; clip: true
-                                    color: "white"; font.pixelSize: 12; selectByMouse: true
-                                    text: ajustes.cidade
-                                    onAccepted: { ajustes.cidade = text.trim(); win.clima = ({}); if (text.trim()) win.ligarCartao("clima", true); focus = false }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 12 }
-                                }
-                            }
-                            Text {
-                                width: parent.width; topPadding: 3; wrapMode: Text.WordWrap
-                                text: win.clima.ok === false && ajustes.cidade ? "Não achei essa cidade ou estou sem internet."
-                                      : "Clima do Open-Meteo: só a cidade sai daqui."
-                                color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 10
-                            }
-                        }
-                        Column {   // atalhos e gestos
-                            width: (parent.width - 16) / 2; spacing: 3
-                            Text { text: "Atalhos e gestos"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
-                            Repeater {
-                                model: [
-                                    ["Passar o mouse", "prévia"], ["Clique", "abre"], ["Rolar ↓ / ↑", "abre / fecha"],
-                                    ["Dois dedos ↔", "troca cartão/música"], ["Shift + roda", "troca cartão/música"], ["Clique direito", "Ajustes"],
-                                    ["Esc ou clicar fora", "fecha"], ["Arrastar arquivo ao topo", "Prateleira"],
-                                    ["Dedo: tocar · segurar", "abre · Ajustes"], ["Dedo: arrastar ↔", "troca cartão/música"] ]
-                                delegate: Item {
-                                    required property var modelData
-                                    width: parent.width; height: 18
-                                    Text { text: modelData[0]; color: "white"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                                    Text { anchors.right: parent.right; text: modelData[1]; color: win.secundario; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
-                                }
-                            }
-                        }
-                    }
-
                     // ---------------- Apps (grade, a partir do registro) ----------------
                     Item {
                         anchors.fill: parent
@@ -1615,7 +1037,7 @@ Window {
                         }
                     }
 
-                    // ---------------- apps com arquivo próprio (apps/<id>/Pagina.qml) ----------------
+                    // ---------------- os apps (apps/<id>/Pagina.qml) ----------------
                     // carregados só quando abertos; recebem a ilha em "ilha" para usar o que ela oferece
                     Repeater {
                         model: Registro.apps.filter(a => a.pagina !== "embutida")
@@ -1623,8 +1045,10 @@ Window {
                             required property var modelData
                             anchors.fill: parent
                             active: win.secaoMostrada === modelData.id
-                            source: Qt.resolvedUrl(modelData.pagina)
-                            onLoaded: if (item.hasOwnProperty("ilha")) item.ilha = win
+                            // a ilha entra como propriedade inicial: as ligações da página já nascem com ela
+                            Component.onCompleted: setSource(Qt.resolvedUrl(modelData.pagina), { ilha: win })
+                            onLoaded: if (item.altura !== undefined) win.alturaDoApp = Qt.binding(() => item ? item.altura : 0)
+                            onActiveChanged: if (!active && win.alturaDoApp > 0 && win.secaoMostrada !== modelData.id) win.alturaDoApp = 0
                         }
                     }
                 }
@@ -1672,9 +1096,10 @@ Window {
             anchors.horizontalCenter: ilha.horizontalCenter; y: ilha.y + ilha.height + 12 - (1 - palco.p) * 14
             id: botaoMusica
             z: -1
-            glifo: Registro.app(win.atalhos[4]).icone; rotulo: Registro.app(win.atalhos[4]).nome; lado: "baixo"
+            visible: win.atalhos.length > 4 && p > 0.03
+            glifo: win.atalhos.length > 4 ? Registro.app(win.atalhos[4]).icone : ""; rotulo: win.atalhos.length > 4 ? Registro.app(win.atalhos[4]).nome : ""; lado: "baixo"
             p: palco.p; selecionado: win.secao === win.atalhos[4]; onClicado: win.secao = win.atalhos[4]
-            AreaDeEntrada { anchors.fill: parent; visible: win.comBotoes }
+            AreaDeEntrada { anchors.fill: parent; visible: win.comBotoes && botaoMusica.visible }
         }
         // os botões redondos recebem clique só com a ilha aberta; com mouse, a região passa um pouco
         // dos botões para eles sentirem o cursor chegando (clicar nessa folga fecha, como fora)

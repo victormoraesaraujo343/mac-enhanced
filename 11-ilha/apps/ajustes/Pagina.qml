@@ -1,0 +1,162 @@
+// App "ajustes" da ilha (registrado em apps/registro.js). Recebe a janela da ilha em "ilha".
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Shapes
+import QtQuick.Effects
+import QtCore
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.plasma5support as P5S
+import org.redrix.vidro
+import "../comum"
+
+Item {
+    id: pagina
+    property var ilha: null
+    property string aba: "pilula"
+    // altura de cada aba (a ilha se ajusta ao conteúdo): abas + 12 + conteúdo
+    readonly property real altura: 24 + 12 + (aba === "apps" ? 142 : aba === "atalhos" ? 116 : 142)
+    // abas, como as de Ajustes do Sistema do Mac
+    Row {
+        id: abas
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 2
+        Repeater {
+            model: [{ id: "pilula", t: "Pílula" }, { id: "apps", t: "Apps" }, { id: "atalhos", t: "Atalhos" }]
+            delegate: Rectangle {
+                required property var modelData
+                width: ta.implicitWidth + 24; height: 24; radius: 7
+                color: pagina.aba === modelData.id ? Qt.rgba(1, 1, 1, 0.16) : hta.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                Text { id: ta; anchors.centerIn: parent; text: modelData.t; color: "white"; font.pixelSize: 12; font.weight: pagina.aba === modelData.id ? Font.DemiBold : Font.Normal }
+                HoverHandler { id: hta }
+                TapHandler { onTapped: pagina.aba = modelData.id }
+            }
+        }
+    }
+    Item {
+        anchors { left: parent.left; right: parent.right; top: abas.bottom; topMargin: 12; bottom: parent.bottom }
+
+        // ---- pílula: cartões, revezar, letras, cidade ----
+        Row {
+            anchors.fill: parent
+            visible: pagina.aba === "pilula"
+            spacing: 16
+            Column {   // pílula e música
+                width: (parent.width - 16) / 2; spacing: 2
+                Text { text: "Na pílula"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                Repeater {
+                    model: ["claude", "sistema", "clima"]
+                    delegate: LinhaAjuste {
+                        required property string modelData
+                        rotulo: ilha.nomesCartoes[modelData] + (modelData === "claude" && !ilha.limitesClaude.length ? "  (sem login)" : "")
+                        ligado: ilha.config.cartoes.split(",").indexOf(modelData) >= 0
+                        onAlternado: ilha.ligarCartao(modelData, !ligado)
+                    }
+                }
+                LinhaAjuste {
+                    rotulo: "Revezar a cada 10 s"
+                    ligado: ilha.config.cartaoFixo === ""
+                    onAlternado: ilha.config.cartaoFixo = ilha.config.cartaoFixo ? "" : ilha.cartaoAtual
+                }
+                LinhaAjuste {
+                    rotulo: "Letras das músicas"
+                    ligado: ilha.config.mostrarLetras
+                    onAlternado: ilha.config.mostrarLetras = !ilha.config.mostrarLetras
+                }
+            }
+            Column {
+                width: (parent.width - 16) / 2; spacing: 2
+                Text { text: "Cidade do clima"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                Rectangle {
+                    width: parent.width; height: 26; radius: 7
+                    color: Qt.rgba(1, 1, 1, 0.08); border.width: campoCidade.activeFocus ? 1 : 0; border.color: "#0a84ff"
+                    TextInput {
+                        id: campoCidade
+                        anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter; clip: true
+                        color: "white"; font.pixelSize: 12; selectByMouse: true
+                        text: ilha.config.cidade
+                        onAccepted: { ilha.config.cidade = text.trim(); ilha.clima = ({}); if (text.trim()) ilha.ligarCartao("clima", true); focus = false }
+                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 12 }
+                    }
+                }
+                Text {
+                    visible: ilha.clima.ok === false && ilha.config.cidade !== ""
+                    width: parent.width; topPadding: 3; wrapMode: Text.WordWrap
+                    text: "Cidade não encontrada ou sem internet."
+                    color: "#ff9f0a"; font.pixelSize: 10
+                }
+            }
+        }
+
+        // ---- apps: na tela Apps e nos botões laterais ----
+        Column {
+            anchors.fill: parent
+            visible: pagina.aba === "apps"
+            spacing: 6
+            Grid {
+                columns: 2; columnSpacing: 16; rowSpacing: 2
+                width: parent.width
+                Repeater {
+                    model: ilha.registro.apps
+                    delegate: Item {
+                        required property var modelData
+                        readonly property bool oculto: ilha.config.appsOcultos.split(",").indexOf(modelData.id) >= 0
+                        readonly property int posAtalho: ilha.atalhos.indexOf(modelData.id)
+                        width: (parent.width - 16) / 2; height: 26
+                        Icone { id: ic; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; nome: modelData.icone; cor: modelData.cor; opacity: parent.oculto ? 0.35 : 1 }
+                        Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.nome; color: "white"; font.pixelSize: 12; opacity: parent.oculto ? 0.45 : 1 }
+                        Row {
+                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                            BotaoIcone { visible: modelData.naGrade !== false; glifo: parent.parent.oculto ? "eye-slash" : "eye"; ligado: !parent.parent.oculto; onClicado: ilha.alternarOculto(modelData.id) }
+                            BotaoIcone {
+                                glifo: "push-pin"; ligado: parent.parent.posAtalho >= 0
+                                rotulo: parent.parent.posAtalho >= 0 ? String(parent.parent.posAtalho + 1) : ""
+                                onClicado: ilha.alternarAtalho(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- atalhos e gestos ----
+        Grid {
+            anchors.fill: parent
+            visible: pagina.aba === "atalhos"
+            columns: 2; columnSpacing: 20; rowSpacing: 3
+            Repeater {
+                model: [
+                    ["Passar o mouse", "prévia"], ["Clique", "abre"], ["Rolar ↓ / ↑", "abre / fecha"],
+                    ["Dois dedos ↔", "troca cartão/música"], ["Shift + roda", "troca cartão/música"], ["Clique direito", "Ajustes"],
+                    ["Esc ou clicar fora", "fecha"], ["Arrastar arquivo ao topo", "Prateleira"],
+                    ["Dedo: tocar · segurar", "abre · Ajustes"], ["Dedo: arrastar ↔", "troca cartão/música"] ]
+                delegate: Item {
+                    required property var modelData
+                    width: (parent.width - 20) / 2; height: 20
+                    Text { text: modelData[0]; color: "white"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Text { anchors.right: parent.right; text: modelData[1]; color: ilha.secundario; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                }
+            }
+        }
+    }
+
+    // botão de ícone pequeno (olho, alfinete); o número diz a posição do botão lateral
+    component BotaoIcone: Rectangle {
+        id: bi
+        property string glifo
+        property bool ligado: false
+        property string rotulo
+        signal clicado()
+        width: rotulo ? 34 : 24; height: 22; radius: 6
+        color: hbi.hovered ? Qt.rgba(1, 1, 1, 0.12) : (ligado ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+        Row {
+            anchors.centerIn: parent; spacing: 3
+            Icone { anchors.verticalCenter: parent.verticalCenter; width: 13; height: 13; nome: bi.glifo; cor: bi.ligado ? "white" : Qt.rgba(1, 1, 1, 0.4) }
+            Text { visible: bi.rotulo !== ""; anchors.verticalCenter: parent.verticalCenter; text: bi.rotulo; color: "white"; font.pixelSize: 10; font.weight: Font.DemiBold }
+        }
+        HoverHandler { id: hbi }
+        TapHandler { onTapped: bi.clicado() }
+    }
+}

@@ -1,0 +1,80 @@
+// App "agentes" da ilha (registrado em apps/registro.js). Recebe a janela da ilha em "ilha".
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Shapes
+import QtQuick.Effects
+import QtCore
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.plasma5support as P5S
+import org.redrix.vidro
+import "../comum"
+
+Item {
+    id: pagina
+    property var ilha: null
+    Row {
+        anchors.fill: parent
+        spacing: 10
+        Repeater {
+            model: ["claude", "codex"]
+            Rectangle {
+                id: card
+                required property string modelData
+                readonly property var d: ilha.agentes[modelData]
+                readonly property bool ativo: d?.estado === "trabalhando"
+                readonly property color tinta: ilha.tintas[modelData]
+                width: (parent.width - 10) / 2; height: parent.height
+                radius: 18; color: Qt.rgba(1, 1, 1, 0.065)
+                Column {
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 10; bottomMargin: 10 }
+                    spacing: 6
+                    Row {
+                        spacing: 6; width: parent.width
+                        Rectangle {
+                            width: 13; height: 13; radius: 6.5; color: card.tinta; anchors.verticalCenter: parent.verticalCenter
+                            SequentialAnimation on opacity { running: card.ativo; loops: Animation.Infinite
+                                NumberAnimation { to: 0.3; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
+                        }
+                        Text { text: card.modelData === "claude" ? "Claude" : "Codex"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Rectangle {
+                            height: 16; width: chip.implicitWidth + 12; radius: 8; color: Qt.alpha(card.tinta, 0.14)
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text { id: chip; anchors.centerIn: parent; text: card.d ? (card.ativo ? "trabalhando" : "parado") : "sem uso"; color: card.tinta; font.pixelSize: 9; font.weight: Font.DemiBold }
+                        }
+                    }
+                    Text { width: parent.width; elide: Text.ElideRight; text: card.d?.projeto || "—"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 12 }
+                    // Claude: tokens de hoje
+                    Column {
+                        visible: card.modelData === "claude"; spacing: 0
+                        Text { text: ilha.milhares(card.d?.tokensHoje); color: "white"; font.pixelSize: ilha.limitesClaude.length ? 17 : 22; font.weight: Font.Medium }
+                        Text { text: "tokens de saída hoje"; color: ilha.secundario; font.pixelSize: 10 }
+                    }
+                    // limites (sessão de 5 h e semana): Codex pelos logs, Claude pelo /usage
+                    Repeater {
+                        model: card.modelData === "codex" ? (card.d?.limites ?? []) : ilha.limitesClaude
+                        Column {
+                            required property var modelData
+                            width: parent.width; spacing: 3
+                            Item {
+                                width: parent.width; height: 14
+                                Text { text: modelData.rotulo === "5 h" ? "Sessão" : "Semana"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 10; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                Text {
+                                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                    text: (modelData.reset ? "volta " + modelData.reset + "   " : "") + modelData.usado + "%"
+                                    color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                                }
+                            }
+                            Rectangle {
+                                width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+                                Rectangle { height: 4; radius: 2; width: parent.width * modelData.usado / 100
+                                            color: modelData.usado >= 95 ? "#ff453a" : modelData.usado >= 80 ? ilha.laranja : card.tinta }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
