@@ -19,6 +19,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.plasma5support as P5S
 import org.redrix.vidro
+import "apps/registro.js" as Registro
 
 Window {
     id: win
@@ -66,18 +67,29 @@ Window {
                                        : 344
     // páginas: largura natural (música/timer 344) ou 504, + 22 de cada lado; altura = 36 + 12 + conteúdo + 22
     readonly property real margem: 22   // mesma folga nas laterais e embaixo
-    readonly property var paginas: ({
-        musica:     { w: 344, h: verLetras ? 146 + 126 : 146 },
-        timer:      { w: 344, h: 170 },
-        prateleira: { w: 504, h: 150 },
-        agentes:    { w: 504, h: 170 },
-        secoes:     { w: 504, h: 180 },
-        notas:      { w: 504, h: 186 },
-        downloads:  { w: 504, h: 150 },
-        sistema:    { w: 504, h: 110 },
-        ajustes:    { w: 504, h: 212 } })   // os cards têm ~105 de conteúdo: sem sobra embaixo
-    readonly property real largAberta: paginas[secaoMostrada].w + 2 * margem
-    readonly property real altAberta: 36 + 12 + paginas[secaoMostrada].h + margem
+    // tamanhos vêm do registro dos apps (apps/registro.js); a Música cresce com a letra e a tela
+    // Apps com o número de linhas
+    readonly property var paginas: {
+        const o = {}
+        for (const a of Registro.apps) o[a.id] = { w: a.largura, h: a.altura }
+        o.musica.h = verLetras ? 146 + 126 : 146
+        o.secoes.h = alturaGrade
+        return o
+    }
+    readonly property var paginaAtual: paginas[secaoMostrada] ?? paginas.secoes
+    readonly property real largAberta: paginaAtual.w + 2 * margem
+    readonly property real altAberta: 36 + 12 + paginaAtual.h + margem
+
+    // ---- tela Apps: a grade sai do registro, 10 por página (5 × 2), com bolinhas se passar ----
+    readonly property var appsDaGrade: Registro.daGrade(ajustes.appsOcultos.split(","))
+    readonly property int porPaginaGrade: 10
+    readonly property int paginasGrade: Math.max(1, Math.ceil(appsDaGrade.length / porPaginaGrade))
+    readonly property real alturaGrade: paginasGrade > 1 ? 86 * 2 + 8 + 18 : appsDaGrade.length > 5 ? 86 * 2 + 8 : 86
+    // botões laterais: esquerda (2), direita (2), embaixo (1), escolhidos nos ajustes
+    readonly property var atalhos: {
+        const l = ajustes.atalhosLaterais.split(",").filter(id => Registro.app(id))
+        return l.length === 5 ? l : Registro.atalhosPadrao
+    }
     readonly property bool mostraPrevia: emPrevia && !aberta && !arrastando
     readonly property real largPrevia: atividade === "musica" ? 400
         : Math.min(560, Math.max(largCompacta + 40, previaConteudo.implicitWidth + 44))
@@ -150,6 +162,8 @@ Window {
         property string cartoes: "claude,sistema,clima"   // cartões ligados da pílula parada
         property string cartaoFixo: ""                    // "" = revezar
         property string cidade: ""                        // clima: vazio = nada vai para a internet
+        property string appsOcultos: ""                   // ids fora da tela Apps
+        property string atalhosLaterais: ""               // 5 ids; vazio = Registro.atalhosPadrao
     }
 
     // ---- letras (NotchLyricsService do Vorssaint): LRCLIB, sincronizadas com a posição ----------
@@ -485,6 +499,28 @@ Window {
                 Text { visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95); font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
             }
         }
+    }
+    // um app na tela Apps: ícone na cor do app sobre um quadrado suave, nome embaixo
+    component BlocoApp: Rectangle {
+        id: ba
+        property var app
+        width: 92; height: 86; radius: 16
+        color: Qt.rgba(1, 1, 1, hba.hovered ? 0.11 : 0.045)
+        border.width: hba.hovered ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.35)
+        scale: tba.pressed ? 0.96 : 1
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Column {
+            anchors.centerIn: parent; spacing: 8
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 34; height: 34; radius: 10
+                color: Qt.rgba(Qt.color(ba.app.cor).r, Qt.color(ba.app.cor).g, Qt.color(ba.app.cor).b, 0.18)
+                Icone { anchors.centerIn: parent; width: 20; height: 20; nome: ba.app.icone; cor: ba.app.cor }
+            }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ba.app.nome; color: "white"; font.pixelSize: 11; font.weight: Font.Medium }
+        }
+        HoverHandler { id: hba }
+        TapHandler { id: tba; onTapped: win.secao = ba.app.id }
     }
     component LinhaAjuste: Item {
         id: la
@@ -1006,7 +1042,7 @@ Window {
                     id: corpo
                     anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 36 + 12 }
 
-                    height: win.paginas[win.secaoMostrada].h
+                    height: win.paginaAtual.h
                     // ---------------- música ----------------
                     Column {
                         anchors.fill: parent
@@ -1505,29 +1541,74 @@ Window {
                         }
                     }
 
-                    // ---------------- seções (grade) ----------------
-                    Flow {
+                    // ---------------- Apps (grade, a partir do registro) ----------------
+                    Item {
                         anchors.fill: parent
                         visible: win.secaoMostrada === "secoes"
-                        spacing: 8
-                        Repeater {
-                            model: [ { id: "musica", t: "Música", g: "music-note-simple" }, { id: "prateleira", t: "Prateleira", g: "tray" },
-                                     { id: "timer", t: "Timer", g: "timer" }, { id: "agentes", t: "Agentes", g: "sparkle" },
-                                     { id: "notas", t: "Notas", g: "note-pencil" }, { id: "sistema", t: "Sistema", g: "cpu" },
-                                     { id: "downloads", t: "Downloads", g: "download-simple" }, { id: "ajustes", t: "Ajustes", g: "gear-six" } ]
-                            Rectangle {
-                                required property var modelData
-                                width: 92; height: 86; radius: 16
-                                color: Qt.rgba(1, 1, 1, ht.hovered ? 0.12 : 0.045)
-                                border.width: ht.hovered ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.55)
-                                Column {
-                                    anchors.centerIn: parent; spacing: 8
-                                    Icone { anchors.horizontalCenter: parent.horizontalCenter; width: 22; height: 22; nome: modelData.g; cor: "white" }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: "white"; font.pixelSize: 11; font.weight: Font.Medium }
+                        ListView {
+                            id: gradeApps
+                            width: parent.width; height: 86 * 2 + 8
+                            orientation: ListView.Horizontal
+                            snapMode: ListView.SnapOneItem
+                            highlightRangeMode: ListView.StrictlyEnforceRange
+                            boundsBehavior: Flickable.StopAtBounds
+                            interactive: win.paginasGrade > 1
+                            clip: true
+                            model: win.paginasGrade
+                            delegate: Grid {
+                                required property int index
+                                width: gradeApps.width; columns: 5; spacing: 8
+                                Repeater {
+                                    model: win.appsDaGrade.slice(index * win.porPaginaGrade, (index + 1) * win.porPaginaGrade)
+                                    delegate: BlocoApp { required property var modelData; app: modelData }
                                 }
-                                HoverHandler { id: ht }
-                                TapHandler { onTapped: win.secao = modelData.id }
                             }
+                        }
+                        // rolar troca de página: dois dedos para o lado ou a roda do mouse (a lista sozinha não
+                        // recebe a rolagem aqui, como a pílula)
+                        MouseArea {
+                            anchors.fill: gradeApps; acceptedButtons: Qt.NoButton
+                            property real acc: 0
+                            onWheel: (ev) => {
+                                const passo = v => v !== 0 && v % 120 === 0
+                                // como no Mac: dedos para a esquerda (ou roda para baixo) vão para a próxima página
+                                const lado = Math.abs(ev.angleDelta.x) > Math.abs(ev.angleDelta.y)
+                                const d = lado
+                                          ? (passo(ev.angleDelta.x) || !ev.pixelDelta.x ? ev.angleDelta.x / 120 * 40 : ev.pixelDelta.x)
+                                          : -(passo(ev.angleDelta.y) || !ev.pixelDelta.y ? ev.angleDelta.y / 120 * 40 : ev.pixelDelta.y)
+                                acc += d
+                                if (Math.abs(acc) >= 40) {
+                                    gradeApps.currentIndex = Math.max(0, Math.min(win.paginasGrade - 1, gradeApps.currentIndex + (acc > 0 ? 1 : -1)))
+                                    acc = 0
+                                }
+                            }
+                        }
+                        Row {   // bolinhas das páginas
+                            visible: win.paginasGrade > 1
+                            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
+                            spacing: 7
+                            Repeater {
+                                model: win.paginasGrade
+                                delegate: Rectangle {
+                                    required property int index
+                                    width: 7; height: 7; radius: 3.5
+                                    color: Qt.rgba(1, 1, 1, gradeApps.currentIndex === index ? 0.9 : 0.3)
+                                    TapHandler { onTapped: gradeApps.currentIndex = index }
+                                }
+                            }
+                        }
+                    }
+
+                    // ---------------- apps com arquivo próprio (apps/<id>/Pagina.qml) ----------------
+                    // carregados só quando abertos; recebem a ilha em "ilha" para usar o que ela oferece
+                    Repeater {
+                        model: Registro.apps.filter(a => a.pagina !== "embutida")
+                        delegate: Loader {
+                            required property var modelData
+                            anchors.fill: parent
+                            active: win.secaoMostrada === modelData.id
+                            source: Qt.resolvedUrl(modelData.pagina)
+                            onLoaded: if (item.hasOwnProperty("ilha")) item.ilha = win
                         }
                     }
                 }
@@ -1546,8 +1627,8 @@ Window {
             visible: palco.p > 0.03
         }
 
-        // ---- círculos ao lado (NotchQuickAccessView): esquerda Seções + Timer, direita Agentes +
-        //      Prateleira, embaixo Música; 12 de distância, passo de 54, centro na faixa de cima ----
+        // ---- círculos ao lado (NotchQuickAccessView): os 5 atalhos (win.atalhos) — 2 à esquerda,
+        //      2 à direita, 1 embaixo; 12 de distância, passo de 54 ----
         property real p: win.comBotoes && ilha.height > win.barra + 40 ? 1 : 0
         Behavior on p { SpringAnimation { spring: 3.5; damping: 0.42; epsilon: 0.01 } }
         readonly property real centroY: Math.max(18, 4 + 14)
@@ -1555,21 +1636,28 @@ Window {
             id: colEsq
             z: -1     // atrás da ilha: recolhidos, ficam meio escondidos
             x: ilha.x - 12 - 44 + (1 - palco.p) * 14; y: 40; spacing: 10   // abaixo da barra (não tapa o menu)
-            Redondo { glifo: "squares-four"; rotulo: "Apps"; p: palco.p; selecionado: win.secao === "secoes"; onClicado: win.secao = "secoes" }
-            Redondo { glifo: "timer"; rotulo: "Timer"; p: palco.p; selecionado: win.secao === "timer"; onClicado: win.secao = "timer" }
+            Repeater {
+                model: win.atalhos.slice(0, 2)
+                delegate: Redondo { required property string modelData; glifo: Registro.app(modelData).icone; rotulo: Registro.app(modelData).nome
+                                    p: palco.p; selecionado: win.secao === modelData; onClicado: win.secao = modelData }
+            }
         }
         Column {
             id: colDir
             z: -1
             x: ilha.x + ilha.width + 12 - (1 - palco.p) * 14; y: 40; spacing: 10
-            Redondo { glifo: "sparkle"; rotulo: "Agentes"; lado: "dir"; p: palco.p; selecionado: win.secao === "agentes"; onClicado: win.secao = "agentes" }
-            Redondo { glifo: "tray"; rotulo: "Prateleira"; lado: "dir"; p: palco.p; selecionado: win.secao === "prateleira"; onClicado: win.secao = "prateleira" }
+            Repeater {
+                model: win.atalhos.slice(2, 4)
+                delegate: Redondo { required property string modelData; glifo: Registro.app(modelData).icone; rotulo: Registro.app(modelData).nome; lado: "dir"
+                                    p: palco.p; selecionado: win.secao === modelData; onClicado: win.secao = modelData }
+            }
         }
         Redondo {
             anchors.horizontalCenter: ilha.horizontalCenter; y: ilha.y + ilha.height + 12 - (1 - palco.p) * 14
             id: botaoMusica
             z: -1
-            glifo: "music-note-simple"; rotulo: "Música"; lado: "baixo"; p: palco.p; selecionado: win.secao === "musica"; onClicado: win.secao = "musica"
+            glifo: Registro.app(win.atalhos[4]).icone; rotulo: Registro.app(win.atalhos[4]).nome; lado: "baixo"
+            p: palco.p; selecionado: win.secao === win.atalhos[4]; onClicado: win.secao = win.atalhos[4]
             AreaDeEntrada { anchors.fill: parent; visible: win.comBotoes }
         }
         // os botões redondos recebem clique só com a ilha aberta; com mouse, a região passa um pouco
