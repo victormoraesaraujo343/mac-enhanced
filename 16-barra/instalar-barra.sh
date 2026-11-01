@@ -6,6 +6,10 @@
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)
+# o plasmashell precisa achar o módulo org.redrix.vidro (menu do app usa o MenuDBus)
+D=~/.config/systemd/user/plasma-plasmashell.service.d; mkdir -p "$D"
+printf '[Service]\nEnvironment=QML_IMPORT_PATH=%%h/.local/lib/qt6/qml\n' > "$D/redrix-qml.conf"
+systemctl --user daemon-reload
 mkdir -p ~/.local/bin && ln -sf "$HERE/menu-maca" ~/.local/bin/menu-maca
 for pkg in org.redrix.relogio org.redrix.maca org.redrix.status org.redrix.menuapp; do
   kpackagetool6 -t Plasma/Applet -u "$HERE/$pkg" 2>/dev/null || kpackagetool6 -t Plasma/Applet -i "$HERE/$pkg"
