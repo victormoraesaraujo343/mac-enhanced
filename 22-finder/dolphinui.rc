@@ -125,6 +125,11 @@
         <Action name="servicemenu_redrix-olhar.desktop::olhar" shortcut="Space"/>
         <!-- o Espaço era do modo de seleção; no Mac ele é da Visualização Rápida -->
         <Action name="toggle_selection_mode" shortcut=""/>
+        <!-- atalhos do Finder (⌘ = tecla Pesquisa), além dos do KDE -->
+        <Action name="properties" shortcut="Alt+Return; Meta+I"/>
+        <Action name="movetotrash" shortcut="Del; Meta+Backspace"/>
+        <Action name="go_up" shortcut="Alt+Up; Meta+Up"/>
+        <Action name="create_dir" shortcut="Ctrl+Shift+N; Meta+Shift+N"/>
         <Action priority="0" name="go_back"/>
         <Action priority="0" name="go_forward"/>
         <Action priority="0" name="go_up"/>
