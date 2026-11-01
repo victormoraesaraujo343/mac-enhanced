@@ -43,6 +43,7 @@ Window {
 
     ServicoDBus {
         nome: "org.redrix.Hud"
+        estado: (win.mostrando ? "mostrando" : "escondido") + "|" + win.tipo + "|" + Math.round(win.nivel * 100)
         onChamada: (t, v, txt) => {
             if (t === "texto") { win.tipo = "texto"; win.texto = txt.split("|")[1] ?? txt; win.iconeTexto = txt.split("|")[0] }
             else { win.tipo = t; win.nivel = Math.max(0, v) / 100; win.texto = txt }

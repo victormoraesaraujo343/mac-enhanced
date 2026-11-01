@@ -5,7 +5,10 @@ ok=0; falhou=0
 confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
 foto() { recorte "dock-$1" 250 600 1056 437 >/dev/null; }
 Y=996   # meio dos ícones parados
-FINDER=464; APPS=524; KONSOLE=764; VLC=884; DL=1031; LIXO=1092
+# posições dos ícones informadas pelo próprio Dock (mudam quando abre um app que não está fixado)
+FINDER=$(icone_x org.kde.dolphin.desktop); APPS=$(icone_x apps-mac.desktop); KONSOLE=$(icone_x org.kde.konsole.desktop)
+VLC=$(icone_x vlc.desktop); DL=$(icone_x Downloads); LIXO=$(icone_x Lixo)
+echo "(ícones: Dolphin $FINDER, Apps $APPS, VLC $VLC, Downloads $DL, Lixo $LIXO)"
 fora() { ir 778 400; sleep 0.4; }
 
 echo "== hover e ampliação"
@@ -47,9 +50,10 @@ tecla 1:1 1:0; sleep 0.4
 echo "== arrastar para reordenar (dedo) e para fora (mouse); a configuração volta no fim"
 C=~/.config/QtProject/"Qml Runtime.conf"; cp "$C" /tmp/dock-conf.teste
 ordem() { grep fixos "$C" | tr "," "\n" | sed "s/.*applications://" | tr '\n' ' '; }
-fora; dedo arrastar $VLC $Y 584 $Y 700; sleep 1.5
+FF=$(icone_x firefox.desktop)
+fora; dedo arrastar $VLC $Y $FF $Y 700; sleep 1.5
 confere "arrastar muda a ordem e grava" '[[ $(ordem) == *"apps-mac.desktop vlc.desktop firefox"* ]]'
-n0=$(ordem | wc -w); fora; ir 884 1020; ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
+VLC2=$(icone_x org.localsend.localsend_app.desktop); n0=$(ordem | wc -w); fora; ir $VLC2 1020; ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
 sleep 0.3; foto remover; ydotool click 0x80; sleep 1.5
 confere "arrastar para fora tira do Dock" '[[ $(ordem | wc -w) -eq $((n0 - 1)) ]]'
 fora; foto depois-remover

@@ -9,14 +9,15 @@ cap() { js 'print("R " + (workspace.activeWindow ? workspace.activeWindow.captio
 FINDER="464 996"
 pkill -x dolphin; sleep 0.5; setsid -f dolphin --new-window ~/Downloads >/dev/null 2>&1; sleep 3
 confere "Dolphin na frente" '[[ $(janela_ativa) == org.kde.dolphin ]]'
-ir 700 600; andar 464 996; clicar; sleep 1.2
+F=$(icone_x org.kde.dolphin.desktop)
+ir 700 600; andar $F 996; clicar; sleep 1.2
 confere "clicar no app da frente (uma janela) minimiza" '[[ $(minim) == 1 ]]'
-andar 470 996; clicar; sleep 1.2
+andar $((F + 6)) 996; clicar; sleep 1.2
 confere "clicar de novo traz de volta" '[[ $(minim) == 0 && $(janela_ativa) == org.kde.dolphin ]]'
 setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 3
-c0=$(cap); andar 464 996; clicar; sleep 1.2; c1=$(cap)
+c0=$(cap); andar $F 996; clicar; sleep 1.2; c1=$(cap)
 confere "com duas janelas, alterna entre elas ($c0 → $c1)" '[[ -n $c1 && $c1 != - && $c0 != "$c1" && $(minim) == 0 ]]'
-andar 700 700; sleep 0.6; andar 464 996; sleep 1.6; recorte previa 200 500 1156 537 >/dev/null
+andar 700 700; sleep 0.6; andar $F 996; sleep 1.6; recorte previa 200 500 1156 537 >/dev/null
 confere "parar no ícone mostra a prévia das janelas" '[[ $(qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado) != "" && -s /tmp/testes/previa.png ]]'
 pkill -x dolphin; ir 778 600
 restaurar_areas

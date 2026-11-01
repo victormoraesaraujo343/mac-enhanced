@@ -95,6 +95,9 @@ ir() {    # ir X Y  (px lógicos da tela), confere onde chegou
   sleep 0.05
 }
 passar() { ydotool mousemove -x "$1" -y "$2"; }   # movimento relativo (para hover contínuo)
+icone_x() {   # icone_x org.kde.dolphin.desktop -> centro x do ícone no Dock (o Dock informa por DBus)
+  qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado | python3 -c "import json,sys; print(json.load(sys.stdin)['icones'].get(sys.argv[1], -1))" "$1"
+}
 andar() {   # andar X Y: vai até o ponto em passos curtos, sem pular (o hover não se perde no caminho)
   local x y n=16 i; read -r x y < <(pos); x=${x%.*}; y=${y%.*}
   local dx=$(( $1 - x )) dy=$(( $2 - y ))

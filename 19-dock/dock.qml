@@ -147,12 +147,30 @@ Window {
     property var selos: ({})          // "app.desktop" -> { n, p }
     ServicoDBus {
         nome: "org.redrix.Dock"
-        estado: JSON.stringify(win.selos)
+        // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
+        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes })
         onChamada: (tipo, valor, texto) => {
             if (tipo !== "selo") return
             const [app, prog] = texto.split("|")
             const s = Object.assign({}, win.selos); s[app] = { n: valor, p: parseFloat(prog) }
             win.selos = s
+        }
+    }
+    property var posicoes: ({})
+    Timer {
+        interval: 1000; running: true; repeat: true
+        onTriggered: {
+            const p = {}
+            for (let i = 0; i < linha.children.length; i++) {
+                const c = linha.children[i]
+                if (!c.model || c.index === undefined) continue
+                const u = String(c.model.LauncherUrlWithoutIcon || c.model.AppId || "")
+                const g = c.mapToGlobal(c.width / 2, c.height / 2)
+                p[u.slice(u.lastIndexOf(":") + 1).split("/").pop() || String(c.model.AppId)] = Math.round(g.x)
+            }
+            p["Downloads"] = Math.round(downloads.mapToGlobal(downloads.width / 2, 0).x)
+            p["Lixo"] = Math.round(lixo.mapToGlobal(lixo.width / 2, 0).x)
+            if (JSON.stringify(p) !== JSON.stringify(win.posicoes)) win.posicoes = p
         }
     }
     function seloDe(url) { const u = String(url || ""), id = u.slice(u.lastIndexOf(":") + 1).split("/").pop(); return selos[id] }
