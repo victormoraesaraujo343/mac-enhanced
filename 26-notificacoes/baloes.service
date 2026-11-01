@@ -1,0 +1,15 @@
+[Unit]
+Description=Notificações (servidor e balões no estilo do macOS)
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+Environment=QT_FORCE_STDERR_LOGGING=1
+ExecStart=/usr/bin/qml6 @REPO@/26-notificacoes/baloes.qml
+# é o servidor de notificações da sessão: se cair, volta na hora
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=graphical-session.target
