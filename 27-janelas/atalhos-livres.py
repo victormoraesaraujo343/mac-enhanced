@@ -15,7 +15,8 @@ ga = dbus.Interface(bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"), "or
 def definir(componente, acao, nome_comp, nome_acao, teclas):
     ident = dbus.Array([componente, acao, nome_comp, nome_acao], signature="s")
     ga.doRegister(ident)
-    seq = dbus.Array([dbus.Array([k], signature="i") for k in teclas], signature="ai")   # a(ai): um acorde por sequência
+    # a(ai): cada sequência de teclas é uma estrutura com a lista de acordes (aqui, um só)
+    seq = dbus.Array([dbus.Struct((dbus.Array([k], signature="i"),), signature="(ai)") for k in teclas], signature="(ai)")
     ga.setShortcutKeys(ident, seq, dbus.UInt32(0x2 | 0x4))   # SetPresent | NoAutoloading
 
 
