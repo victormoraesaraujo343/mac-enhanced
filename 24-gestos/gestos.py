@@ -32,6 +32,7 @@ class Aparelho:
     def __init__(self, dev):
         self.dev = dev
         self.slot = 0
+        self.ultima = {}          # slot -> última [x, y] (o kernel não repete um valor igual ao anterior)
         self.pontos = {}          # slot -> [x, y] normalizados 0..1 (em mm no touchpad: mesma escala nos 2 eixos)
         abs_ = dict(dev.capabilities().get(e.EV_ABS, []))
         ix, iy = abs_[e.ABS_MT_POSITION_X], abs_[e.ABS_MT_POSITION_Y]
@@ -56,11 +57,12 @@ class Aparelho:
             elif ev.code == e.ABS_MT_TRACKING_ID:
                 if ev.value < 0:
                     self.pontos.pop(self.slot, None)
-                else:
-                    self.pontos[self.slot] = [None, None]
+                else:   # dedo novo: começa da última posição conhecida do slot
+                    self.pontos[self.slot] = list(self.ultima.get(self.slot, [None, None]))
             elif ev.code in (e.ABS_MT_POSITION_X, e.ABS_MT_POSITION_Y) and self.slot in self.pontos:
                 i = 0 if ev.code == e.ABS_MT_POSITION_X else 1
                 self.pontos[self.slot][i] = ev.value * (self.sx if i == 0 else self.sy)
+                self.ultima[self.slot] = list(self.pontos[self.slot])
         elif ev.type == e.EV_SYN and ev.code == e.SYN_REPORT:
             completos = {k: v for k, v in self.pontos.items() if None not in v}
             if self.touchpad:
