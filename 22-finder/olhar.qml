@@ -109,7 +109,11 @@ Window {
             Loader {
                 anchors.fill: parent; active: win.info.tipo === "video" || win.info.tipo === "audio"
                 sourceComponent: Item {
-                    MediaPlayer { id: tocador; source: win.url; videoOutput: saidaVideo; audioOutput: AudioOutput { } ; Component.onCompleted: play() }
+                    MediaPlayer {
+                        id: tocador; source: win.url; videoOutput: saidaVideo
+                        audioOutput: AudioOutput { }
+                        Component.onCompleted: play()
+                    }
                     VideoOutput { id: saidaVideo; anchors.fill: parent; visible: win.info.tipo === "video" }
                     Kirigami.Icon { anchors.centerIn: parent; visible: win.info.tipo === "audio"; width: 160; height: 160; source: win.info.icone ?? ""; fallback: "audio-x-generic" }
                     Rectangle {   // tocar/pausar e progresso
