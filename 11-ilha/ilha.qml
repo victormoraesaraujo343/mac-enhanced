@@ -297,7 +297,9 @@ Window {
         width: 44; height: 44; radius: 22
         color: "black"
         border.width: 0.75; border.color: Qt.rgba(1, 1, 1, selecionado ? 0.6 : 0.16)
+        // a mola para perto de 0 mas não em 0: abaixo de 3% some de vez (sobravam círculos apagados)
         opacity: p
+        visible: p > 0.03
         scale: (0.4 + 0.6 * p) * (trd.pressed ? 0.965 : hrd.hovered ? 1.022 : 1)
         Rectangle { anchors.fill: parent; radius: 22; color: Qt.rgba(1, 1, 1, hrd.hovered ? 0.09 : 0) }
         Icone { anchors.centerIn: parent; width: 18; height: 18; nome: rd.glifo; cor: "white" }
