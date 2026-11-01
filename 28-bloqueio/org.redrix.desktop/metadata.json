@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Description": "Só a tela de bloqueio no estilo do macOS; todo o resto vem do shell padrão (X-Plasma-FallbackPackage)",
+        "Id": "org.redrix.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Redrix (tela de bloqueio do Mac)",
+        "Version": "6.8.2"
+    },
+    "KPackageStructure": "Plasma/Shell",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
+}
