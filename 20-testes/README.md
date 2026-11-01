@@ -12,6 +12,10 @@ ao estado original.
 - `central.sh` — Central de Controle (25 verificações).
 - `dock.sh` — Dock (abrir/encerrar app, menus, pilha, segurar com o dedo, chacoalhar o mouse).
 - `barra.sh` — maçã, Bateria, Wi-Fi e Central na barra (17 verificações).
+- `janelas.sh` (15), `alternador.sh` (4), `olhar.sh` (5), `finder.sh` (4), `gestos.sh` (11),
+  `hud.sh` (4), `notificacoes.sh` (8), `baloes.sh` (9), `selos.sh` (5), `menuapp.sh` (7),
+  `ilha-paginas.sh` (7), `dock-vorssaint.sh` (5). Todos passaram em 01/11, juntos: 147 verificações.
+- `andar X Y` (mouse.sh) vai até um ponto em passos curtos, sem pular — para hover que não pode se perder.
 - `fluidez.py` — mede a fluidez: Central, Dock, ilha e Apps aceitam `--perf` e registram o
   intervalo entre quadros; `dedo deslizar DX DY MS` move um mouse virtual a 125 Hz.
 

@@ -33,8 +33,8 @@ e gestos contam (o macOS 27 foi pensado para toque).
 - [x] Tela de bloqueio do Mac (28-bloqueio) — testada no greeter de teste e depois de verdade (a sessão bloqueou sozinha)
 - [x] Finder: Visualização Rápida na Barra de Espaço, ⌘I/⌘⌫/⌘↑ (5 + 4 verificações)
 - [x] Menus de contexto sem Atividades/Configurações da tela
-- [x] Reescritas do KDE: balões de notificação (servidor próprio, 9 verificações), selos do Dock (5), menu do app sem cortar no notch (aguardando teste com a tela desbloqueada)
-- [x] Vorssaint: saída por app, Dock minimiza/alterna, Notas, Sistema, Forçar Encerrar (encerrar todos/menos o da frente), prévia de janelas (títulos), Downloads na ilha, equalizador ao vivo — backends testados; telas aguardando desbloqueio
+- [x] Reescritas do KDE: balões de notificação (servidor próprio, 9 verificações), selos do Dock (5), menu do app sem cortar no notch (7)
+- [x] Vorssaint: saída por app, Dock minimiza/alterna, Notas, Sistema, Forçar Encerrar (encerrar todos/menos o da frente), prévia de janelas (títulos), Downloads na ilha, equalizador ao vivo — tudo testado com a tela em 01/11 (ver 20-testes)
 
 ## Ainda notado nos testes
 - Notificações: o popup do Plasma tem ícone à direita, X vermelho e barra de tempo; o Mac tem ícone à esquerda — só reescrevendo o applet de notificações
