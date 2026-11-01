@@ -11,7 +11,7 @@ qt_add_qml_module(vidro
     URI org.redrix.vidro
     VERSION 1.0
     PLUGIN_TARGET vidro
-    SOURCES vidro.h vidro.cpp
+    SOURCES vidro.h vidro.cpp menudbus.h menudbus.cpp
     QML_FILES Icone.qml
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/redrix/vidro
 )
