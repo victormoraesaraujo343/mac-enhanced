@@ -83,6 +83,13 @@ panels().forEach(function (p) {
   ordem.splice(rel.length ? ordem.indexOf(rel[0].id) : ordem.indexOf(bandeja) + 1, 0, st.id);
   p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", ordem.join(";"));
 });
+// nome do app em negrito: mostra o ÚLTIMO app ativo (clicar na barra dá foco ao painel; no Mac
+// o nome do app continua lá enquanto se usa o menu)
+panels().forEach(function (p) {
+  p.widgets("com.github.antroids.application-title-bar").forEach(function (w) {
+    w.currentConfigGroup = ["Behavior"]; w.writeConfig("widgetActiveTaskSource", 1); w.reloadConfig();
+  });
+});
 // menu do app próprio no lugar do appmenu do KDE (que cortava o último menu no meio, no notch)
 panels().forEach(function (p) {
   var velho = p.widgets("org.kde.plasma.appmenu");

@@ -11,7 +11,8 @@ confere "lê os menus do app da frente" 'espera "[[ \$(estado) == *\"|Dolphin|\"
 recorte menu-barra 0 0 900 34 >/dev/null
 ir 146 12; clicar; sleep 0.8
 confere "clicar em Arquivo abre o menu" '[[ $(estado) == *aberto=0 ]]'
-confere "o nome do app continua na barra (o menu não rouba o foco)" '[[ $(janela_ativa) == org.kde.dolphin ]]'
+recorte menu-nome 0 0 300 34 >/dev/null
+confere "o menu continua sendo o do app (Dolphin)" '[[ $(estado) == *"|Dolphin|"* ]]'
 recorte menu-arquivo 0 0 700 520 >/dev/null
 passar 62 0; sleep 0.6
 confere "passar sobre Editar troca de menu (como no Mac)" '[[ $(estado) == *aberto=1 ]]'
