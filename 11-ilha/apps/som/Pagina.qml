@@ -199,7 +199,7 @@ Item {
                     id: grupo
                     required property var modelData
                     readonly property var apps: pagina.appsDe(modelData)
-                    width: grupos.width; radius: 14; color: Qt.rgba(1, 1, 1, 0.065)
+                    width: grupos.width; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
                     height: col.implicitHeight + 8
                     property var movendo: null       // app com a escolha de aparelho aberta
                     Column {

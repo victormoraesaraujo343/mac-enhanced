@@ -33,7 +33,8 @@ Window {
     readonly property real respiro: 3                                  // respiro da pílula na barra de 32
     readonly property real barra: 26                                   // altura da pílula
     function ombro(h) { return 0 }                                     // sem as orelhas do notch
-    function raio(h) { return Math.min(h / 2, 24) }                    // pílula; aberta, cartão de 24
+    // pílula; aberta, concêntrica com os cartões das páginas (16) a 22 da borda: 16 + 22
+    function raio(h) { return Math.min(h / 2, 38) }
     readonly property real gutter: 72                                  // espaço dos botões redondos
 
     // ---- estado --------------------------------------------------------------------------------
@@ -645,7 +646,7 @@ Window {
         property string glifo
         property bool ligado: false
         signal clicado()
-        width: 28; height: 28; radius: 9
+        width: 28; height: 28; radius: 14   // círculo: folga de ~8 até a curva do canto (38)
         color: ligado ? Qt.rgba(1, 1, 1, 0.12) : hbt.hovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
         scale: tbt.pressed ? 0.965 : hbt.hovered ? 1.022 : 1
         Behavior on scale { SpringAnimation { spring: 4; damping: 0.7 } }
@@ -1056,11 +1057,11 @@ Window {
                 // faixa de cima (36): sem título; botões de página
                 Row {
                     id: topo
-                    y: 4; height: 28; spacing: 6
+                    y: 8; height: 28; spacing: 6
                     BotaoTopo { glifo: "squares-four"; ligado: win.secao === "secoes"; onClicado: win.secao = (win.secao === "secoes" ? (win.temMusica ? "musica" : "timer") : "secoes") }
                 }
                 Row {
-                    anchors.right: parent.right; y: 4; spacing: 6
+                    anchors.right: parent.right; y: 8; spacing: 6
                     BotaoTopo { visible: win.secaoMostrada === "prateleira" && prateleira.count > 0; glifo: "trash"; onClicado: { prateleira.clear(); win.salvarPrateleira() } }
                     BotaoTopo { visible: win.secaoMostrada === "musica" && win.temMusica; glifo: "quotes"; ligado: ajustes.mostrarLetras; onClicado: ajustes.mostrarLetras = !ajustes.mostrarLetras }
                     BotaoTopo { glifo: "caret-up"; onClicado: win.fechar() }

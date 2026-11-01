@@ -16,6 +16,7 @@ import org.kde.plasma.plasma5support as P5S
 import org.kde.plasma.private.volume as Vol
 import org.redrix.vidro
 import "../11-ilha/apps/som/aparelhos.js" as Aparelhos
+import "../11-ilha/apps/comum"
 
 Window {
     id: win
@@ -29,8 +30,10 @@ Window {
     readonly property real g: 12            // espaço entre blocos
     readonly property real margem: 12       // borda do painel até os blocos
     readonly property real largura: 4 * u + 3 * g           // 292
-    readonly property real raioBloco: u / 2                  // 32: pílulas e círculos
-    readonly property real raioPainel: raioBloco + margem    // 44: concêntrico com os blocos
+    // blocos em squircle de 28 (o contorno do Mac 27 equivale a um canto circular de ~22,5 pt, com
+    // trecho reto na lateral); botões avulsos de 64 continuam círculos
+    readonly property real raioBloco: 28
+    readonly property real raioPainel: raioBloco + margem    // 40: concêntrico com os blocos
     readonly property real circ: 36                          // círculo dentro da pílula
     readonly property real recuo: (u - circ) / 2             // 14
 
@@ -190,7 +193,7 @@ Window {
         id: rd
         property string icone
         signal clicado()
-        width: win.u; height: win.u
+        width: win.u; height: win.u; radius: width / 2
         scale: trd.pressed ? 0.94 : 1
         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         Simbolo { anchors.centerIn: parent; width: 26; height: 26; nome: rd.icone }
@@ -349,11 +352,8 @@ Window {
                 x: grade.c3; y: grade.l1; width: 2 * win.u + win.g; height: 2 * win.u + win.g
                 radius: 28
                 TapHandler { onTapped: { if (win.player && win.player.canRaise) { win.player.Raise(); win.sair() } } }
-                Rectangle {
-                    x: 14; y: 14; width: 40; height: 40; radius: 8; color: Qt.rgba(1, 1, 1, 0.10)
-                    Image { id: capa; anchors.fill: parent; source: win.player?.artUrl ?? ""; fillMode: Image.PreserveAspectCrop; visible: false }
-                    Kirigami.ShadowedTexture { anchors.fill: parent; radius: 8; color: "transparent"; source: capa.status === Image.Ready ? capa : null }
-                }
+                // capa concêntrica com o bloco: 28 − 14 de folga
+                Capa { x: 14; y: 14; width: 40; height: 40; raio: 14; url: win.player?.artUrl ?? ""; fundo: Qt.rgba(1, 1, 1, 0.10) }
                 Texto {
                     x: 12; y: 70; width: parent.width - 24; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                     text: win.player?.track || "Não Reproduzindo"; font.weight: Font.DemiBold

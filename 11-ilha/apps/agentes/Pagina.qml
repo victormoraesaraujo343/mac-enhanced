@@ -26,7 +26,7 @@ Item {
                 readonly property bool ativo: d?.estado === "trabalhando"
                 readonly property color tinta: ilha.tintas[modelData]
                 width: (parent.width - 10) / 2; height: parent.height
-                radius: 18; color: Qt.rgba(1, 1, 1, 0.065)
+                radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
                 Column {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 10; bottomMargin: 10 }
                     spacing: 6
