@@ -22,7 +22,8 @@ notify-send -a Teste "Silenciosa" "durante o Foco"; sleep 0.8
 confere "Foco (Não Perturbe) segura os balões" '[[ $(estado) != *Silenciosa* ]]'
 notify-send -u critical -a Teste "Critica" "passa mesmo no Foco"; sleep 0.8
 confere "críticas passam no Foco (como no Mac)" '[[ $(estado) == *Critica* ]]'
-systemctl --user stop foco.service; sleep 0.5
+systemctl --user stop foco.service; espera "[[ \$(estado) == *inibido=false* ]]"; sleep 0.8
+confere "as que chegaram no Foco não viram balão depois (vão para a Central)" '[[ $(estado) != *Silenciosa* ]]'
 qdbus6 org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications.CloseNotification 0 >/dev/null 2>&1
 # fecha a crítica (não some sozinha)
 ir 1300 90; for k in 1 2 3; do passar 4 2; sleep 0.1; done; sleep 0.4; passar -135 -49; sleep 0.3; clicar; sleep 0.5; ir 700 600

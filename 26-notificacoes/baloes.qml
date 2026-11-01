@@ -70,7 +70,7 @@ Window {
     ServicoDBus {
         nome: "org.redrix.Baloes"
         estado: NM.Server.valid + "|" + rep.count + "|" + titulos + "|inibido=" + win.naoPerturbe + "|servidor=" + NM.Server.inhibited
-        property string titulos: { let t = []; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) t.push(it.titulo) } return t.join(";") }
+        property string titulos: { let t = []; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && it.visible) t.push(it.titulo) } return t.join(";") }
     }
 
     Column {
@@ -92,8 +92,14 @@ Window {
                 readonly property var acoes: (model.actionNames || []).map((n, i) => ({ n: n, t: (model.actionLabels || [])[i] }))
                                                 .filter(a => a.n !== "default" && a.t)
                 width: coluna.width
-                height: cartao.height
+                height: doFoco ? 0 : cartao.height
                 function idx() { return noti.index(balao.index, 0) }
+                // chegou durante o Foco/Não Perturbe: no Mac ela vai só para a Central, sem balão
+                // (o filtro showAddedDuringInhibition do modelo não a tira sozinho)
+                readonly property bool doFoco: model.wasAddedDuringInhibition === true && !critica && !win.naoPerturbe
+                visible: !doFoco
+                Component.onCompleted: if (doFoco) Qt.callLater(() => noti.expire(balao.idx()))
+                Component.onCompleted: console.warn("balao", balao.titulo, "durante=", balao.model.wasAddedDuringInhibition)
 
                 AreaDeEntrada { anchors.fill: parent }
 
