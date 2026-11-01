@@ -28,4 +28,5 @@ fi
 # o PKGBUILD do MacTahoe às vezes falha na parte GTK; se falhar, comente o passo do GTK no
 # PKGBUILD (só a parte do KDE é usada aqui) e rode makepkg -si de novo
 # mactahoe-gtk-theme: rode num terminal de verdade; sem TERM (ssh sem tty) o instalador dele morre
-# no setterm, e como root (fakeroot) ele tenta gravar o gnome-theme-switcher em /usr/bin
+# no setterm; e o build grava um gnome-theme-switcher em ~/.local/bin e ~/.local/share/applications
+# (não serve no KDE: apague os dois depois)

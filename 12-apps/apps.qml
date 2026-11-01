@@ -61,12 +61,16 @@ Window {
                 try { const d = JSON.parse(dados["stdout"]); win.todos = d.apps; win.recentes = d.recentes; win.carregado = true } catch (e) {}
             }
             disconnectSource(fonte)
+            if (fonte.startsWith("setsid")) win.sair()   // o app já saiu deste processo: pode fechar
         }
     }
+    // setsid -f: o app abre fora deste processo; sem isso, o Apps fechava logo em seguida e levava
+    // junto o kioclient antes de o app abrir (só abria quando dava tempo)
     function abrirApp(a) {
-        exec.connectSource("kioclient exec '" + a.arquivo.replace(/'/g, "'\\''") + "'")
-        sair()
+        exec.connectSource("setsid -f kioclient exec '" + a.arquivo.replace(/'/g, "'\\''") + "' >/dev/null 2>&1 #" + Date.now())
+        garantia.start()
     }
+    Timer { id: garantia; interval: 1500; onTriggered: win.sair() }
     function sair() { if (!saida.running) saida.start() }
 
     // clique fora tira o foco: fecha (ignora a troca de foco logo ao abrir)
