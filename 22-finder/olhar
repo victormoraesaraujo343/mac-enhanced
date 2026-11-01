@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Visualização Rápida: olhar arquivo1 [arquivo2 …]. Se já estiver aberta, fecha (Espaço alterna).
+pkill -f "qml6 .*22-finder/olhar.qml" && exit 0
+export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+exec qml6 "$(dirname "$(readlink -f "$0")")/olhar.qml" -- "$@"

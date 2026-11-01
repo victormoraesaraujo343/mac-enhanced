@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/allfiles;inode/directory;
+Actions=olhar
+X-KDE-Priority=TopLevel
+
+[Desktop Action olhar]
+Name=Visualização Rápida
+Icon=view-preview
+Exec=@OLHAR@ %F

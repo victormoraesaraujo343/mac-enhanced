@@ -8,4 +8,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 pkill -x dolphin 2>/dev/null && sleep 1 || true
 python3 "$HERE/lugares.py"
 install -Dm644 "$HERE/dolphinui.rc" ~/.local/share/kxmlgui5/dolphin/dolphinui.rc
+# Visualização Rápida: comando, ação de contexto (o KIO exige que seja executável) e Espaço
+mkdir -p ~/.local/bin ~/.local/share/kio/servicemenus
+ln -sf "$HERE/olhar" ~/.local/bin/olhar
+sed "s|@OLHAR@|$HOME/.local/bin/olhar|" "$HERE/redrix-olhar.desktop" > ~/.local/share/kio/servicemenus/redrix-olhar.desktop
+chmod +x ~/.local/share/kio/servicemenus/redrix-olhar.desktop
 echo "pronto: abra o Dolphin"

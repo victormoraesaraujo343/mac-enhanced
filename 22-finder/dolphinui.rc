@@ -121,6 +121,8 @@
         <Action name="hamburger_menu" />
     </ToolBar>
     <ActionProperties scheme="Default">
+        <!-- Visualização Rápida (Quick Look) na Barra de Espaço, como no Finder -->
+        <Action name="servicemenu_redrix-olhar.desktop::olhar" shortcut="Space"/>
         <Action priority="0" name="go_back"/>
         <Action priority="0" name="go_forward"/>
         <Action priority="0" name="go_up"/>
