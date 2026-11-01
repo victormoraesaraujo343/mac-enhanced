@@ -7,4 +7,7 @@ python3 "$HERE/atalhos-livres.py"
 kpackagetool6 --type KWin/Script -u "$HERE/redrix-janelas" 2>/dev/null || kpackagetool6 --type KWin/Script -i "$HERE/redrix-janelas"
 kwriteconfig6 --file kwinrc --group Plugins --key redrix-janelasEnabled true
 qdbus6 org.kde.KWin /KWin reconfigure
+REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
+sed "s|@REPO@|$REPO|g" "$HERE/menu-verde.service" > ~/.config/systemd/user/menu-verde.service
+systemctl --user daemon-reload; systemctl --user enable --now menu-verde.service
 echo "atalhos: ⌘W ⌘Q ⌘M ⌘H ⌥⌘H; Mission Control: Ctrl+↑"

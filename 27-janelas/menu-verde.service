@@ -1,0 +1,14 @@
+[Unit]
+Description=Menu do botão verde (estilo macOS)
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+Environment=QT_FORCE_STDERR_LOGGING=1
+ExecStart=/usr/bin/qml6 @REPO@/27-janelas/menu-verde.qml
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

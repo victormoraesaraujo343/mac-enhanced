@@ -52,3 +52,30 @@ function folha(w) {
     ajustar();
 }
 workspace.windowAdded.connect(folha);
+
+registerShortcut("Redrix: centralizar", "Centralizar janela", "", () => {
+    const w = workspace.activeWindow;
+    if (!deApp(w)) return;
+    if (w.maximizable) w.setMaximize(false, false);
+    const a = workspace.clientArea(KWin.PlacementArea, w), g = w.frameGeometry;
+    const largura = Math.min(g.width, a.width * 0.75), altura = Math.min(g.height, a.height * 0.85);
+    w.frameGeometry = { x: Math.round(a.x + (a.width - largura) / 2), y: Math.round(a.y + (a.height - altura) / 2), width: largura, height: altura };
+});
+
+// botão verde: avisa o menu (menu-verde.qml) quando o cursor entra/sai dele na janela ativa.
+// MacTahoe: botões de 13 pt; o verde a 76 pt da borda esquerda e 18 pt do topo do quadro.
+const VERDE_X = 76, VERDE_Y = 18, RAIO = 9;
+let sobreVerde = false;
+workspace.cursorPosChanged.connect(() => {
+    const w = workspace.activeWindow, c = workspace.cursorPos;
+    let dentro = false, bx = 0, by = 0;
+    if (deApp(w) && !w.noBorder && !w.fullScreen && w.maximizable) {
+        bx = w.frameGeometry.x + VERDE_X; by = w.frameGeometry.y + VERDE_Y;
+        dentro = Math.hypot(c.x - bx, c.y - by) <= RAIO;
+    }
+    if (dentro !== sobreVerde) {
+        sobreVerde = dentro;
+        callDBus("org.redrix.MenuVerde", "/Hud", "org.redrix.Hud", "mostrar", dentro ? "entrou" : "saiu", 0,
+                 Math.round(bx) + "," + Math.round(by));
+    }
+});
