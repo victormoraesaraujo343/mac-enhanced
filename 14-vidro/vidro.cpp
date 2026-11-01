@@ -1,0 +1,211 @@
+#include "vidro.h"
+
+#include <KWindowEffects>
+#include <QHash>
+#include <QPainterPath>
+#include <QQuickWindow>
+
+namespace
+{
+// áreas registradas por janela e a última região enviada ao KWin (para não repetir)
+struct Estado {
+    QList<QPointer<AreaDeVidro>> areas;
+    QRegion enviada;
+    QRegion enviadaContraste;
+    QMetaObject::Connection conexao;
+};
+QHash<QQuickWindow *, Estado> &estados()
+{
+    static QHash<QQuickWindow *, Estado> h;
+    return h;
+}
+
+// a cada quadro, recalcula a região da janela; só fala com o KWin se mudou
+void atualizar(QQuickWindow *w)
+{
+    auto it = estados().find(w);
+    if (it == estados().end())
+        return;
+    QRegion r, rc;
+    for (const auto &a : std::as_const(it->areas)) {
+        if (!a || !a->isVisible() || a->opacity() <= 0.01)
+            continue;
+        const QRegion ra = a->regiao();
+        r += ra;
+        if (a->contraste())
+            rc += ra;
+    }
+    if (r != it->enviada) {
+        KWindowEffects::enableBlurBehind(w, !r.isEmpty(), r);
+        it->enviada = r;
+    }
+    if (rc != it->enviadaContraste) {
+        // contraste 1, intensidade 1, saturação 1.2: escurece e realça de leve o que está atrás
+        KWindowEffects::enableBackgroundContrast(w, !rc.isEmpty(), 1.0, 1.0, 1.2, rc);
+        it->enviadaContraste = rc;
+    }
+}
+}
+
+AreaDeVidro::AreaDeVidro(QQuickItem *parent)
+    : QQuickItem(parent)
+{
+}
+
+AreaDeVidro::~AreaDeVidro()
+{
+    trocarJanela(nullptr);
+}
+
+void AreaDeVidro::setRaio(qreal r)
+{
+    if (qFuzzyCompare(r, m_raio))
+        return;
+    m_raio = r;
+    Q_EMIT raioChanged();
+    if (m_janela)
+        m_janela->update();
+}
+
+void AreaDeVidro::setContraste(bool c)
+{
+    if (c == m_contraste)
+        return;
+    m_contraste = c;
+    Q_EMIT contrasteChanged();
+    if (m_janela)
+        m_janela->update();
+}
+
+QRegion AreaDeVidro::regiao() const
+{
+    // os quatro cantos mapeados para a cena (respeita escala/posição herdadas)
+    const QPointF a = mapToScene(QPointF(0, 0));
+    const QPointF b = mapToScene(QPointF(width(), height()));
+    const QRectF ret(a, b);
+    if (ret.width() < 1 || ret.height() < 1)
+        return {};
+    const qreal escala = ret.width() / qMax<qreal>(1, width());
+    qreal raio = m_raio < 0 ? qMin(ret.width(), ret.height()) / 2 : m_raio * escala;
+    raio = qMin(raio, qMin(ret.width(), ret.height()) / 2);
+    QPainterPath caminho;
+    caminho.addRoundedRect(ret, raio, raio);
+    return QRegion(caminho.toFillPolygon().toPolygon());
+}
+
+void AreaDeVidro::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    if (change == ItemSceneChange)
+        trocarJanela(value.window);
+    QQuickItem::itemChange(change, value);
+}
+
+void AreaDeVidro::trocarJanela(QQuickWindow *w)
+{
+    if (m_janela == w)
+        return;
+    if (m_janela) {
+        auto it = estados().find(m_janela);
+        if (it != estados().end()) {
+            it->areas.removeAll(this);
+            if (it->areas.isEmpty()) {
+                QObject::disconnect(it->conexao);
+                KWindowEffects::enableBlurBehind(m_janela, false);
+                KWindowEffects::enableBackgroundContrast(m_janela, false);
+                estados().erase(it);
+            }
+        }
+    }
+    m_janela = w;
+    if (!w)
+        return;
+    auto &e = estados()[w];
+    if (e.areas.isEmpty()) {
+        QQuickWindow *janela = w;
+        e.conexao = QObject::connect(w, &QQuickWindow::afterAnimating, w, [janela] { atualizar(janela); });
+    }
+    e.areas.append(this);
+    w->update();
+}
+
+// ---- AreaDeEntrada ------------------------------------------------------------------------------
+namespace
+{
+struct EstadoEntrada {
+    QList<QPointer<AreaDeEntrada>> areas;
+    QRegion enviada;
+    QMetaObject::Connection conexao;
+};
+QHash<QQuickWindow *, EstadoEntrada> &entradas()
+{
+    static QHash<QQuickWindow *, EstadoEntrada> h;
+    return h;
+}
+void atualizarEntrada(QQuickWindow *w)
+{
+    auto it = entradas().find(w);
+    if (it == entradas().end())
+        return;
+    QRegion r;
+    for (const auto &a : std::as_const(it->areas))
+        if (a && a->isVisible())
+            r += a->retangulo();
+    if (r.isEmpty())
+        r = QRect(0, 0, 1, 1);   // máscara vazia = janela inteira no Qt; 1 px é o mais perto de "nada"
+    if (r != it->enviada) {
+        w->setMask(r);
+        it->enviada = r;
+    }
+}
+}
+
+AreaDeEntrada::AreaDeEntrada(QQuickItem *parent)
+    : QQuickItem(parent)
+{
+}
+
+AreaDeEntrada::~AreaDeEntrada()
+{
+    trocarJanela(nullptr);
+}
+
+QRect AreaDeEntrada::retangulo() const
+{
+    const QPointF a = mapToScene(QPointF(0, 0));
+    const QPointF b = mapToScene(QPointF(width(), height()));
+    return QRectF(a, b).normalized().toAlignedRect();
+}
+
+void AreaDeEntrada::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    if (change == ItemSceneChange)
+        trocarJanela(value.window);
+    QQuickItem::itemChange(change, value);
+}
+
+void AreaDeEntrada::trocarJanela(QQuickWindow *w)
+{
+    if (m_janela == w)
+        return;
+    if (m_janela) {
+        auto it = entradas().find(m_janela);
+        if (it != entradas().end()) {
+            it->areas.removeAll(this);
+            if (it->areas.isEmpty()) {
+                QObject::disconnect(it->conexao);
+                m_janela->setMask(QRegion());
+                entradas().erase(it);
+            }
+        }
+    }
+    m_janela = w;
+    if (!w)
+        return;
+    auto &e = entradas()[w];
+    if (e.areas.isEmpty()) {
+        QQuickWindow *janela = w;
+        e.conexao = QObject::connect(w, &QQuickWindow::afterAnimating, w, [janela] { atualizarEntrada(janela); });
+    }
+    e.areas.append(this);
+    w->update();
+}

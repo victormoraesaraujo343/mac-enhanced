@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Category": "Application Launchers",
+        "Description": "Menu da maçã no estilo do macOS: Sobre, Ajustes, App Store, Forçar Encerrar, Repousar, Reiniciar, Desligar, Bloquear, Sair",
+        "Icon": "start-here-kde",
+        "Id": "org.redrix.maca",
+        "License": "GPL-3.0-or-later",
+        "Name": "Menu da maçã (macOS)",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

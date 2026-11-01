@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f4f7"/><stop offset="1" stop-color="#d6d7de"/>
+    </linearGradient>
+    <linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- squircle (curva contínua aproximada) -->
+  <path d="M64 6 C104 6 122 10 122 64 C122 118 104 122 64 122 C24 122 6 118 6 64 C6 10 24 6 64 6 Z" fill="url(#fundo)"/>
+  <path d="M64 6 C104 6 122 10 122 64 C122 118 104 122 64 122 C24 122 6 118 6 64 C6 10 24 6 64 6 Z" fill="none" stroke="#000" stroke-opacity="0.12" stroke-width="1"/>
+  <rect x="26" y="26" width="20" height="20" rx="6" fill="#ff5f57"/><rect x="54" y="26" width="20" height="20" rx="6" fill="#ff9f0a"/><rect x="82" y="26" width="20" height="20" rx="6" fill="#ffd60a"/><rect x="26" y="54" width="20" height="20" rx="6" fill="#30d158"/><rect x="54" y="54" width="20" height="20" rx="6" fill="#64d2ff"/><rect x="82" y="54" width="20" height="20" rx="6" fill="#0a84ff"/><rect x="26" y="82" width="20" height="20" rx="6" fill="#5e5ce6"/><rect x="54" y="82" width="20" height="20" rx="6" fill="#bf5af2"/><rect x="82" y="82" width="20" height="20" rx="6" fill="#ff375f"/>
+  <path d="M64 7 C103 7 121 11 121 50 L7 50 C7 11 25 7 64 7 Z" fill="url(#brilho)" opacity="0.35"/>
+</svg>

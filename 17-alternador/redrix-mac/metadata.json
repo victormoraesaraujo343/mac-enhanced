@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Description": "Alternador no estilo do ⌘Tab do macOS: um ícone grande por app, nome embaixo do escolhido",
+        "Icon": "preferences-system-windows-switcher-big-icons",
+        "Id": "redrix-mac",
+        "License": "GPL",
+        "Name": "macOS (⌘Tab)"
+    }
+}

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Dependências do visual Mac num Arch/CachyOS com KDE Plasma 6 (o resto do repo não usa sudo).
+# Pacotes oficiais com pacman; os do AUR com paru/yay (instale um deles antes).
+set -euo pipefail
+[[ $EUID -ne 0 ]] || { echo "rode SEM sudo (o script chama sudo/paru quando precisa)"; exit 1; }
+OFICIAIS=(
+  qt6-declarative qt6-shadertools qt6-5compat layer-shell-qt kirigami kirigami-addons libplasma
+  plasma5support plasma-workspace kdeplasma-addons kwindowsystem   # QML, layer-shell, Plasma
+  cmake extra-cmake-modules ninja                                   # compilar o 14-vidro
+  inter-font kvantum                                                # fonte e estilo dos apps
+  spectacle kcalc plasma-systemmonitor                              # atalhos da Central
+  python-pillow python-evdev ydotool                                # 20-testes (mouse/dedo reais)
+)
+AUR=(
+  mactahoe-plasma-theme-git                 # tema MacTahoe: cores, Plasma, ícones, cursor, Kvantum, decoração
+  plasma6-applets-panel-colorizer           # barra de cima transparente
+  plasma6-applets-application-title-bar     # nome do app em negrito na barra (como o do Mac)
+)
+sudo pacman -S --needed --noconfirm "${OFICIAIS[@]}"
+AJUDA=$(command -v paru || command -v yay || true)
+if [[ -n $AJUDA ]]; then
+  "$AJUDA" -S --needed --noconfirm "${AUR[@]}"
+else
+  echo "instale do AUR (paru ou yay): ${AUR[*]}"
+fi
+# o PKGBUILD do MacTahoe às vezes falha na parte GTK; se falhar, comente o passo do GTK no
+# PKGBUILD (só a parte do KDE é usada aqui) e rode makepkg -si de novo

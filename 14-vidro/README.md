@@ -1,0 +1,20 @@
+# 14 · Vidro (desfoque do KWin na forma exata, para QML)
+
+Módulo QML `org.redrix.vidro` em C++. `AreaDeVidro { raio: 44; contraste: true }` marca um
+retângulo arredondado; o módulo junta as áreas da janela e pede ao KWin desfoque (e ajuste de
+contraste) só nessas formas, acompanhando posição, escala e visibilidade a cada quadro.
+
+Serve para superfícies com o raio que o design pede (o diálogo do Plasma só desfoca na forma
+do tema). Usado pela Central de Controle.
+
+```bash
+bash ~/Documents/Projetos/redrix-visual-mac/14-vidro/compilar.sh   # instala em ~/.local/lib/qt6/qml
+```
+Os lançadores exportam `QML_IMPORT_PATH=~/.local/lib/qt6/qml`. Depende de qt6, kwindowsystem,
+cmake e ninja (todos já no CachyOS).
+
+## AreaDeEntrada
+Marca onde a janela recebe mouse e toque; fora da união das áreas visíveis, o clique passa para
+a janela de trás (`QWindow::setMask`, que no Wayland vira a região de entrada da superfície).
+O Dock usa isso para ter **tamanho fixo**: redimensionar uma superfície layer-shell a cada hover
+fazia o Dock "pular" gigante por um quadro quando o mouse entrava e saía rápido.

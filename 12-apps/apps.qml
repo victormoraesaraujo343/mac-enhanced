@@ -1,0 +1,240 @@
+// Apps: a janela "Aplicativos" do macOS 27 (a que substituiu o Launchpad), recriada para o KDE.
+// Medidas tiradas do print do macOS 27.2 (referencia-mac/01-apps.png, Retina 2x), em pt:
+//   janela 844×577, cantos 26; botão voltar 32×32 (raio 9) a 17/12 da borda; título 26 pt
+//   a 61 da borda; linha a 56; pílulas de 25 de altura (raio 8, texto 15, espaço 8) a 67;
+//   grade de 7 colunas com passo de 115, ícones de 60 a 46 da borda, rótulo 14 a 10 do ícone.
+// Superfície escura (preferência do Victor) com o desfoque do KWin na forma exata (14-vidro).
+// Digitar filtra, Enter abre o primeiro, Esc limpa a busca e depois fecha, clique fora fecha.
+// Rodar: apps-mac (alterna: abre, ou fecha se já estiver aberta)
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls as QQC
+import org.kde.plasma.plasma5support as P5S
+import org.kde.layershell as LayerShell
+import org.kde.kirigami as Kirigami
+import org.redrix.vidro
+
+Window {
+    id: win
+    // --perf: registra o intervalo entre quadros (ms) para medir a fluidez (20-testes/fluidez.py)
+    readonly property bool perf: Qt.application.arguments.indexOf("--perf") >= 0
+    property real ultimoQuadro: 0
+    onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1)); ultimoQuadro = t }
+    visible: true
+    color: "transparent"
+    flags: Qt.FramelessWindowHint
+    title: "Apps"
+    width: 844; height: 577
+
+    LayerShell.Window.scope: "apps-mac"
+    LayerShell.Window.layer: LayerShell.Window.LayerTop
+    LayerShell.Window.anchors: LayerShell.Window.AnchorNone
+    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
+
+    readonly property color rotulo: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color rotulo2: Qt.rgba(1, 1, 1, 0.55)
+    readonly property color separador: Qt.rgba(1, 1, 1, 0.10)
+    readonly property string fonte: "Inter"
+
+    property var todos: []
+    property var recentes: []
+    property bool carregado: false
+    property string categoria: ""         // "" = todos
+    property string busca: ""
+    readonly property var categorias: {
+        const ordem = ["Produtividade e Finanças", "Entretenimento", "Utilitários", "Redes Sociais", "Criatividade", "Informação e Leitura", "Desenvolvimento", "Outros"]
+        return ordem.filter(c => todos.some(a => a.categoria === c))
+    }
+    readonly property var filtrados: {
+        const b = busca.toLowerCase()
+        return todos.filter(a => (categoria === "" || a.categoria === categoria) && (b === "" || a.nome.toLowerCase().includes(b)))
+    }
+    readonly property var maisUsados: recentes.map(id => todos.find(a => a.id === id)).filter(a => a)
+
+    readonly property string script: Qt.resolvedUrl("apps.py").toString().replace("file://", "")
+    P5S.DataSource {
+        id: exec
+        engine: "executable"
+        connectedSources: ["python3 '" + win.script + "'"]
+        onNewData: (fonte, dados) => {
+            if (fonte.startsWith("python3")) {
+                try { const d = JSON.parse(dados["stdout"]); win.todos = d.apps; win.recentes = d.recentes; win.carregado = true } catch (e) {}
+            }
+            disconnectSource(fonte)
+        }
+    }
+    function abrirApp(a) {
+        exec.connectSource("kioclient exec '" + a.arquivo.replace(/'/g, "'\\''") + "'")
+        sair()
+    }
+    function sair() { if (!saida.running) saida.start() }
+
+    // clique fora tira o foco: fecha (ignora a troca de foco logo ao abrir)
+    property bool podeFechar: false
+    Timer { interval: 500; running: true; onTriggered: win.podeFechar = true }
+    onActiveChanged: if (!active && podeFechar) sair()
+    Component.onCompleted: requestActivate()
+
+    component Texto: Text { font.family: win.fonte; color: win.rotulo }
+
+    FocusScope {
+        id: raiz
+        anchors.fill: parent
+        focus: true
+        opacity: 0
+        scale: 0.96
+        Component.onCompleted: { entrada.start(); forceActiveFocus() }
+
+        // superfície escura com desfoque do KWin na mesma forma
+        AreaDeVidro { anchors.fill: parent; raio: 26; contraste: true }
+        Rectangle {
+            anchors.fill: parent; radius: 26
+            color: Qt.rgba(0.10, 0.10, 0.12, 0.66)
+            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09)
+        }
+
+        // abre com fade e leve aproximação; fecha rápido
+        ParallelAnimation {
+            id: entrada
+            NumberAnimation { target: raiz; property: "opacity"; to: 1; duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { target: raiz; property: "scale"; to: 1; duration: 240; easing.type: Easing.OutQuint }
+        }
+        ParallelAnimation {
+            id: saida
+            NumberAnimation { target: raiz; property: "opacity"; to: 0; duration: 130; easing.type: Easing.InCubic }
+            NumberAnimation { target: raiz; property: "scale"; to: 0.97; duration: 130; easing.type: Easing.InCubic }
+            onFinished: Qt.quit()
+        }
+
+        Keys.onPressed: (ev) => {
+            if (ev.key === Qt.Key_Escape) { if (win.busca || win.categoria) { win.busca = ""; win.categoria = "" } else win.sair() }
+            else if (ev.key === Qt.Key_Backspace) win.busca = win.busca.slice(0, -1)
+            else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) { if (win.filtrados.length) win.abrirApp(win.filtrados[0]) }
+            else if (ev.text && ev.text.trim() !== "" || (ev.text === " " && win.busca)) win.busca += ev.text
+            else return
+            ev.accepted = true
+        }
+
+        // ---- cabeçalho ----
+        Rectangle {   // voltar (com filtro) ou lupa (sem filtro): 32×32, raio 9
+            id: voltar
+            x: 17; y: 12; width: 32; height: 32; radius: 9
+            readonly property bool filtrando: win.categoria !== "" || win.busca !== ""
+            color: Qt.rgba(1, 1, 1, hv.hovered ? 0.14 : 0.08)
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Icone {
+                anchors.centerIn: parent; width: 18; height: 18
+                nome: voltar.filtrando ? "caret-left" : "magnifying-glass"; peso: "bold"; cor: win.rotulo
+            }
+            HoverHandler { id: hv }
+            TapHandler { onTapped: { win.categoria = ""; win.busca = "" } }
+        }
+        Texto {
+            x: 61; anchors.verticalCenter: voltar.verticalCenter
+            width: parent.width - x - 160; elide: Text.ElideRight
+            text: win.busca ? win.busca : (win.categoria || "Aplicativos")
+            font.pixelSize: 26; font.weight: Font.Normal
+            color: win.busca ? win.rotulo : Qt.rgba(1, 1, 1, 0.85)
+        }
+        Texto {
+            anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: voltar.verticalCenter
+            visible: !win.busca
+            text: "Digite para buscar"; font.pixelSize: 12; color: win.rotulo2
+        }
+        Rectangle { id: linha1; x: 19; y: 56; width: parent.width - 38; height: 1; color: win.separador }
+
+        // ---- pílulas de categoria ----
+        ListView {
+            id: pilulas
+            x: 19; y: 67; width: parent.width - 38; height: 25
+            orientation: ListView.Horizontal; spacing: 8; clip: true
+            visible: !win.busca
+            model: win.categorias
+            delegate: Rectangle {
+                required property string modelData
+                height: 25; width: tp.implicitWidth + 16; radius: 8
+                color: win.categoria === modelData ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, hp.hovered ? 0.14 : 0.08)
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Texto { id: tp; anchors.centerIn: parent; text: modelData; font.pixelSize: 15; color: Qt.rgba(1, 1, 1, 0.80) }
+                HoverHandler { id: hp }
+                TapHandler { onTapped: win.categoria = (win.categoria === modelData ? "" : modelData) }
+            }
+        }
+
+        // ---- grade: passo 115, ícones de 60 ----
+        Flickable {
+            id: rolagem
+            x: 0; y: win.busca ? 64 : 112
+            width: parent.width; height: parent.height - y - 6
+            contentHeight: conteudo.height + 24
+            clip: true
+            boundsBehavior: Flickable.DragOverBounds
+            QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
+
+            Column {
+                id: conteudo
+                x: (parent.width - 7 * 115) / 2; width: 7 * 115
+                spacing: 0
+                Grid {
+                    visible: !win.busca && !win.categoria && win.maisUsados.length > 0
+                    columns: 7
+                    Repeater { model: win.maisUsados.slice(0, 7); delegate: icone }
+                }
+                Item {   // divisória entre os mais usados e a lista completa
+                    visible: !win.busca && !win.categoria && win.maisUsados.length > 0
+                    width: parent.width; height: 19
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; x: 4; width: parent.width - 8; height: 1; color: win.separador }
+                }
+                Grid {
+                    columns: 7
+                    Repeater { model: win.filtrados; delegate: icone }
+                }
+                Texto {
+                    visible: win.carregado && win.filtrados.length === 0
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 60
+                    text: "Nenhum app encontrado"; font.pixelSize: 15; color: win.rotulo2
+                }
+            }
+        }
+
+        Component {
+            id: icone
+            Item {
+                id: cel
+                required property var modelData
+                width: 115; height: 108
+                // ícones que não são "squircle" ganham a base cinza arredondada, como no macOS 26/27
+                Item {
+                    id: img
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 10
+                    width: 60; height: 60
+                    scale: tc.pressed ? 0.92 : 1
+                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 3; radius: 13
+                        visible: base.precisa
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "#5b5b60" }
+                            GradientStop { position: 1; color: "#3a3a3e" }
+                        }
+                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                    }
+                    Kirigami.Icon {
+                        id: base
+                        readonly property bool precisa: cel.modelData.base === true
+                        anchors.centerIn: parent
+                        width: precisa ? 38 : 60; height: width
+                        roundToIconSize: false
+                        source: cel.modelData.icone
+                    }
+                }
+                Texto {
+                    anchors.horizontalCenter: parent.horizontalCenter; anchors.top: img.bottom; anchors.topMargin: 10
+                    width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                    text: cel.modelData.nome; font.pixelSize: 14
+                }
+                TapHandler { id: tc; onTapped: win.abrirApp(cel.modelData) }
+            }
+        }
+    }
+}

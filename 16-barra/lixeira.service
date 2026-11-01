@@ -1,0 +1,6 @@
+[Unit]
+Description=Atualiza o ícone da Lixeira do Dock
+
+[Service]
+Type=oneshot
+ExecStart=@REPO@/16-barra/lixeira-icone.sh

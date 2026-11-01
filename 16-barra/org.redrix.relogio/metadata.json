@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Category": "Date and Time",
+        "Description": "Data e hora da barra no estilo do macOS: \"Sáb 31 out  22:51\" em 13 pt",
+        "Icon": "preferences-system-time",
+        "Id": "org.redrix.relogio",
+        "License": "GPL-3.0-or-later",
+        "Name": "Relógio (macOS)",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

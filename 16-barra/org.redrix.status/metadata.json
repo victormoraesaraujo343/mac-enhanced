@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Category": "System Information",
+        "Description": "Bateria, Wi-Fi e Central de Controle na barra, como no macOS: cada item numa pílula com o mesmo hover e o mesmo estado de menu aberto",
+        "Icon": "preferences-system",
+        "Id": "org.redrix.status",
+        "License": "GPL-3.0-or-later",
+        "Name": "Status (macOS)",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

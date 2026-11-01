@@ -1,0 +1,9 @@
+[Unit]
+Description=Observa a Lixeira para trocar o ícone do Dock (vazia/cheia)
+
+[Path]
+PathChanged=%h/.local/share/Trash/files
+MakeDirectory=yes
+
+[Install]
+WantedBy=default.target

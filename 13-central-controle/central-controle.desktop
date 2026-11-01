@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Central de Controle
+Comment=Wi-Fi, Bluetooth, tela, som e mais
+Icon=central-controle
+Exec=central-controle
+NoDisplay=true

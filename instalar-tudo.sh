@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Instala o visual Mac inteiro, na ordem certa (sem sudo; dependências: 00-dependencias primeiro).
+# Pode rodar de novo: cada passo é idempotente e o backup da configuração original do KDE
+# (~/.config/antes-dock) só é feito na primeira vez.
+set -euo pipefail
+[[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
+R=$(cd "$(dirname "$0")" && pwd)
+passo() { echo; echo "==> $1"; shift; "$@"; }
+passo "Ícones Phosphor"          bash "$R/15-icones/instalar-icones.sh"
+passo "Módulo de vidro (C++)"    bash "$R/14-vidro/compilar.sh"
+passo "Tema e cores (MacTahoe)"  bash "$R/23-ajustes/instalar-ajustes.sh"
+passo "Central de Controle"      bash "$R/13-central-controle/instalar-central.sh"
+passo "Barra de cima"            bash "$R/16-barra/instalar-barra.sh"
+passo "Apps"                     bash "$R/12-apps/instalar-apps.sh"
+passo "Ilha"                     bash "$R/11-ilha/instalar-ilha.sh"
+passo "Dock"                     bash "$R/19-dock/instalar-dock.sh"
+passo "Alternador ⌘Tab"          bash "$R/17-alternador/instalar-alternador.sh"
+passo "Animações"                bash "$R/18-animacoes/aplicar-animacoes.sh"
+passo "Dolphin como Finder"      bash "$R/22-finder/instalar-finder.sh"
+echo; echo "pronto. Para testar: bash $R/20-testes/central.sh (e dock.sh, barra.sh)"

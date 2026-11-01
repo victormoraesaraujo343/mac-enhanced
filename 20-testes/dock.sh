@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Roteiro de teste do Dock (mouse e dedo reais). Prints em /tmp/testes/dock-*.png.
+cd "$(dirname "$0")"; source mouse.sh; iniciar; iniciar_dedo
+ok=0; falhou=0
+confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
+foto() { recorte "dock-$1" 250 600 1056 437 >/dev/null; }
+Y=996   # meio dos ícones parados
+FINDER=464; APPS=524; KONSOLE=764; VLC=884; DL=1031; LIXO=1092
+fora() { ir 778 400; sleep 0.4; }
+
+echo "== hover e ampliação"
+fora; foto parado
+ir $KONSOLE $Y; sleep 0.6; foto hover
+ir 778 880; sleep 0.6; foto acima   # acima do Dock: sem ampliação, o clique passa para trás
+fora
+
+echo "== chacoalhar o mouse em cima (o cursor cresce) e entrar/sair rápido"
+ir 778 990
+( sleep 0.2; for k in 1 2 3 4 5 6; do print "dock-chacoalho$k" >/dev/null; done ) &
+for k in $(seq 60); do passar 300 -60; sleep 0.012; passar -300 60; sleep 0.012; passar 0 150; sleep 0.01; passar 0 -150; done
+wait; fora
+
+echo "== abrir app pelo Dock (pula) e encerrar pelo menu"
+pkill -x vlc; sleep 0.5
+ir $VLC $Y; clicar; sleep 0.4; foto pulo; sleep 3
+confere "clique abre o VLC" 'pgrep -x vlc >/dev/null'
+fora; ir $VLC $Y; clicar dir; sleep 0.8; foto menu-app
+# "Encerrar" é a última linha do menu, logo acima do ícone
+ir $VLC $(( Y - 54 )); sleep 0.3; foto menu-app-encerrar; clicar; sleep 2
+confere "Encerrar fecha o VLC" '! pgrep -x vlc >/dev/null'
+
+echo "== menu do Lixo: Esc fecha; clique fora fecha"
+fora; ir $LIXO $Y; clicar dir; sleep 0.8; foto menu-lixo
+tecla 1:1 1:0; sleep 0.5; foto menu-lixo-esc
+ir $LIXO $Y; clicar dir; sleep 0.8; ir 300 400; clicar; sleep 0.6; foto menu-lixo-fora
+
+echo "== pilha de Downloads com o dedo"
+dedo toque $DL $Y; sleep 1; foto pilha
+dedo toque 300 300; sleep 0.8; foto pilha-fechada
+
+echo "== segurar o ícone (dedo) abre o menu, sem abrir o app"
+pkill -x vlc; sleep 0.5
+dedo segurar $VLC $Y 900; sleep 0.8; foto segurar
+confere "segurar não abre o app" '! pgrep -x vlc >/dev/null'
+tecla 1:1 1:0; sleep 0.4
+
+echo "== Apps com o dedo"
+pkill -f apps.qml; dedo toque $APPS $Y; sleep 2
+confere "toque no Apps abre a janela" 'pgrep -f apps.qml >/dev/null'
+tecla 1:1 1:0; sleep 0.6; pkill -f apps.qml
+
+fora
+echo; echo "resultado: $ok passaram, $falhou falharam"

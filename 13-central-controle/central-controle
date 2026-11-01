@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Abre a Central de Controle (sem argumentos) ou um menu da barra (--menu=wifi|bateria --x=ESQ --xd=DIR).
+# Clicar de novo no mesmo item fecha; clicar em outro item troca de menu (como na barra do Mac).
+modo=central
+for a in "$@"; do [[ $a == --menu=* ]] && modo=${a#--menu=}; done
+if pgrep -f "central.qml -- .*--modo=$modo( |$)" >/dev/null; then
+  pkill -f "central.qml -- .*--modo=$modo( |$)"; exit 0
+fi
+pkill -f "qml6 .*13-central-controle/central.qml"
+export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+exec qml6 "$(dirname "$(readlink -f "$0")")/central.qml" -- --modo="$modo" "$@"

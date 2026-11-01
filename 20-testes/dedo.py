@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Tela touch virtual para os testes (uinput, roda como root só durante o teste).
+O KWin vê um touchscreen de verdade (INPUT_PROP_DIRECT) e mapeia na tela inteira.
+Lê comandos de um FIFO (um por linha), em px lógicos da tela (1556×1037):
+  toque X Y                  toque rápido
+  segurar X Y MS             toque longo
+  arrastar X1 Y1 X2 Y2 MS    arrastar com um dedo
+  pinca X Y D1 D2 MS         dois dedos afastando/aproximando (D = distância entre eles)
+  deslizar DX DY MS          mouse virtual: move DX,DY em MS ms, um passo a cada 8 ms (125 Hz),
+                             movimento contínuo de verdade para medir a fluidez (o ydotool cria
+                             um processo por movimento e não passa de ~30 Hz)
+"""
+import os
+import sys
+import time
+
+from evdev import AbsInfo, UInput, ecodes as e
+
+LARG, ALT, MAX = 1556, 1037, 10000
+FIFO = sys.argv[1] if len(sys.argv) > 1 else "/tmp/dedo.fifo"
+DONO = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
+
+cap = {
+    e.EV_KEY: [e.BTN_TOUCH, e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP],
+    e.EV_ABS: [
+        (e.ABS_X, AbsInfo(0, 0, MAX, 0, 0, 40)), (e.ABS_Y, AbsInfo(0, 0, MAX, 0, 0, 40)),
+        (e.ABS_MT_SLOT, AbsInfo(0, 0, 9, 0, 0, 0)), (e.ABS_MT_TRACKING_ID, AbsInfo(0, 0, 65535, 0, 0, 0)),
+        (e.ABS_MT_POSITION_X, AbsInfo(0, 0, MAX, 0, 0, 40)), (e.ABS_MT_POSITION_Y, AbsInfo(0, 0, MAX, 0, 0, 40)),
+    ],
+}
+# id próprio: o padrão 0001:0001 é o do teclado interno, e o keyd capturaria o aparelho
+ui = UInput(cap, name="redrix dedo de teste", vendor=0x7272, product=0x0001, input_props=[e.INPUT_PROP_DIRECT])
+ident = 100
+mouse = UInput({e.EV_REL: [e.REL_X, e.REL_Y], e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT]},
+               name="redrix mouse de teste", vendor=0x7272, product=0x0002)
+
+
+def px(x, y):
+    return int(float(x) * MAX / LARG), int(float(y) * MAX / ALT)
+
+
+def dedos(pontos, n=None):
+    """pontos: (slot, x, y) move/encosta, (slot, None) levanta; n = dedos na tela depois do quadro.
+    Tudo num quadro só (um SYN), como um touchscreen de verdade manda."""
+    global ident
+    for p in pontos:
+        ui.write(e.EV_ABS, e.ABS_MT_SLOT, p[0])
+        if p[1] is None:
+            ui.write(e.EV_ABS, e.ABS_MT_TRACKING_ID, -1)
+            continue
+        if len(p) > 3:   # encostando agora
+            ident += 1
+            ui.write(e.EV_ABS, e.ABS_MT_TRACKING_ID, ident)
+        x, y = px(p[1], p[2])
+        ui.write(e.EV_ABS, e.ABS_MT_POSITION_X, x)
+        ui.write(e.EV_ABS, e.ABS_MT_POSITION_Y, y)
+        if p[0] == 0:
+            ui.write(e.EV_ABS, e.ABS_X, x)
+            ui.write(e.EV_ABS, e.ABS_Y, y)
+    if n is not None:
+        ui.write(e.EV_KEY, e.BTN_TOUCH, 1 if n else 0)
+        ui.write(e.EV_KEY, e.BTN_TOOL_FINGER, 1 if n == 1 else 0)
+        ui.write(e.EV_KEY, e.BTN_TOOL_DOUBLETAP, 1 if n == 2 else 0)
+    ui.syn()
+
+
+def passos(ms):
+    n = max(2, int(float(ms) / 12))
+    return n, float(ms) / 1000 / n
+
+
+def executar(c):
+    if c[0] == "toque":
+        dedos([(0, c[1], c[2], "novo")], 1); time.sleep(0.06)
+        dedos([(0, None)], 0)
+    elif c[0] == "segurar":
+        dedos([(0, c[1], c[2], "novo")], 1); time.sleep(float(c[3]) / 1000)
+        dedos([(0, None)], 0)
+    elif c[0] == "arrastar":
+        x1, y1, x2, y2 = map(float, c[1:5]); n, dt = passos(c[5])
+        dedos([(0, x1, y1, "novo")], 1)
+        for i in range(1, n + 1):
+            time.sleep(dt); dedos([(0, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)])
+        time.sleep(0.03); dedos([(0, None)], 0)
+    elif c[0] == "deslizar":
+        dx, dy, ms = float(c[1]), float(c[2]), float(c[3])
+        n = max(1, int(ms / 8)); ax = ay = 0.0
+        for i in range(1, n + 1):
+            tx, ty = dx * i / n, dy * i / n
+            mx, my = int(round(tx - ax)), int(round(ty - ay)); ax += mx; ay += my
+            if mx: mouse.write(e.EV_REL, e.REL_X, mx)
+            if my: mouse.write(e.EV_REL, e.REL_Y, my)
+            mouse.syn(); time.sleep(0.008)
+    elif c[0] == "pinca":
+        x, y, d1, d2 = map(float, c[1:5]); n, dt = passos(c[5])
+        dedos([(0, x - d1 / 2, y, "novo"), (1, x + d1 / 2, y, "novo")], 2)
+        for i in range(1, n + 1):
+            d = d1 + (d2 - d1) * i / n
+            time.sleep(dt); dedos([(0, x - d / 2, y), (1, x + d / 2, y)])
+        dedos([(0, None), (1, None)], 0)
+
+
+if os.path.exists(FIFO):
+    os.remove(FIFO)
+os.mkfifo(FIFO, 0o600)
+os.chown(FIFO, DONO, DONO)
+while True:
+    with open(FIFO) as f:
+        for linha in f:
+            c = linha.split()
+            if c and c[0] == "sair":
+                ui.close(); mouse.close(); os.remove(FIFO); sys.exit(0)
+            if c:
+                print("cmd", c, flush=True)
+                executar(c)

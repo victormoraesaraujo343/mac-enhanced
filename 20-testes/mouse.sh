@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Camada de teste: mouse e teclado DE VERDADE no notebook (ydotool via uinput) + leitura da posição
+# do cursor (script do KWin) + prints (spectacle). Usado pelos roteiros em 20-testes/*.sh.
+#   source mouse.sh; iniciar; ir 778 1000; clicar; print nome
+# Toque: iniciar_dedo; dedo toque X Y (dedo.py cria um touchscreen virtual).
+# O ydotoold roda como root só durante os testes (parar: encerrar) e não fica instalado como serviço.
+export YDOTOOL_SOCKET=/tmp/.ydotool_socket
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} QT_QPA_PLATFORM=wayland
+# o KWin da sessão (wayland-0 costuma ser do SDDM/Xwayland; pega o socket mais novo)
+export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-$(cd "$XDG_RUNTIME_DIR" && command ls -t wayland-? 2>/dev/null | head -1)}
+export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}
+# o ambiente da sessão gráfica (tema de plataforma do KDE, XDG_CURRENT_DESKTOP…): sem ele, apps
+# abertos pelo teste saem sem as cores/fontes do sistema e parecem quebrados
+while IFS= read -r linha; do
+  case ${linha%%=*} in QT_*|XDG_CURRENT_DESKTOP|XDG_SESSION_*|KDE_*|GTK_*|XCURSOR_*|PATH|DISPLAY|XAUTHORITY) export "$linha" ;; esac
+done < <(systemctl --user show-environment 2>/dev/null)
+export QT_QPA_PLATFORM=wayland PATH="$HOME/.local/bin:$PATH"
+SAIDA=${SAIDA:-/tmp/testes}
+mkdir -p "$SAIDA"
+
+iniciar() {
+  if [[ ! -S $YDOTOOL_SOCKET ]]; then
+    sudo -n setsid -f ydotoold --socket-path="$YDOTOOL_SOCKET" --socket-own="$(id -u):$(id -g)" >/dev/null 2>&1
+    sleep 1.5
+  fi
+  # o aparelho virtual sem aceleração: 1 unidade = 1 px lógico
+  local d n
+  for d in $(qdbus6 org.kde.KWin | grep InputDevice/event); do
+    n=$(qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Get org.kde.KWin.InputDevice name 2>/dev/null)
+    if [[ $n == "ydotoold virtual device" ]]; then
+      qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice pointerAccelerationProfileFlat true
+      qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice pointerAcceleration 0
+    fi
+  done
+  echo 'print("CURSOR " + workspace.cursorPos.x + " " + workspace.cursorPos.y);' > /tmp/cursor.js
+}
+encerrar() { sudo -n pkill -x ydotoold; rm -f "$YDOTOOL_SOCKET"; [[ -p /tmp/dedo.fifo ]] && echo sair > /tmp/dedo.fifo; }
+
+# ---- dedo (touchscreen virtual, dedo.py) ----
+iniciar_dedo() {
+  [[ -p /tmp/dedo.fifo ]] && return
+  sudo -n setsid -f python3 "$(dirname "${BASH_SOURCE[0]}")/dedo.py" /tmp/dedo.fifo "$(id -u)" >/tmp/dedo.log 2>&1
+  local i; for i in $(seq 30); do [[ -p /tmp/dedo.fifo ]] && break; sleep 0.1; done; sleep 1
+  # o mouse virtual sem aceleração, como o do ydotool
+  local d n
+  for d in $(qdbus6 org.kde.KWin | grep InputDevice/event); do
+    n=$(qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Get org.kde.KWin.InputDevice name 2>/dev/null)
+    if [[ $n == "redrix mouse de teste" ]]; then
+      qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice pointerAccelerationProfileFlat true
+      qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice pointerAcceleration 0
+    fi
+  done
+}
+dedo() { echo "$*" > /tmp/dedo.fifo; }   # dedo toque X Y | segurar X Y MS | arrastar X1 Y1 X2 Y2 MS | pinca X Y D1 D2 MS
+
+pos() {   # imprime "x y" do cursor
+  local id
+  id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/cursor.js "cursor$RANDOM")
+  qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run
+  sleep 0.15
+  qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.stop
+  journalctl --user -n 30 -o cat | grep '^CURSOR\|js: CURSOR' | tail -1 | grep -oE '[0-9.]+ [0-9.]+$'
+}
+ir() {    # ir X Y  (px lógicos da tela), confere onde chegou
+  local x y
+  ydotool mousemove --absolute -x 0 -y 0
+  read -r x y < <(pos)
+  ydotool mousemove -x $(( $1 - ${x%.*} )) -y $(( $2 - ${y%.*} ))
+  sleep 0.05
+}
+passar() { ydotool mousemove -x "$1" -y "$2"; }   # movimento relativo (para hover contínuo)
+clicar() {  # clicar [esq|dir]
+  case ${1:-esq} in dir) ydotool click 0xC1 ;; *) ydotool click 0xC0 ;; esac
+}
+janela_ativa() {   # classe da janela ativa (KWin)
+  echo 'print("ATIVA " + (workspace.activeWindow ? workspace.activeWindow.resourceClass : "-"));' > /tmp/ativa-classe.js
+  local id; id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/ativa-classe.js "ativa$RANDOM")
+  qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run; sleep 0.15
+  qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.stop
+  journalctl --user -n 30 -o cat | grep 'ATIVA ' | tail -1 | awk '{print $NF}'
+}
+# Teclas de verdade. Proteção: com um terminal em foco, só deixa passar Esc (1:x) — um teste
+# digitou "@s calc" no Konsole do Victor em 01/11 (foi apagado sem executar nada).
+tecla() {
+  if [[ "$*" != "1:1 1:0" ]]; then
+    case $(janela_ativa) in *konsole*|*terminal*|*kitty*|*alacritty*) echo "tecla bloqueada: terminal em foco"; return 1 ;; esac
+  fi
+  ydotool key "$@"
+}   # ex.: tecla 1:1 1:0  (Esc)
+print() {  # o spectacle grava em segundo plano: espera o arquivo aparecer
+  rm -f "$SAIDA/$1.png"; spectacle -b -n -f -o "$SAIDA/$1.png" >/dev/null 2>&1
+  local i; for i in $(seq 40); do [[ -s $SAIDA/$1.png ]] && break; sleep 0.1; done; sleep 0.1
+  echo "$SAIDA/$1.png"
+}
+recorte() { # recorte nome x y w h  -> print só da região (px lógicos; a tela é 1,45×)
+  local f; f=$(print "$1-cheio"); python3 - "$f" "$SAIDA/$1.png" "$2" "$3" "$4" "$5" <<'P'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]); s = im.width / 1556
+x, y, w, h = (float(v) * s for v in sys.argv[3:7])
+im.crop((int(x), int(y), int(x + w), int(y + h))).save(sys.argv[2])
+P
+  rm -f "$f"; echo "$SAIDA/$1.png"
+}
