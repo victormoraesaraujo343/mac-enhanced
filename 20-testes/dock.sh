@@ -44,6 +44,18 @@ dedo segurar $VLC $Y 900; sleep 0.8; foto segurar
 confere "segurar não abre o app" '! pgrep -x vlc >/dev/null'
 tecla 1:1 1:0; sleep 0.4
 
+echo "== arrastar para reordenar (dedo) e para fora (mouse); a configuração volta no fim"
+C=~/.config/QtProject/"Qml Runtime.conf"; cp "$C" /tmp/dock-conf.teste
+ordem() { grep fixos "$C" | tr "," "\n" | sed "s/.*applications://" | tr '\n' ' '; }
+fora; dedo arrastar $VLC $Y 584 $Y 700; sleep 1.5
+confere "arrastar muda a ordem e grava" '[[ $(ordem) == *"apps-mac.desktop vlc.desktop firefox"* ]]'
+fora; ir 884 1020; ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
+sleep 0.3; foto remover; ydotool click 0x80; sleep 1.5
+confere "arrastar para fora tira do Dock" '! ordem | grep -q firefox'
+fora; foto depois-remover
+systemctl --user stop dock; cp /tmp/dock-conf.teste "$C"; systemctl --user start dock; sleep 3
+confere "configuração restaurada" '[[ $(ordem) == *"localsend_app.desktop vlc.desktop"* ]]'
+
 echo "== Apps com o dedo"
 pkill -f apps.qml; dedo toque $APPS $Y; sleep 2
 confere "toque no Apps abre a janela" 'pgrep -f apps.qml >/dev/null'
