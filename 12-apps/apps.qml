@@ -5,7 +5,9 @@
 //   grade de 7 colunas com passo de 115, ícones de 60 a 46 da borda, rótulo 14 a 10 do ícone.
 // Superfície escura (preferência do Victor) com o desfoque do KWin na forma exata (14-vidro).
 // Digitar filtra, Enter abre o primeiro, Esc limpa a busca e depois fecha, clique fora fecha.
-// Rodar: apps-mac (alterna: abre, ou fecha se já estiver aberta)
+// Residente (apps.service, --residente): o processo fica carregado e só mostra/esconde a janela,
+// então abre na hora e com a lista pronta; ao esconder, solta a parte gráfica (releaseResources).
+// apps-mac alterna pelo DBus (org.redrix.Apps); sem o serviço, abre um processo avulso como antes.
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls as QQC
@@ -20,7 +22,8 @@ Window {
     readonly property bool perf: Qt.application.arguments.indexOf("--perf") >= 0
     property real ultimoQuadro: 0
     onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1)); ultimoQuadro = t }
-    visible: true
+    readonly property bool residente: Qt.application.arguments.indexOf("--residente") >= 0
+    visible: !residente
     color: "transparent"
     flags: Qt.FramelessWindowHint
     title: "Apps"
@@ -55,9 +58,9 @@ Window {
     P5S.DataSource {
         id: exec
         engine: "executable"
-        connectedSources: ["python3 '" + win.script + "'"]
+        connectedSources: ["python3 '" + win.script + "'"]   // ao iniciar; residente, de novo a cada vez que abre
         onNewData: (fonte, dados) => {
-            if (fonte.startsWith("python3")) {
+            if (fonte.startsWith("python3 '")) {
                 try { const d = JSON.parse(dados["stdout"]); win.todos = d.apps; win.recentes = d.recentes; win.carregado = true } catch (e) {}
             }
             disconnectSource(fonte)
@@ -71,13 +74,26 @@ Window {
         garantia.start()
     }
     Timer { id: garantia; interval: 1500; onTriggered: win.sair() }
-    function sair() { if (!saida.running) saida.start() }
+    function sair() { if (!saida.running && win.visible) saida.start() }
+    function mostrar() {
+        garantia.stop(); saida.stop()
+        busca = ""; categoria = ""; podeFechar = false; atrasoFechar.restart()
+        raiz.opacity = 0; raiz.scale = 0.96
+        visible = true; requestActivate(); raiz.forceActiveFocus(); entrada.restart()
+        // a lista mostrada é a da memória; atualiza em segundo plano (app instalado/removido)
+        exec.connectSource("python3 '" + win.script + "' #" + Date.now())
+    }
+    ServicoDBus {
+        nome: "org.redrix.Apps"
+        estado: win.visible ? "aberta" : "fechada"
+        onChamada: (tipo) => { if (tipo === "alternar") win.visible && !saida.running ? win.sair() : win.mostrar() }
+    }
 
     // clique fora tira o foco: fecha (ignora a troca de foco logo ao abrir)
     property bool podeFechar: false
-    Timer { interval: 500; running: true; onTriggered: win.podeFechar = true }
+    Timer { id: atrasoFechar; interval: 500; running: true; onTriggered: win.podeFechar = true }
     onActiveChanged: if (!active && podeFechar) sair()
-    Component.onCompleted: requestActivate()
+    Component.onCompleted: if (!residente) requestActivate()
 
     component Texto: Text { font.family: win.fonte; color: win.rotulo }
 
@@ -87,7 +103,7 @@ Window {
         focus: true
         opacity: 0
         scale: 0.96
-        Component.onCompleted: { entrada.start(); forceActiveFocus() }
+        Component.onCompleted: if (!win.residente) { entrada.start(); forceActiveFocus() }
 
         // superfície escura com desfoque do KWin na mesma forma
         AreaDeVidro { anchors.fill: parent; raio: 26; contraste: true }
@@ -107,7 +123,7 @@ Window {
             id: saida
             NumberAnimation { target: raiz; property: "opacity"; to: 0; duration: 130; easing.type: Easing.InCubic }
             NumberAnimation { target: raiz; property: "scale"; to: 0.97; duration: 130; easing.type: Easing.InCubic }
-            onFinished: Qt.quit()
+            onFinished: { if (win.residente) { win.visible = false; win.releaseResources() } else Qt.quit() }
         }
 
         Keys.onPressed: (ev) => {

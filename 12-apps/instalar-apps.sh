@@ -8,4 +8,8 @@ ln -sf "$HERE/apps-mac" ~/.local/bin/apps-mac
 sed "s|^Exec=.*|Exec=$HOME/.local/bin/apps-mac|" "$HERE/apps-mac.desktop" > ~/.local/share/applications/apps-mac.desktop
 install -Dm644 "$HERE/apps-mac.svg" ~/.local/share/icons/hicolor/scalable/apps/apps-mac.svg
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
-echo "Apps instalado: ~/.local/bin/apps-mac"
+# residente: abre na hora (o processo fica carregado e só mostra/esconde a janela)
+REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
+sed "s|@REPO@|$REPO|g" "$HERE/apps.service" > ~/.config/systemd/user/apps.service
+systemctl --user daemon-reload; systemctl --user enable --now apps.service
+echo "Apps instalado: ~/.local/bin/apps-mac (residente: apps.service)"

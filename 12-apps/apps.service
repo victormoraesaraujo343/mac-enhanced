@@ -1,0 +1,17 @@
+[Unit]
+Description=Apps (janela de aplicativos, residente)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+# menos arenas de memória do glibc: o processo fica parado a maior parte do tempo
+Environment=MALLOC_ARENA_MAX=2
+# desenho por software: sem o driver de vídeo carregado, 112 MB em vez de 168, e a animação de
+# abrir ficou até mais lisa (18 ms por quadro contra 30); o desfoque continua sendo do KWin
+Environment=QT_QUICK_BACKEND=software
+ExecStart=/usr/bin/qml6 @REPO@/12-apps/apps.qml -- --residente
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

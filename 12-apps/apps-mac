@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Abre a janela Apps; se já estiver aberta, fecha (como clicar de novo no ícone do Dock).
+# Abre/fecha a janela Apps. Com o serviço residente (apps.service), só alterna pelo DBus: abre na
+# hora. Sem ele, abre um processo avulso (e fecha se já houver um aberto).
+if busctl --user status org.redrix.Apps >/dev/null 2>&1; then
+  exec qdbus6 org.redrix.Apps /Hud org.redrix.Hud.mostrar alternar 0 "" >/dev/null
+fi
 pkill -f "qml6 .*12-apps/apps.qml" && exit 0
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec qml6 "$(dirname "$(readlink -f "$0")")/apps.qml"
