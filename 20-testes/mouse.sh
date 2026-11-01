@@ -56,7 +56,11 @@ restaurar_areas() {
   done
 }
 encerrar() {
-  restaurar_areas sudo -n pkill -f "ydotoold --socket-path"; rm -f "$YDOTOOL_SOCKET"; [[ -p /tmp/dedo.fifo ]] && echo sair > /tmp/dedo.fifo; }
+  restaurar_areas
+  sudo -n pkill -f "ydotoold --socket-path"; rm -f "$YDOTOOL_SOCKET"
+  [[ -p /tmp/dedo.fifo ]] && echo sair > /tmp/dedo.fifo
+  return 0
+}
 
 # ---- dedo (touchscreen virtual, dedo.py) ----
 iniciar_dedo() {
