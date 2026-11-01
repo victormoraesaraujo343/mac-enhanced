@@ -9,8 +9,9 @@ REPO=$(cd "$HERE/.." && pwd)
 mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/ilha.service" > ~/.config/systemd/user/ilha.service
 sed "s|@REPO@|$REPO|g" "$HERE/eq.service" > ~/.config/systemd/user/redrix-eq.service   # a ilha liga só com música
+sed "s|@REPO@|$REPO|g" "$HERE/dados.service" > ~/.config/systemd/user/ilha-dados.service   # downloads e agentes (inotify)
 systemctl --user daemon-reload
-systemctl --user enable ilha.service; systemctl --user restart ilha.service
+systemctl --user enable ilha.service ilha-dados.service; systemctl --user restart ilha.service ilha-dados.service
 # ⌘⇧Espaço abre/fecha a ilha
 mkdir -p ~/.local/share/applications; cp "$HERE/redrix-ilha.desktop" ~/.local/share/applications/
 python3 - <<'PY'

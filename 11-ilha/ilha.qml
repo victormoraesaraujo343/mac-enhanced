@@ -265,6 +265,7 @@ Window {
     property alias relogio: timer
     Component.onCompleted: {
         cartaoMostrado = cartaoAtual
+        rodarComando("systemctl --user kill -s HUP ilha-dados.service")   // pede downloads e agentes
         for (const arg of Qt.application.arguments)
             if (arg.startsWith("--secao=")) { const s = arg.slice(8); abrir(false); secao = s }
         try { JSON.parse(ajustes.prateleiraJson).forEach(u => prateleira.append({ url: u })) } catch (e) {}
@@ -301,12 +302,7 @@ Window {
     readonly property bool agenteTrabalhando: (agentes.claude?.estado === "trabalhando") || (agentes.codex?.estado === "trabalhando")
     property var inicioTrabalho: ({})
     readonly property string scriptAgentes: Qt.resolvedUrl("agentes.py").toString().replace("file://", "")
-    P5S.DataSource {
-        engine: "executable"
-        interval: 5000
-        connectedSources: ["python3 '" + win.scriptAgentes + "'"]
-        onNewData: (fonte, dados) => { try { win.atualizarAgentes(JSON.parse(dados["stdout"])) } catch (e) {} }
-    }
+    // agentes e downloads chegam do dados.py (ilha-dados.service) pelo DBus, só quando mudam
     // limites do Claude (sessão de 5 h e semana) pelo próprio Claude Code (limites.py), a cada 5 min
     // --teste-limites: valores de exemplo (o notebook ainda não tem login no Claude Code)
     property var limitesClaude: Qt.application.arguments.indexOf("--teste-limites") >= 0
@@ -389,15 +385,14 @@ Window {
     property var dlTaxa: ({})
     readonly property bool baixando: dl.andamento.length > 0
     readonly property string scriptDownloads: Qt.resolvedUrl("downloads.py").toString().replace("file://", "")
-    P5S.DataSource {
-        engine: "executable"
-        interval: 2000
-        connectedSources: ["python3 '" + win.scriptDownloads + "'"]
-        onNewData: (fonte, dados) => {
+    property real dlHora: 0
+    function receberDownloads(texto) {
+        {
             try {
-                const d = JSON.parse(dados["stdout"]), antes = win.dl
+                const d = JSON.parse(texto), antes = win.dl
+                const agora = Date.now(), dt = Math.max(0.5, (agora - (win.dlHora || agora - 1000)) / 1000); win.dlHora = agora
                 const taxa = {}
-                for (const a of d.andamento) taxa[a.nome] = Math.max(0, (a.bytes - (win.dlBytes[a.nome] ?? a.bytes)) / 2)
+                for (const a of d.andamento) taxa[a.nome] = Math.max(0, (a.bytes - (win.dlBytes[a.nome] ?? a.bytes)) / dt)
                 const b = {}; for (const a of d.andamento) b[a.nome] = a.bytes
                 // terminou: estava em andamento e agora aparece entre os prontos
                 for (const a of antes.andamento)
@@ -746,6 +741,8 @@ Window {
         estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
         onChamada: (tipo, valor, texto) => {
             if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() }
+            else if (tipo === "downloads") win.receberDownloads(texto)
+            else if (tipo === "agentes") { try { win.atualizarAgentes(JSON.parse(texto)) } catch (e) {} }
             else if (tipo === "alternar") win.aberta ? win.fechar() : win.abrir(false)     // atalho de teclado
         }
     }

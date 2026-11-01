@@ -1,0 +1,12 @@
+[Unit]
+Description=Ilha: downloads e agentes, sem consulta periódica (inotify)
+PartOf=graphical-session.target
+After=ilha.service
+
+[Service]
+ExecStart=/usr/bin/python3 @REPO@/11-ilha/dados.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

@@ -21,25 +21,32 @@ def pasta_downloads():
 
 
 TEMP = (".part", ".crdownload", ".download", ".partial")
-d = pasta_downloads()
-andamento, recentes = [], []
-agora = time.time()
-try:
-    nomes = os.listdir(d)
-except OSError:
-    nomes = []
-emAndamento = {n.rsplit(".", 1)[0] for n in nomes if n.endswith(TEMP)}
-for n in nomes:
-    if n.startswith("."):
-        continue
-    c = os.path.join(d, n)
+
+
+def estado():
+    d = pasta_downloads()
+    andamento, recentes = [], []
+    agora = time.time()
     try:
-        st = os.stat(c)
+        nomes = os.listdir(d)
     except OSError:
-        continue
-    if n.endswith(TEMP):
-        andamento.append({"nome": n.rsplit(".", 1)[0], "bytes": st.st_size})
-    elif os.path.isfile(c) and n not in emAndamento and agora - st.st_mtime < 86400 and st.st_size > 0:
-        recentes.append({"nome": n, "url": "file://" + urllib.parse.quote(c), "bytes": st.st_size, "quando": st.st_mtime})
-recentes.sort(key=lambda r: -r["quando"])
-print(json.dumps({"andamento": andamento, "recentes": recentes[:6]}, ensure_ascii=False))
+        nomes = []
+    emAndamento = {n.rsplit(".", 1)[0] for n in nomes if n.endswith(TEMP)}
+    for n in nomes:
+        if n.startswith("."):
+            continue
+        c = os.path.join(d, n)
+        try:
+            st = os.stat(c)
+        except OSError:
+            continue
+        if n.endswith(TEMP):
+            andamento.append({"nome": n.rsplit(".", 1)[0], "bytes": st.st_size})
+        elif os.path.isfile(c) and n not in emAndamento and agora - st.st_mtime < 86400 and st.st_size > 0:
+            recentes.append({"nome": n, "url": "file://" + urllib.parse.quote(c), "bytes": st.st_size, "quando": st.st_mtime})
+    recentes.sort(key=lambda r: -r["quando"])
+    return {"andamento": andamento, "recentes": recentes[:6]}
+
+
+if __name__ == "__main__":
+    print(json.dumps(estado(), ensure_ascii=False))

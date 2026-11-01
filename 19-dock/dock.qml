@@ -17,6 +17,7 @@ import org.kde.plasma.plasma5support as P5S
 import org.redrix.vidro
 import org.kde.pipewire as PipeWire
 import QtQml.Models
+import Qt.labs.folderlistmodel
 
 Window {
     id: win
@@ -150,7 +151,7 @@ Window {
     ServicoDBus {
         nome: "org.redrix.Dock"
         // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
-        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido })
+        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio })
         onChamada: (tipo, valor, texto) => {
             if (tipo !== "selo") return
             const [app, prog] = texto.split("|")
@@ -179,16 +180,19 @@ Window {
 
     // ---- comandos ------------------------------------------------------------------------------------
     readonly property string ajudante: Qt.resolvedUrl("dock.py").toString().replace("file://", "")
-    property bool lixoCheio: false
+    // Lixo cheio/vazio: a pasta do Lixo vigiada pelo próprio Qt (sem rodar nada de 2 em 2 s)
+    FolderListModel {
+        id: pastaLixo
+        folder: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/Trash/files"
+        showDirs: true; showHidden: true; showDotAndDotDot: false
+    }
+    readonly property bool lixoCheio: pastaLixo.count > 0
     property var downloadsItens: []
     P5S.DataSource {
         id: exec
         engine: "executable"
-        connectedSources: ["python3 '" + win.ajudante + "' lixo"]
-        interval: 2000
         onNewData: (fonte, dados) => {
             const s = dados["stdout"].trim()
-            if (fonte.endsWith("' lixo")) { win.lixoCheio = s === "cheio"; return }
             if (fonte.includes("' downloads")) { try { win.downloadsItens = JSON.parse(s) } catch (e) {} }
             if (fonte.includes("' acoes ")) { try { menu.acoesDoApp = JSON.parse(s) } catch (e) {} }
             disconnectSource(fonte)
