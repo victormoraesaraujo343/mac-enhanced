@@ -11,5 +11,5 @@ update-desktop-database ~/.local/share/applications 2>/dev/null || true
 # residente: abre na hora (o processo fica carregado e só mostra/esconde a janela)
 REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/apps.service" > ~/.config/systemd/user/apps.service
-systemctl --user daemon-reload; systemctl --user enable --now apps.service
+systemctl --user daemon-reload; systemctl --user enable apps.service; systemctl --user restart apps.service
 echo "Apps instalado: ~/.local/bin/apps-mac (residente: apps.service)"
