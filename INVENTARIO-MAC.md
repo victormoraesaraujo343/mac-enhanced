@@ -27,10 +27,19 @@ e gestos contam (o macOS 27 foi pensado para toque).
 - [x] Menu da maçã próprio — virou janela própria (menu-maca.qml), com teclado, Itens Recentes ›, atalhos com símbolos do Mac
 - [x] Bateria com porcentagem dentro do ícone — desenhada no org.redrix.status, número vazado como no macOS 27; menu da bateria do Mac
 
+## 01/11 (madrugada), sem o Victor
+- [x] Janelas: ⌘W/⌘Q/⌘M/⌘H/⌥⌘H, folhas presas à janela-mãe, menu do botão verde, Tela Cheia em Space próprio (27-janelas, 15 verificações)
+- [x] ⌘Tab e ⌘` (com a crase morta do layout internacional) — 4 verificações
+- [x] Tela de bloqueio do Mac (28-bloqueio) — testada no greeter de teste e depois de verdade (a sessão bloqueou sozinha)
+- [x] Finder: Visualização Rápida na Barra de Espaço, ⌘I/⌘⌫/⌘↑ (5 + 4 verificações)
+- [x] Menus de contexto sem Atividades/Configurações da tela
+- [x] Reescritas do KDE: balões de notificação (servidor próprio, 9 verificações), selos do Dock (5), menu do app sem cortar no notch (aguardando teste com a tela desbloqueada)
+- [x] Vorssaint: saída por app, Dock minimiza/alterna, Notas, Sistema, Forçar Encerrar (encerrar todos/menos o da frente), prévia de janelas (títulos), Downloads na ilha, equalizador ao vivo — backends testados; telas aguardando desbloqueio
+
 ## Ainda notado nos testes
 - Notificações: o popup do Plasma tem ícone à direita, X vermelho e barra de tempo; o Mac tem ícone à esquerda — só reescrevendo o applet de notificações
 - Selos de notificação nos ícones do Dock: o módulo do Plasma que lê os selos é privado
-- Menu do app (appmenu do KDE) corta o último item no meio da palavra antes do notch; o Mac esconde o menu inteiro que não cabe
+- ~~Menu do app corta no notch~~ → org.redrix.menuapp (some o menu inteiro que não cabe)
 - Ao abrir um menu da barra, o nome/menus do app somem (o menu pega o foco do teclado)
 
 ## Barra de menus

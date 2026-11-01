@@ -59,3 +59,14 @@ Botão de aspas na faixa de cima da página Música. As letras sincronizadas vê
 rola junto com a música; tocar numa linha leva a música até ela. Antes da primeira busca a ilha
 **pede permissão**, porque o nome da música e do artista vai para a internet (o Vorssaint faz o
 mesmo). Teste sem internet: `qml6 ilha.qml -- --teste-letras`.
+
+## Funções do Vorssaint acrescentadas (01/11)
+- **Notas** (Scratchpad): abas salvas sozinhas em `~/.local/share/redrix-notas/`, ver Markdown;
+  duplo toque na aba apaga.
+- **Sistema**: CPU (com temperatura), memória, rede (↓↑ e IP) e bateria (saúde e ciclos), lidos
+  a cada 1,5 s só com a página aberta (`sistema.py`).
+- **Downloads**: o que está baixando aparece na ilha fechada (seta azul + velocidade); ao terminar,
+  "Download concluído"; na página, os prontos abrem com um toque e podem ser **arrastados** para
+  qualquer app (`downloads.py`, olha os temporários .part/.crdownload dos navegadores).
+- **Equalizador ao vivo**: as barrinhas seguem o som de verdade (`eq.py`, 7 faixas, lê o monitor da
+  saída — nada é gravado); o serviço `redrix-eq` só roda com música tocando.
