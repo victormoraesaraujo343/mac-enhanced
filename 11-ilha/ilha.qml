@@ -161,6 +161,39 @@ Window {
     Shortcut { sequence: "Escape"; onActivated: win.fechar() }
 
     Mpris.Mpris2Model { id: mpris }
+    // Escolha do player: o "atual" do Plasma pula entre players parecidos (o mesmo vídeo do PC chega
+    // duas vezes pelo KDE Connect, um com capa e outro sem, e a ordem deles muda). Aqui vale o melhor:
+    // tocando > deste computador > com capa > com artista; só troca quando aparece um MELHOR.
+    Instantiator {
+        id: players
+        model: mpris
+        delegate: QtObject {
+            required property var model
+            required property int index
+            readonly property bool remoto: model.desktopEntry === "org.kde.kdeconnect.app"
+            readonly property int nota: (model.playbackStatus === Mpris.PlaybackStatus.Playing ? 100 : 0)
+                                      + (remoto ? 0 : 20) + (model.artUrl ? 10 : 0) + (model.artist ? 5 : 0)
+            onNotaChanged: escolha.restart()
+        }
+        onObjectAdded: escolha.restart()
+        onObjectRemoved: escolha.restart()
+    }
+    Timer {
+        id: escolha; interval: 300
+        onTriggered: {
+            let melhor = -1, notaMelhor = -1, notaAtual = -1
+            for (let i = 0; i < players.count; i++) {
+                const o = players.objectAt(i); if (!o) continue
+                if (o.index === mpris.currentIndex) notaAtual = o.nota
+                if (o.nota > notaMelhor) { notaMelhor = o.nota; melhor = o.index }
+            }
+            if (melhor >= 0 && notaMelhor > notaAtual) mpris.currentIndex = melhor
+        }
+    }
+    readonly property bool playerRemoto: {
+        for (let i = 0; i < players.count; i++) { const o = players.objectAt(i); if (o && o.index === mpris.currentIndex) return o.remoto }
+        return false
+    }
 
     // tom da capa: média da imagem; descartado se escuro/sem cor, senão esticado (NotchMusicSupport)
     Kirigami.ImageColors { id: cores; source: win.player?.artUrl ?? "" }
@@ -660,7 +693,9 @@ Window {
     // níveis reais (eq.py); vazio ou velho (> 0,4 s) = animação sintética
     property var eqNiveis: []
     property real eqHora: 0
-    readonly property bool eqReal: eqNiveis.length === 7 && eqAgora - eqHora < 400
+    // o equalizador real ouve o áudio deste computador: mídia de outro aparelho (KDE Connect) não
+    // passa por aqui, então usa a animação própria
+    readonly property bool eqReal: eqNiveis.length === 7 && eqAgora - eqHora < 400 && !playerRemoto
     property real eqAgora: 0
     Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
     ServicoDBus {
