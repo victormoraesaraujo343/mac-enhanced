@@ -27,4 +27,12 @@ definir("kwin", "Overview", "KWin", "Alternar para visão geral", [META | W] if 
 # ⌘` (janelas do mesmo app): com o layout internacional a tecla manda dead_grave, não `
 definir("kwin", "Walk Through Windows of Current Application", "KWin", "Passear pelas janelas do aplicativo atual",
         [ALT | GRAVE, META | GRAVE] + ([] if desfazer else [META | CRASE_MORTA]))
+# ⌘I, ⌘↑ e ⌘⌫ ficam para o Finder (Dolphin): no Mac não são globais. Saem do KDE:
+# Meta+I (abrir Configurações; continua na tecla Tools e no menu da maçã), Meta+↑ (encaixar a
+# janela em cima) e Meta+⌫ (restaurar janela) — no Mac isso fica no botão verde.
+I, BACKSPACE, TOOLS = 0x49, 0x01000003, 0x010000b5
+definir("systemsettings.desktop", "_launch", "Configurações do sistema", "Configurações do sistema",
+        [TOOLS, META | I] if desfazer else [TOOLS])
+definir("kwin", "Window Quick Tile Top", "KWin", "Colocar a janela lado a lado parte superior", [META | UP] if desfazer else [])
+definir("kwin", "Window Restore", "KWin", "Restaurar janela", [META | BACKSPACE] if desfazer else [])
 print("padrão do KDE" if desfazer else "Meta+Q e Meta+W livres; Visão Geral em Ctrl+↑")
