@@ -33,6 +33,24 @@ Window {
     readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
     readonly property color texto2: Qt.rgba(1, 1, 1, 0.6)
 
+    // Não Perturbe: a mesma conta que o applet do Plasma fazia (Globals.qml), agora aqui:
+    // "Não Perturbe até…" das configurações, apps que pedem inibição (o Foco da Central faz isso)
+    // e telas espelhadas. O resultado vai para o servidor (histórico "adicionadas durante…").
+    NM.Settings { id: ajustesNoti }
+    property real agora: Date.now()
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: win.agora = Date.now() }
+    readonly property bool naoPerturbe: {
+        if (!NM.Server.valid) return false
+        let i = false
+        const ate = ajustesNoti.notificationsInhibitedUntil
+        if (!isNaN(ate.getTime())) i = i || (win.agora < ate.getTime())
+        if (ajustesNoti.notificationsInhibitedByApplication) i = true
+        if (ajustesNoti.inhibitNotificationsWhenScreensMirrored && ajustesNoti.screensMirrored) i = true
+        return i
+    }
+    onNaoPerturbeChanged: NM.Server.inhibited = naoPerturbe
+    Component.onCompleted: NM.Server.inhibited = naoPerturbe
+
     NM.Notifications {
         id: noti
         showExpired: false
@@ -40,7 +58,7 @@ Window {
         showJobs: true
         showNotifications: true
         // Não Perturbe/Foco (inibição): só as críticas aparecem, como no Mac
-        urgencies: NM.Server.inhibited ? NM.Notifications.CriticalUrgency
+        urgencies: win.naoPerturbe ? NM.Notifications.CriticalUrgency
                    : (NM.Notifications.CriticalUrgency | NM.Notifications.NormalUrgency | NM.Notifications.LowUrgency)
         sortMode: NM.Notifications.SortByDate
         sortOrder: Qt.DescendingOrder
@@ -50,7 +68,7 @@ Window {
     // para os testes: quantos balões e títulos
     ServicoDBus {
         nome: "org.redrix.Baloes"
-        estado: NM.Server.valid + "|" + rep.count + "|" + titulos + "|inibido=" + NM.Server.inhibited
+        estado: NM.Server.valid + "|" + rep.count + "|" + titulos + "|inibido=" + win.naoPerturbe
         property string titulos: { let t = []; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) t.push(it.titulo) } return t.join(";") }
     }
 
