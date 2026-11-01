@@ -3,7 +3,9 @@
 o KWin e os apps continuam recebendo tudo):
   pinça com 4+ dedos (polegar e três dedos se juntando)  -> Apps (o Launchpad do Mac)
   abrir 4+ dedos                                        -> mostrar a Mesa
-Os de 3 dedos (Mission Control etc.) o KWin já faz. Acesso aos aparelhos: regra de udev
+  touchpad, 3 dedos para cima                           -> Mission Control (Visão Geral)
+  touchpad, 3 dedos para baixo                          -> janelas do app ativo (App Exposé)
+No touchscreen, os de 3 dedos o KWin já faz; no touchpad ele só usa 4 (o Mac usa 3). Acesso aos aparelhos: regra de udev
 (71-redrix-gestos.rules) que dá ao usuário logado leitura só de touchscreen e touchpad."""
 import math
 import os
@@ -18,6 +20,11 @@ ACOES = {
     "pinca": [APPS],
     "abrir": ["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Show Desktop"],
 }
+AQUI = os.path.dirname(os.path.abspath(__file__))
+ACOES["cima3"] = ["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]
+ACOES["baixo3"] = ["sh", "-c", "id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript '" + AQUI +
+                   "/janelas-do-app.js' redrix-expose-$$); qdbus6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run;"
+                   " sleep 0.5; qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript redrix-expose-$$"]
 FECHA, ABRE = 0.62, 1.55        # razão do espalhamento final/inicial para contar como pinça/abertura
 
 
@@ -33,6 +40,9 @@ class Aparelho:
         self.sy = 1 / (iy.resolution or 1) if iy.resolution else 1 / max(ix.max, iy.max)
         self.inicio = None        # (espalhamento, centro) quando chegou a 4 dedos
         self.ultimo = None
+        self.touchpad = e.INPUT_PROP_POINTER in dev.input_props()
+        self.tres = None          # [centro inicial, centro atual] de um gesto de exatamente 3 dedos
+        self.mais = False         # o gesto passou de 3 dedos (aí não é o de 3)
 
     def espalhamento(self):
         p = list(self.pontos.values())
@@ -53,6 +63,8 @@ class Aparelho:
                 self.pontos[self.slot][i] = ev.value * (self.sx if i == 0 else self.sy)
         elif ev.type == e.EV_SYN and ev.code == e.SYN_REPORT:
             completos = {k: v for k, v in self.pontos.items() if None not in v}
+            if self.touchpad:
+                self.gesto3(completos)
             if len(completos) >= 4 and len(completos) == len(self.pontos):
                 s, c = self.espalhamento()
                 if self.inicio is None:
@@ -60,6 +72,24 @@ class Aparelho:
                 self.ultimo = (s, c)
             elif len(self.pontos) < 4 and self.inicio is not None:
                 self.decidir()
+
+    def gesto3(self, completos):
+        n = len(self.pontos)
+        if n == 0:
+            if self.tres and not self.mais:
+                (x0, y0), (x1, y1) = self.tres
+                dx, dy = x1 - x0, y1 - y0           # em mm (escala pela resolução do touchpad)
+                if abs(dy) > 15 and abs(dy) > 2 * abs(dx):
+                    g = "cima3" if dy < 0 else "baixo3"
+                    print(f"gesto: {g} ({self.dev.name}, {dy:.0f} mm)", flush=True)
+                    subprocess.Popen(ACOES[g], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.tres = None; self.mais = False
+            return
+        if n > 3:
+            self.mais = True
+        if n == 3 and len(completos) == 3 and not self.mais:
+            c = (sum(v[0] for v in completos.values()) / 3, sum(v[1] for v in completos.values()) / 3)
+            self.tres = [c, c] if self.tres is None else [self.tres[0], c]
 
     def decidir(self):
         (s0, c0), (s1, c1) = self.inicio, self.ultimo
