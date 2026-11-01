@@ -151,6 +151,11 @@ def apps():
     except ValueError:
         sinks = []
     nomes_saida = {k["index"]: k["name"] for k in sinks}
+    # o EQ dos alto-falantes (effect_input.…) aparece como a saída dos alto-falantes
+    falante = next((k["name"] for k in sinks if "Speaker" in k.get("active_port", "") or "Speaker" in k["name"]), "")
+    for k in sinks:
+        if k["name"].startswith("effect_input"):
+            nomes_saida[k["index"]] = falante
     saida = []
     for f in lista:
         pr = f.get("properties", {})
@@ -206,7 +211,11 @@ if __name__ == "__main__":
     elif c == "appvol":
         sh("pactl", "set-sink-input-volume", a[0], f"{max(0, min(150, int(a[1])))}%")
     elif c == "appsaida":
-        sh("pactl", "move-sink-input", a[0], a[1])
+        destino = a[1]
+        if "Speaker" in destino:   # alto-falantes: passa pelo EQ, como o resto do sistema
+            eq = next((l.split()[1] for l in sh("pactl", "list", "short", "sinks").splitlines() if "effect_input" in l), "")
+            destino = eq or destino
+        sh("pactl", "move-sink-input", a[0], destino)
     elif c == "appmudo":
         sh("pactl", "set-sink-input-mute", a[0], "toggle")
     elif c == "bateria":
