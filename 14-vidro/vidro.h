@@ -88,6 +88,9 @@ public:
 public Q_SLOTS:
     Q_SCRIPTABLE void mostrar(const QString &tipo, int valor, const QString &texto);
     Q_SCRIPTABLE QString estado() const { return m_estado; }
+    // sem argumentos, para atalhos que só chamam um método (KWin ModifierOnlyShortcuts):
+    // vira chamada("alternar", 0, "")
+    Q_SCRIPTABLE void alternar() { Q_EMIT chamada(QStringLiteral("alternar"), 0, QString()); }
 
 Q_SIGNALS:
     void nomeChanged();
