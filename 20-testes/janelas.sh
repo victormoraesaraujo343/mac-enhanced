@@ -37,6 +37,8 @@ confere "folha encostada no topo e centralizada ($f)" '[[ $f != sem && ${f% *} -
 [[ $(janela_ativa) == org.kde.dolphin ]] && { tecla 1:1 1:0; sleep 0.6; }
 
 echo "== botão verde"
+[[ $(janela_ativa) == org.kde.dolphin ]] && { tecla 1:1 1:0; sleep 0.5; }   # fecha a folha
+pkill -x dolphin; sleep 0.8; setsid -f dolphin --new-window ~/Downloads >/dev/null 2>&1; sleep 2.5   # uma janela só
 js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow); w.setMaximize(false, false); w.frameGeometry = { x: 400, y: 200, width: 760, height: 577 }; print("R ok")' >/dev/null; sleep 0.6
 menu() { qdbus6 org.redrix.MenuVerde /Hud org.redrix.Hud.estado; }
 geo() { js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow); print("R " + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" "))'; }
@@ -57,6 +59,7 @@ read fx fy fw fh < <(geo); ir $((fx + fw / 2)) $((fy + 12)); ydotool click 0x40;
 for k in $(seq 20); do passar 0 -$(( (fy + 12) / 20 + 1 )); sleep 0.02; done; sleep 0.6; ydotool click 0x80; sleep 1
 read fx fy fw fh < <(geo); confere "arrastar a janela até o topo preenche a tela ($fw)" '[[ $fw -gt 1500 ]]'
 
+setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 2.5
 cmd 16; confere "⌘Q encerra o app (todas as janelas)" '[[ $(dolphins) == 0 ]]'
 pkill -x dolphin
 echo; echo "resultado: $ok passaram, $falhou falharam"
