@@ -1049,8 +1049,8 @@ Window {
                                 { t: "Memória", v: win.sis.mem_total ? Math.round(100 * (1 - win.sis.mem_livre / win.sis.mem_total)) + "%" : "–",
                                   p: win.sis.mem_total ? 1 - win.sis.mem_livre / win.sis.mem_total : 0, s: win.sis.mem_total ? win.bytes(win.sis.mem_total - win.sis.mem_livre) + " em uso" : "", g: "circuitry" },
                                 { t: "Rede", v: "↓ " + win.bytes(win.sisTaxas.rx, true), p: -1, s: "↑ " + win.bytes(win.sisTaxas.tx, true) + (win.sis.ip ? "  ·  " + win.sis.ip : ""), g: "wifi-high" },
-                                { t: "Bateria", v: win.sis.bat_saude ? win.sis.bat_saude + "% de saúde" : "–", p: (win.sis.bat_saude || 0) / 100,
-                                  s: (win.sis.bat_ciclos || 0) + " ciclos" + (win.sis.potencia ? "  ·  " + String(win.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
+                                { t: "Bateria", v: win.sis.bat_saude ? win.sis.bat_saude + "%" : "–", p: (win.sis.bat_saude || 0) / 100,
+                                  s: "saúde · " + (win.sis.bat_ciclos || 0) + " ciclos" + (win.sis.potencia ? "  ·  " + String(win.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
                             Rectangle {
                                 required property var modelData
                                 width: (parent.width - 30) / 4; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
