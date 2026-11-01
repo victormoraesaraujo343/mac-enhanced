@@ -76,6 +76,8 @@ class ServicoDBus : public QObject
     Q_PROPERTY(bool registrado READ registrado NOTIFY nomeChanged)
     // estado que o QML quer mostrar para fora (testes): qdbus6 <nome> /Hud org.redrix.Hud.estado
     Q_PROPERTY(QString estado MEMBER m_estado)
+    // caminho do objeto; vazio = só registra o nome (ex.: org.kde.kappmenuview)
+    Q_PROPERTY(QString caminho MEMBER m_caminho)
 
 public:
     explicit ServicoDBus(QObject *parent = nullptr);
@@ -94,5 +96,6 @@ Q_SIGNALS:
 private:
     QString m_nome;
     QString m_estado;
+    QString m_caminho = QStringLiteral("/Hud");
     bool m_registrado = false;
 };

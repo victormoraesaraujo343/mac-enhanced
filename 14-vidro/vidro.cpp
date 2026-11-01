@@ -224,12 +224,18 @@ void ServicoDBus::setNome(const QString &n)
         return;
     auto bus = QDBusConnection::sessionBus();
     if (m_registrado) {
-        bus.unregisterObject(QStringLiteral("/Hud"));
+        if (!m_caminho.isEmpty())
+            bus.unregisterObject(m_caminho);
         bus.unregisterService(m_nome);
     }
     m_nome = n;
-    m_registrado = !n.isEmpty() && bus.registerService(n)
-        && bus.registerObject(QStringLiteral("/Hud"), this, QDBusConnection::ExportScriptableSlots);
+    // o nome é registrado depois que o QML terminou de ler as propriedades (caminho pode vir depois)
+    QMetaObject::invokeMethod(this, [this] {
+        auto bus = QDBusConnection::sessionBus();
+        m_registrado = !m_nome.isEmpty() && bus.registerService(m_nome)
+            && (m_caminho.isEmpty() || bus.registerObject(m_caminho, this, QDBusConnection::ExportScriptableSlots));
+        Q_EMIT nomeChanged();
+    }, Qt::QueuedConnection);
     Q_EMIT nomeChanged();
 }
 
