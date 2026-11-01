@@ -16,6 +16,7 @@ import org.kde.taskmanager as TaskManager
 import org.kde.plasma.plasma5support as P5S
 import org.redrix.vidro
 import org.kde.pipewire as PipeWire
+import QtQml.Models
 
 Window {
     id: win
@@ -436,7 +437,7 @@ Window {
             Timer { id: abrir; interval: 800; onTriggered: if (previa.ids.length && !menu.aberto && win.arrastando < 0) previa.aberta = true }
             Timer { id: fechar; interval: 350; onTriggered: if (!hprev.hovered) { previa.aberta = false; previa.alvo = null } }
             visible: aberta && ids.length > 0
-            width: linhaPrev.width + 20; height: 150
+            width: linhaPrev.width + 20; height: linhaPrev.height + 20
             x: alvo ? Math.max(8, Math.min(palco.width - width - 8, alvo.mapToItem(palco, alvo.width / 2, 0).x - width / 2)) : 0
             y: palco.height - win.fundoAltura - win.margemBaixo - height - 14
             opacity: visible ? 1 : 0
@@ -445,21 +446,43 @@ Window {
             AreaDeEntrada { anchors.fill: parent; visible: previa.visible }
             AreaDeVidro { anchors.fill: parent; raio: 16; contraste: true }
             Rectangle { anchors.fill: parent; radius: 16; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
-            Row {
+            Column {   // uma janela por linha
                 id: linhaPrev
-                x: 10; y: 10; spacing: 10
+                x: 10; y: 10; spacing: 6
+                // títulos das janelas do grupo (DelegateModel no nível dos filhos do app)
+                DelegateModel {
+                    id: filhos
+                    model: tarefas
+                    rootIndex: previa.alvo && previa.ids.length > 1 ? tarefas.makeModelIndex(previa.alvo.index) : tarefas.makeModelIndex(-1)
+                    delegate: QtObject { required property var model; readonly property string titulo: model.display || "" }
+                }
                 Repeater {
                     model: previa.visible ? previa.ids : []
                     Item {
                         id: miniatura
                         required property string modelData
                         required property int index
-                        width: 200; height: 130
+                        // miniatura ao vivo só se o KWin autorizar a captura (zkde_screencast); senão, o título
+                        readonly property bool aoVivo: pedido.nodeId > 0
+                        readonly property string titulo: previa.ids.length > 1 ? (filhos.items.count > index ? filhos.items.get(index).model.display : "")
+                                                                               : (previa.alvo ? previa.alvo.model.display : "")
+                        width: aoVivo ? 200 : 260; height: aoVivo ? 130 : 44
                         Rectangle { anchors.fill: parent; radius: 10; color: Qt.rgba(1, 1, 1, hmin.hovered ? 0.14 : 0.06) }
                         PipeWire.PipeWireSourceItem {
+                            visible: miniatura.aoVivo
                             anchors.fill: parent; anchors.margins: 6
                             nodeId: pedido.nodeId
                             TaskManager.ScreencastingRequest { id: pedido; uuid: miniatura.modelData }
+                        }
+                        Kirigami.Icon {
+                            visible: !miniatura.aoVivo
+                            x: 10; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24
+                            source: previa.alvo ? previa.alvo.model.decoration : ""
+                        }
+                        Text {
+                            visible: !miniatura.aoVivo
+                            x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42 - 34; elide: Text.ElideRight
+                            text: miniatura.titulo; color: win.texto; font.family: win.fonte; font.pixelSize: 13
                         }
                         HoverHandler { id: hmin }
                         TapHandler {
