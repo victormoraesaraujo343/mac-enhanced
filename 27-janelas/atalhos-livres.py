@@ -8,6 +8,7 @@ import dbus
 
 META, CTRL = 0x10000000, 0x04000000
 Q, W, UP = 0x51, 0x57, 0x01000013
+ALT, GRAVE, CRASE_MORTA = 0x08000000, 0x60, 0x01001250   # no layout "us intl" a crase é tecla morta
 bus = dbus.SessionBus()
 ga = dbus.Interface(bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"), "org.kde.KGlobalAccel")
 
@@ -23,4 +24,7 @@ def definir(componente, acao, nome_comp, nome_acao, teclas):
 desfazer = sys.argv[1:2] == ["desfazer"]
 definir("plasmashell", "manage activities", "plasmashell", "Mostrar seletor de atividade", [META | Q] if desfazer else [])
 definir("kwin", "Overview", "KWin", "Alternar para visão geral", [META | W] if desfazer else [CTRL | UP])
+# ⌘` (janelas do mesmo app): com o layout internacional a tecla manda dead_grave, não `
+definir("kwin", "Walk Through Windows of Current Application", "KWin", "Passear pelas janelas do aplicativo atual",
+        [ALT | GRAVE, META | GRAVE] + ([] if desfazer else [META | CRASE_MORTA]))
 print("padrão do KDE" if desfazer else "Meta+Q e Meta+W livres; Visão Geral em Ctrl+↑")

@@ -17,7 +17,7 @@ ativa_dolphin() { [[ $(janela_ativa) == org.kde.dolphin ]]; }
 abrir2() {
   pkill -x dolphin; sleep 0.8
   setsid -f dolphin --new-window ~/Downloads >/dev/null 2>&1; sleep 2
-  setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 2
+  setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 3
 }
 cmd() { ativa_dolphin || { echo "  (pulado: Dolphin não está na frente)"; return 1; }; tecla 125:1 "$1":1 "$1":0 125:0; sleep 1; }
 
