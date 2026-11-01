@@ -7,7 +7,7 @@ set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p ~/.local/bin && ln -sf "$HERE/menu-maca" ~/.local/bin/menu-maca
-for pkg in org.redrix.relogio org.redrix.maca org.redrix.status; do
+for pkg in org.redrix.relogio org.redrix.maca org.redrix.status org.redrix.menuapp; do
   kpackagetool6 -t Plasma/Applet -u "$HERE/$pkg" 2>/dev/null || kpackagetool6 -t Plasma/Applet -i "$HERE/$pkg"
 done
 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript '
@@ -65,6 +65,17 @@ panels().forEach(function (p) {
   // ordem do Mac: … bandeja, Bateria/Wi-Fi/Central, data e hora
   var rel = p.widgets("org.redrix.relogio");
   ordem.splice(rel.length ? ordem.indexOf(rel[0].id) : ordem.indexOf(bandeja) + 1, 0, st.id);
+  p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", ordem.join(";"));
+});
+// menu do app próprio no lugar do appmenu do KDE (que cortava o último menu no meio, no notch)
+panels().forEach(function (p) {
+  var velho = p.widgets("org.kde.plasma.appmenu");
+  if (!velho.length) return;
+  var idV = velho[0].id, ids = p.widgetIds, pos = ids.indexOf(idV);
+  velho[0].remove();
+  var novo = p.addWidget("org.redrix.menuapp");
+  var ordem = ids.filter(function (i) { return i !== idV; });
+  ordem.splice(pos, 0, novo.id);
   p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", ordem.join(";"));
 });
 print("ok")'

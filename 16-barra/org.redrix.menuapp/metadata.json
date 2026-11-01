@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Category": "Windows and Tasks",
+        "Description": "Menu do app na barra, no estilo do macOS: menus inteiros (o que não cabe antes do notch some, sem cortar), menu suspenso escuro com atalhos e submenus",
+        "Icon": "application-menu",
+        "Id": "org.redrix.menuapp",
+        "License": "GPL-3.0-or-later",
+        "Name": "Menu do app (macOS)",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
