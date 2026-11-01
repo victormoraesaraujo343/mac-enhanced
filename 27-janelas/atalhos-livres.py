@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Libera Meta+Q e Meta+W para o ⌘Q/⌘W do Mac (redrix-janelas) e põe o Mission Control onde o
+Mac põe: Ctrl+↑ (Visão Geral). Usa a API do kglobalaccel (a mesma das Configurações).
+  atalhos-livres.py         aplica     |   atalhos-livres.py desfazer   volta ao padrão do KDE"""
+import sys
+
+import dbus
+
+META, CTRL = 0x10000000, 0x04000000
+Q, W, UP = 0x51, 0x57, 0x01000013
+bus = dbus.SessionBus()
+ga = dbus.Interface(bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"), "org.kde.KGlobalAccel")
+
+
+def definir(componente, acao, nome_comp, nome_acao, teclas):
+    ident = dbus.Array([componente, acao, nome_comp, nome_acao], signature="s")
+    ga.doRegister(ident)
+    seq = dbus.Array([dbus.Struct((k, 0, 0, 0), signature="iiii") for k in teclas], signature="(iiii)")
+    ga.setShortcutKeys(ident, seq, dbus.UInt32(0x2 | 0x4))   # SetPresent | NoAutoloading
+
+
+desfazer = sys.argv[1:2] == ["desfazer"]
+definir("plasmashell", "manage activities", "plasmashell", "Mostrar seletor de atividade", [META | Q] if desfazer else [])
+definir("kwin", "Overview", "KWin", "Alternar para visão geral", [META | W] if desfazer else [CTRL | UP])
+print("padrão do KDE" if desfazer else "Meta+Q e Meta+W livres; Visão Geral em Ctrl+↑")

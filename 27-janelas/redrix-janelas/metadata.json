@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Victor Moraes" }],
+        "Description": "Atalhos de janela do macOS (⌘W, ⌘Q, ⌘M, ⌘H, ⌥⌘H) e diálogos presos ao topo da janela-mãe, como as folhas do Mac",
+        "Id": "redrix-janelas",
+        "License": "GPL-3.0-or-later",
+        "Name": "Janelas do Mac",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "KWin/Script",
+    "X-Plasma-API": "javascript"
+}

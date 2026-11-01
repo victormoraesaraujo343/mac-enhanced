@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Atalhos de janela do Mac e folhas (sem sudo).
+set -euo pipefail
+[[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
+HERE=$(cd "$(dirname "$0")" && pwd)
+python3 "$HERE/atalhos-livres.py"
+kpackagetool6 --type KWin/Script -u "$HERE/redrix-janelas" 2>/dev/null || kpackagetool6 --type KWin/Script -i "$HERE/redrix-janelas"
+kwriteconfig6 --file kwinrc --group Plugins --key redrix-janelasEnabled true
+qdbus6 org.kde.KWin /KWin reconfigure
+echo "atalhos: ⌘W ⌘Q ⌘M ⌘H ⌥⌘H; Mission Control: Ctrl+↑"
