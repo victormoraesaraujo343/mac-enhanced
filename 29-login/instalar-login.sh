@@ -21,7 +21,7 @@ FONTE_ICONES=~/.local/share/icones/phosphor
 [[ -d $FONTE_ICONES ]] || { echo "falta o 15-icones (Phosphor)"; exit 1; }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 cp -r "$HERE/redrix-mac/." "$TMP/"; mkdir -p "$TMP/icones"
-for i in fill/user-fill fill/moon-fill bold/arrow-clockwise-bold bold/power-bold bold/arrow-right-bold fill/arrow-fat-line-up-fill; do
+for i in fill/user-fill fill/moon-fill bold/arrow-clockwise-bold bold/power-bold bold/arrow-right-bold fill/arrow-fat-line-up-fill bold/wifi-high-bold; do
   sed 's/currentColor/#ffffff/g' "$FONTE_ICONES/$i.svg" > "$TMP/icones/${i#*/}.svg"
 done
 sudo rm -rf "$TEMA"; sudo install -d "$TEMA"; sudo cp -r "$TMP/." "$TEMA/"; sudo chmod -R a+rX "$TEMA"
@@ -32,7 +32,7 @@ sudo tee /etc/sddm.conf.d/10-redrix.conf >/dev/null <<CONF
 # redrix-visual-mac/29-login
 [General]
 DisplayServer=wayland
-GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QML_XHR_ALLOW_FILE_READ=1
 
 [Wayland]
 CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1

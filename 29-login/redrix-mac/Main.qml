@@ -34,16 +34,34 @@ Rectangle {
         Repeater {
             id: sessoes
             model: sessionModel
-            delegate: Item { required property string file; required property int index }
+            delegate: Item { required property string file; required property string name; required property int index }
         }
     }
     readonly property var usuario: usuarios.count > 0 ? usuarios.itemAt(Math.min(escolhido, usuarios.count - 1)) : null
     // a última sessão usada; na primeira vez, o Plasma (Wayland)
+    property int sessaoEscolhida: -1      // trocada no seletor do canto (−1 = a de sempre)
     readonly property int sessao: {
+        if (sessaoEscolhida >= 0) return sessaoEscolhida
         if (sessionModel.lastIndex >= 0) return sessionModel.lastIndex
         for (let i = 0; i < sessoes.count; i++) { const s = sessoes.itemAt(i); if (s && s.file.indexOf("plasma") >= 0) return i }
         return 0
     }
+
+    // ---- bateria e Wi-Fi (canto de cima), lidos de /sys (QML_XHR_ALLOW_FILE_READ no greeter) ----
+    property int bateria: -1
+    property bool carregando: false
+    property bool wifi: false
+    function ler(caminho, fn) {
+        const x = new XMLHttpRequest()
+        x.onreadystatechange = () => { if (x.readyState === XMLHttpRequest.DONE) fn(x.status === 200 || x.status === 0 ? x.responseText.trim() : "") }
+        x.open("GET", "file://" + caminho); x.send()
+    }
+    function lerEstado() {
+        ler("/sys/class/power_supply/BAT0/capacity", t => raiz.bateria = t ? parseInt(t) : -1)
+        ler("/sys/class/power_supply/BAT0/status", t => raiz.carregando = t === "Charging" || t === "Full")
+        ler("/sys/class/net/wlan0/operstate", t => raiz.wifi = t === "up")
+    }
+    Timer { interval: 20000; running: true; repeat: true; triggeredOnStart: true; onTriggered: raiz.lerEstado() }
     function entrar() {
         if (!usuario || ocupado) return
         ocupado = true
@@ -192,6 +210,42 @@ Rectangle {
         }
     }
 
+    // ---- canto de cima: Wi-Fi e bateria ---------------------------------------------------------
+    Row {
+        anchors.right: parent.right; anchors.rightMargin: 18; y: 10
+        spacing: 12
+        Image { visible: raiz.wifi; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: raiz.pasta + "icones/wifi-high-bold.svg" }
+        Row {
+            visible: raiz.bateria >= 0; spacing: 5; anchors.verticalCenter: parent.verticalCenter
+            Text { anchors.verticalCenter: parent.verticalCenter; text: raiz.bateria + "%"; color: Qt.rgba(1, 1, 1, 0.9); font.family: raiz.fonte; font.pixelSize: 13; font.weight: Font.Medium }
+            Rectangle {   // pilha do Mac
+                anchors.verticalCenter: parent.verticalCenter; width: 24; height: 12; radius: 3.5
+                color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.55)
+                Rectangle {
+                    x: 2; y: 2; height: parent.height - 4; radius: 2
+                    width: Math.max(2, (parent.width - 4) * raiz.bateria / 100)
+                    color: raiz.carregando ? "#30d158" : raiz.bateria <= 20 ? "#ff453a" : "white"
+                }
+                Rectangle { x: parent.width + 1; anchors.verticalCenter: parent.verticalCenter; width: 1.5; height: 4; radius: 1; color: Qt.rgba(1, 1, 1, 0.55) }
+            }
+        }
+    }
+
+    // ---- canto de baixo: sessão (clique troca), só se houver mais de uma ------------------------
+    Rectangle {
+        visible: sessoes.count > 1
+        anchors.left: parent.left; anchors.leftMargin: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 18
+        width: ts.implicitWidth + 24; height: 26; radius: 13
+        color: Qt.rgba(1, 1, 1, hss.hovered ? 0.2 : 0.12)
+        Text {
+            id: ts; anchors.centerIn: parent
+            text: { const s = sessoes.itemAt(raiz.sessao); return s ? s.name : "" }
+            color: Qt.rgba(1, 1, 1, 0.9); font.family: raiz.fonte; font.pixelSize: 12
+        }
+        HoverHandler { id: hss }
+        TapHandler { onTapped: raiz.sessaoEscolhida = (raiz.sessao + 1) % sessoes.count }
+    }
+
     // ---- Suspender / Reiniciar / Desligar ------------------------------------------------------
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -218,7 +272,7 @@ Rectangle {
                 source: raiz.pasta + "icones/user-fill.svg"
             }
         }
-        Image { id: img; visible: false; source: parent.imagem ? "file://" + parent.imagem : ""; sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectCrop; anchors.fill: parent }
+        Image { id: img; visible: false; source: !parent.imagem ? "" : parent.imagem.startsWith("file:") ? parent.imagem : "file://" + parent.imagem; sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectCrop; anchors.fill: parent }
         MultiEffect {
             anchors.fill: parent; source: img; visible: parent.temFoto
             maskEnabled: true; maskSource: mascara
