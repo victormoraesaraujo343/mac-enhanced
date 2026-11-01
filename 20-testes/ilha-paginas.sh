@@ -9,11 +9,16 @@ ate() { local n=$3 i; for i in $(seq $n); do passar $(( $1 / n )) $(( $2 / n ));
 N=~/.local/share/redrix-notas; mkdir -p $N; cp -a $N /tmp/notas-antes
 # abre a ilha (clique na pílula: parada, ela não abre só de passar o mouse), vai ao botão Seções
 # (à esquerda da ilha, abaixo da barra: centro em y 62) e clica; a largura da ilha depende da página
+fechar_ilha() { [[ $(e | cut -d"|" -f1) == true ]] && { ir 200 600; clicar; sleep 1; }; return 0; }
 secoes() {
-  ir 778 600; sleep 1.2; ir 778 15; clicar; sleep 1.3
-  local pag w esq; pag=$(e | cut -d"|" -f3)
-  case $pag in musica|timer) w=344 ;; *) w=504 ;; esac
-  esq=$(( 778 - (w + 56) / 2 )); andar $(( esq - 34 )) 62; clicar; sleep 0.9
+  local k pag w esq
+  for k in 1 2; do   # a música e os avisos mudam a página/largura no meio: confere e tenta de novo
+    ir 200 600; clicar; sleep 0.8; ir 778 15; clicar; sleep 1.3
+    pag=$(e | cut -d"|" -f3)
+    case $pag in musica|timer) w=344 ;; *) w=504 ;; esac
+    esq=$(( 778 - (w + 56) / 2 )); andar $(( esq - 34 )) 62; sleep 0.5; clicar; sleep 0.9
+    [[ $(e) == *"|secoes|"* ]] && return 0
+  done
 }
 
 secoes; confere "Seções abre a grade" '[[ $(e) == *"|secoes|"* ]]'

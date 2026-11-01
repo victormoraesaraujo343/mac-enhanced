@@ -28,8 +28,8 @@ Window {
     onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1)); ultimoQuadro = t }
 
     // ---- geometria (NotchSupport.swift) --------------------------------------------------------
-    readonly property real respiro: 5                                  // respiro da pílula na barra de 32
-    readonly property real barra: 22                                   // altura da pílula
+    readonly property real respiro: 3                                  // respiro da pílula na barra de 32
+    readonly property real barra: 26                                   // altura da pílula
     function ombro(h) { return 0 }                                     // sem as orelhas do notch
     function raio(h) { return Math.min(h / 2, 24) }                    // pílula; aberta, cartão de 24
     readonly property real gutter: 72                                  // espaço dos botões redondos
@@ -61,9 +61,9 @@ Window {
                                       : agenteTrabalhando ? "agente" : ""
 
     // ---- tamanhos --------------------------------------------------------------------------------
-    readonly property real largCompacta: atividade === "" ? (cartaoMostrado ? Math.max(120, ocioso.larguraNatural + 26) : 96)
-                                       : atividade === "aviso" ? Math.min(textoAviso.implicitWidth + 50, 420)
-                                       : 320
+    readonly property real largCompacta: atividade === "" ? (cartaoMostrado ? Math.max(130, ocioso.larguraNatural + 30) : 104)
+                                       : atividade === "aviso" ? Math.min(textoAviso.implicitWidth + 56, 440)
+                                       : 344
     // páginas: largura natural (música/timer 344) ou 560; altura = 36 + 12 + conteúdo + 16
     readonly property var paginas: ({
         musica:     { w: 344, h: verLetras ? 146 + 126 : 146 },
@@ -425,6 +425,11 @@ Window {
         return { partes: [] }
     }
     property bool menuPilula: false
+    // mouse ou dedo: o último que tocou a ilha decide o comportamento (o dedo não tem "chegar perto")
+    property bool modoToque: false
+    property var mouseNoPalco: null
+    property real dxToque: 0
+    property real ultimoToque: 0        // o Qt também gera "mouse" a partir do toque: ignora logo depois
 
     readonly property color laranja: "#ff9f0a"
     readonly property color secundario: Qt.rgba(1, 1, 1, 0.6)
@@ -452,7 +457,7 @@ Window {
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         text: texto; color: cor
-        font.pixelSize: 12; font.weight: Font.Medium
+        font.pixelSize: 13; font.weight: Font.Medium
     }
     // botão de ícone do topo: 28×28, glifo 12, branco 0,55 (selecionado: branco com placa 0,12)
     component BotaoTopo: Rectangle {
@@ -469,25 +474,79 @@ Window {
         TapHandler { id: tbt; onTapped: bt.clicado() }
     }
     // círculo flutuante ao lado da ilha: 44, preto, contorno 0,75 branco 0,16 (0,6 selecionado)
-    component Redondo: Rectangle {
+    // botão redondo ao lado da ilha aberta. Mouse: reduzido, cresce conforme o cursor chega perto
+    // (a curva do Dock) e mostra o nome ao parar em cima. Dedo: tamanho cheio, sem ampliação; segurar
+    // mostra o nome. Fora o da página aberta, todos ficam esmaecidos.
+    component Redondo: Item {
         id: rd
         property string glifo
+        property string rotulo
+        property string lado: "esq"     // onde aparece o nome: esq | dir | baixo
         property bool selecionado: false
-        property real p: 0          // 0..1 (entrada)
+        property real p: 0              // 0..1 (entrada)
         signal clicado()
-        width: 44; height: 44; radius: 22
-        color: Qt.rgba(0.06, 0.06, 0.07, 0.92)    // o mesmo vidro escuro da pílula
-        border.width: 0.75; border.color: Qt.rgba(1, 1, 1, selecionado ? 0.6 : 0.16)
-        AreaDeVidro { anchors.fill: parent; raio: 22; contraste: true; visible: rd.visible }
+        width: 44; height: 44
         // a mola para perto de 0 mas não em 0: abaixo de 3% some de vez (sobravam círculos apagados)
         opacity: p
         visible: p > 0.03
-        scale: (0.4 + 0.6 * p) * (trd.pressed ? 0.965 : hrd.hovered ? 1.022 : 1)
-        Rectangle { anchors.fill: parent; radius: 22; color: Qt.rgba(1, 1, 1, hrd.hovered ? 0.09 : 0) }
-        Icone { anchors.centerIn: parent; width: 18; height: 18; nome: rd.glifo; cor: "white" }
-        HoverHandler { id: hrd }
-        TapHandler { id: trd; onTapped: rd.clicado() }
+        readonly property real perto: {
+            const m = win.mouseNoPalco
+            if (win.modoToque || !m || !visible) return 0
+            // centro na posição de descanso (o pai não sofre o deslocamento do botão)
+            const c = rd.parent.mapToItem(palco, rd.x + width / 2, rd.y + height / 2), d = Math.hypot(m.x - c.x, m.y - c.y)
+            return d >= 110 ? 0 : (Math.cos(Math.PI * d / 110) + 1) / 2
+        }
+        property real pertoSuave: perto
+        Behavior on pertoSuave { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+        readonly property real saida: win.modoToque ? 1 : pertoSuave     // 0 = encolhido junto da ilha
+        readonly property real tamanho: 0.72 + 0.28 * saida
+        // parado, o botão fica pequeno e apagado perto da ilha (sem encostar nela); com o mouse
+        // chegando, desliza um pouco para fora, cresce e entra em foco
+        transform: Translate {
+            x: rd.lado === "esq" ? rd.recolhe : rd.lado === "dir" ? -rd.recolhe : 0
+            y: rd.lado === "baixo" ? -rd.recolhe : 0
+        }
+        readonly property real recolhe: (1 - saida) * 8
+        readonly property bool aceso: selecionado || hrd.hovered || trd.pressed
+        Item {
+            id: disco
+            anchors.fill: parent
+            scale: (0.4 + 0.6 * rd.p) * rd.tamanho * (trd.pressed ? 0.94 : 1)
+            // recolhido fica mais apagado; saindo, acende
+            opacity: 0.6 + 0.4 * rd.saida
+            AreaDeVidro { anchors.fill: parent; raio: 22; contraste: true; visible: rd.visible }
+            Rectangle {
+                anchors.fill: parent; radius: 22
+                color: Qt.rgba(0.06, 0.06, 0.07, 0.92)    // o mesmo vidro escuro da pílula
+                border.width: 0.75; border.color: Qt.rgba(1, 1, 1, rd.selecionado ? 0.6 : 0.14)
+            }
+            Rectangle { anchors.fill: parent; radius: 22; color: Qt.rgba(1, 1, 1, hrd.hovered ? 0.10 : 0) }
+            Icone {
+                anchors.centerIn: parent; width: 18; height: 18; nome: rd.glifo
+                cor: rd.aceso ? "white" : Qt.rgba(1, 1, 1, 0.42)
+                Behavior on cor { ColorAnimation { duration: 150 } }
+            }
+        }
+        HoverHandler { id: hrd; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onHoveredChanged: hovered ? atrasoDica.restart() : (atrasoDica.stop(), rd.dica = false) }
+        TapHandler {
+            id: trd
+            onTapped: { rd.dica = false; rd.clicado() }
+            onLongPressed: rd.dica = true          // dedo: segurar mostra o nome
+            onPressedChanged: if (!pressed && win.modoToque) fimDica.restart()
+        }
+        property bool dica: false
+        Timer { id: atrasoDica; interval: 550; onTriggered: rd.dica = true }
+        Timer { id: fimDica; interval: 1200; onTriggered: rd.dica = false }
+        Rectangle {   // o nome (tooltip)
+            visible: rd.dica && rd.p > 0.9
+            width: tdica.implicitWidth + 16; height: 24; radius: 7
+            color: Qt.rgba(0.12, 0.12, 0.14, 0.96); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+            x: rd.lado === "esq" ? -width - 6 : rd.lado === "dir" ? rd.width + 6 : (rd.width - width) / 2
+            y: rd.lado === "baixo" ? rd.height + 6 : (rd.height - height) / 2
+            Text { id: tdica; anchors.centerIn: parent; text: rd.rotulo; color: "white"; font.pixelSize: 12; font.weight: Font.Medium }
+        }
     }
+
     // equalizador (NotchEqualizerBars.swift): barras com envelope no centro, onda cossenoide
     // níveis reais (eq.py); vazio ou velho (> 0,4 s) = animação sintética
     property var eqNiveis: []
@@ -497,7 +556,7 @@ Window {
     Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
     ServicoDBus {
         nome: "org.redrix.Ilha"
-        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
+        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|toque=" + win.modoToque + "|menu=" + win.menuPilula + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
         onChamada: (tipo, valor, texto) => { if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() } }
     }
     // liga o eq.py só com música tocando
@@ -578,6 +637,26 @@ Window {
             y: win.respiro
             AreaDeEntrada { anchors.fill: parent }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: (ev) => win.rolar(ev) }
+            // dedo, na pílula fechada: segurar abre o menu dos cartões (o clique direito do dedo);
+            // arrastar para o lado troca o cartão (parada) ou a música
+            TapHandler {
+                acceptedDevices: PointerDevice.TouchScreen
+                enabled: !win.aberta
+                onLongPressed: { win.menuPilula = true; win.requestActivate() }
+            }
+            DragHandler {
+                target: null
+                acceptedDevices: PointerDevice.TouchScreen
+                enabled: !win.aberta
+                yAxis.enabled: false
+                onActiveTranslationChanged: win.dxToque = activeTranslation.x
+                onActiveChanged: {
+                    if (active || Math.abs(win.dxToque) < 36) { if (!active) win.dxToque = 0; return }
+                    if (win.atividade === "") win.passarCartao(win.dxToque > 0 ? -1 : 1)
+                    else if (win.player) win.dxToque > 0 ? win.player.Previous() : win.player.Next()
+                    win.dxToque = 0
+                }
+            }
             readonly property real s: win.ombro(height)
             readonly property real r: Math.min(win.raio(height), height / 2, (width - 2 * s) / 2)
 
@@ -614,11 +693,11 @@ Window {
                         spacing: 7
                         Rectangle {
                             visible: !!win.cartao.ponto; anchors.verticalCenter: parent.verticalCenter
-                            width: 7; height: 7; radius: 3.5; color: win.cartao.ponto ?? "white"
+                            width: 8; height: 8; radius: 4; color: win.cartao.ponto ?? "white"
                         }
                         Icone {
                             visible: !!win.cartao.icone; anchors.verticalCenter: parent.verticalCenter
-                            width: 14; height: 14; nome: win.cartao.icone ?? ""; cor: win.cartao.cor ?? "white"
+                            width: 16; height: 16; nome: win.cartao.icone ?? ""; cor: win.cartao.cor ?? "white"
                         }
                         Repeater {
                             model: win.cartao.partes
@@ -630,12 +709,12 @@ Window {
                                 leftPadding: index > 0 ? 5 : 0
                                 Text {
                                     visible: text !== ""; text: modelData.r; color: Qt.rgba(1, 1, 1, 0.5)
-                                    font.pixelSize: 11; font.weight: Font.Medium
+                                    font.pixelSize: 12; font.weight: Font.Medium
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
                                     visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95)
-                                    font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                                    font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -1260,6 +1339,18 @@ Window {
             }
         }
 
+        // a ilha aberta projeta uma sombra macia por cima dos botões recolhidos (eles ficam atrás
+        // dela, com a borda da ilha "na frente" em vez de cortá-los)
+        RectangularShadow {
+            z: -0.5
+            x: ilha.x; y: ilha.y; width: ilha.width; height: ilha.height
+            radius: win.raio(ilha.height)
+            blur: 18; spread: 0; offset.y: 3
+            color: Qt.rgba(0, 0, 0, 0.4)
+            opacity: palco.p
+            visible: palco.p > 0.03
+        }
+
         // ---- menu da pílula (clique direito): cartões ligados, revezar/fixar, cidade do clima ----
         Rectangle {
             id: menuCartoes
@@ -1319,29 +1410,62 @@ Window {
         readonly property real centroY: Math.max(18, 4 + 14)
         Column {
             id: colEsq
+            z: -1     // atrás da ilha: recolhidos, ficam meio escondidos
             x: ilha.x - 12 - 44 + (1 - palco.p) * 14; y: 40; spacing: 10   // abaixo da barra (não tapa o menu)
-            Redondo { glifo: "squares-four"; p: palco.p; selecionado: win.secao === "secoes"; onClicado: win.secao = "secoes" }
-            Redondo { glifo: "timer"; p: palco.p; selecionado: win.secao === "timer"; onClicado: win.secao = "timer" }
+            Redondo { glifo: "squares-four"; rotulo: "Seções"; p: palco.p; selecionado: win.secao === "secoes"; onClicado: win.secao = "secoes" }
+            Redondo { glifo: "timer"; rotulo: "Timer"; p: palco.p; selecionado: win.secao === "timer"; onClicado: win.secao = "timer" }
         }
         Column {
             id: colDir
+            z: -1
             x: ilha.x + ilha.width + 12 - (1 - palco.p) * 14; y: 40; spacing: 10
-            Redondo { glifo: "sparkle"; p: palco.p; selecionado: win.secao === "agentes"; onClicado: win.secao = "agentes" }
-            Redondo { glifo: "tray"; p: palco.p; selecionado: win.secao === "prateleira"; onClicado: win.secao = "prateleira" }
+            Redondo { glifo: "sparkle"; rotulo: "Agentes"; lado: "dir"; p: palco.p; selecionado: win.secao === "agentes"; onClicado: win.secao = "agentes" }
+            Redondo { glifo: "tray"; rotulo: "Prateleira"; lado: "dir"; p: palco.p; selecionado: win.secao === "prateleira"; onClicado: win.secao = "prateleira" }
         }
         Redondo {
             anchors.horizontalCenter: ilha.horizontalCenter; y: ilha.y + ilha.height + 12 - (1 - palco.p) * 14
-            glifo: "music-note-simple"; p: palco.p; selecionado: win.secao === "musica"; onClicado: win.secao = "musica"
+            id: botaoMusica
+            z: -1
+            glifo: "music-note-simple"; rotulo: "Música"; lado: "baixo"; p: palco.p; selecionado: win.secao === "musica"; onClicado: win.secao = "musica"
             AreaDeEntrada { anchors.fill: parent; visible: win.comBotoes }
         }
-        // os botões redondos recebem clique só com a ilha aberta
-        AreaDeEntrada { x: colEsq.x; y: colEsq.y; width: colEsq.width; height: colEsq.height; visible: win.comBotoes }
-        AreaDeEntrada { x: colDir.x; y: colDir.y; width: colDir.width; height: colDir.height; visible: win.comBotoes }
+        // os botões redondos recebem clique só com a ilha aberta; com mouse, a região passa um pouco
+        // dos botões para eles sentirem o cursor chegando (clicar nessa folga fecha, como fora)
+        readonly property real folga: win.modoToque ? 0 : 70
+        AreaDeEntrada {
+            x: colEsq.x - palco.folga; y: colEsq.y - palco.folga / 2; width: colEsq.width + palco.folga; height: colEsq.height + palco.folga
+            visible: win.comBotoes
+            z: -2     // atrás dos botões (z -1): só a folga em volta fecha
+            TapHandler { onTapped: win.fechar() }
+        }
+        AreaDeEntrada {
+            x: colDir.x; y: colDir.y - palco.folga / 2; width: colDir.width + palco.folga; height: colDir.height + palco.folga
+            visible: win.comBotoes
+            z: -2     // atrás dos botões (z -1): só a folga em volta fecha
+            TapHandler { onTapped: win.fechar() }
+        }
+        AreaDeEntrada {
+            x: botaoMusica.x - palco.folga; y: botaoMusica.y; width: botaoMusica.width + 2 * palco.folga; height: botaoMusica.height + palco.folga
+            visible: win.comBotoes && !win.modoToque
+            z: -2
+            TapHandler { onTapped: win.fechar() }
+        }
+        // onde o mouse está (para a ampliação dos botões); só mouse e touchpad
+        HoverHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onPointChanged: {
+                if (Date.now() - win.ultimoToque < 1500) return
+                win.mouseNoPalco = hovered ? point.position : null
+                if (hovered) win.modoToque = false
+            }
+            onHoveredChanged: if (!hovered) win.mouseNoPalco = null
+        }
     }
 
     // ---- interação --------------------------------------------------------------------------------
     // passar o mouse: abre depois de 250 ms; sair: fecha em 180 ms (só se abriu pelo mouse)
     HoverHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onHoveredChanged: {
             // parada (só cartões), passar o mouse não abre: o caminho até os menus passa por aqui
             if (hovered) { atrasoFechar.stop(); if (!win.aberta && win.atividade !== "") atrasoHover.restart() }
@@ -1358,9 +1482,12 @@ Window {
     }
     TapHandler {
         acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad   // o toque não tem botão: dispararia
         onTapped: { if (win.aberta) win.fechar(); win.menuPilula = !win.menuPilula; if (win.menuPilula) win.requestActivate() }
     }
     onMenuPilulaChanged: if (!menuPilula) campoCidade.focus = false
+    // dedo na tela: a ilha passa para o modo toque
+    PointHandler { acceptedDevices: PointerDevice.TouchScreen; onActiveChanged: if (active) { win.modoToque = true; win.ultimoToque = Date.now() } }
     // rolar: para baixo abre, para cima fecha; para o lado troca de música (touchpad) ou, com a
     // pílula parada, troca o cartão (no mouse: Shift + roda)
     // (WheelHandler não recebe a rolagem do Wayland aqui, nem do touchpad nem do mouse: a roda
