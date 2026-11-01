@@ -21,16 +21,16 @@ Item {
     property color fundo: "#1c1c1e"
     readonly property bool pronta: img.status === Image.Ready
     Rectangle { anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta }
+    // a máscara só existe com a imagem carregada: trocar de capa (o KDE Connect troca o arquivo a
+    // cada vídeo) não deixa o efeito ler uma textura vazia ("No QSGTexture…", que derrubava a ilha)
     Image {
         id: img
         anchors.fill: parent
         source: cp.url; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
-        sourceSize: Qt.size(cp.width * 2, cp.height * 2)
-        visible: false
-    }
-    MultiEffect {
-        anchors.fill: parent; source: img; visible: cp.pronta
-        maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
+        sourceSize: Qt.size(Math.max(16, cp.width * 2), Math.max(16, cp.height * 2))
+        visible: cp.pronta
+        layer.enabled: cp.pronta
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
     }
     Item {
         id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true

@@ -932,7 +932,7 @@ Window {
                 visible: opacity > 0
                 opacity: 0
                 transformOrigin: Item.Top
-                layer.enabled: desfoque.blur > 0.01
+                layer.enabled: desfoque.blur > 0.01 && painel.opacity > 0.01   // invisível, a camada não tem textura (erro + queda)
                 layer.effect: MultiEffect { blurEnabled: true; blur: desfoque.blur; blurMax: 12 }
                 QtObject { id: desfoque; property real blur: 0 }
 
