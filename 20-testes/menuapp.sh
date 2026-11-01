@@ -10,20 +10,20 @@ pkill -x dolphin; sleep 0.5; setsid -f dolphin --new-window ~/Downloads >/dev/nu
 confere "lê os menus do app da frente" 'espera "[[ \$(estado) == *\"|Dolphin|\"* && \$(estado | cut -d\"|\" -f3) -ge 5 ]]"'
 recorte menu-barra 0 0 900 34 >/dev/null
 ir 146 12; clicar; sleep 0.8
-confere "clicar em Arquivo abre o menu" '[[ $(estado) == *aberto=0 ]]'
+confere "clicar em Arquivo abre o menu" '[[ $(estado) == *aberto=0|* ]]'
 recorte menu-nome 0 0 300 34 >/dev/null
 confere "o menu continua sendo o do app (Dolphin)" '[[ $(estado) == *"|Dolphin|"* ]]'
 recorte menu-arquivo 0 0 700 520 >/dev/null
 passar 62 0; sleep 0.6
-confere "passar sobre Editar troca de menu (como no Mac)" '[[ $(estado) == *aberto=1 ]]'
+confere "passar sobre Editar troca de menu (como no Mac)" '[[ $(estado) == *aberto=1|* ]]'
 passar -62 0; sleep 0.6
 for k in $(seq 12); do passar 3 6; sleep 0.03; done; sleep 0.4    # desce até "Nova janela"
 recorte menu-item 0 0 700 520 >/dev/null
 clicar; sleep 2.5
 confere "clicar em Nova janela abre outra janela do Dolphin" '[[ $(dolphins) == 2 ]]'
-confere "e o menu fecha" '[[ $(estado) == *aberto=-1 ]]'
+confere "e o menu fecha" '[[ $(estado) == *aberto=-1|* ]]'
 ir 146 12; clicar; sleep 0.8; ir 600 600; clicar; sleep 0.8
-confere "clique fora fecha" '[[ $(estado) == *aberto=-1 ]]'
+confere "clique fora fecha" '[[ $(estado) == *aberto=-1|* ]]'
 pkill -x dolphin
 restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"
