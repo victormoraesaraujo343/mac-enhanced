@@ -3,12 +3,12 @@
 // NotchService.swift, UI/Notch/*). O notebook não tem câmera no meio da tela, então em vez do notch
 // é uma PÍLULA dentro da barra de cima (como a ilha do iPhone), e o meio dela é usado:
 // - parada: cartões que revezam (limite do Claude, sistema, clima); deslizar dois dedos para o lado
-//   (ou Shift + roda) troca, o clique direito liga/desliga cartões, fixa um e escolhe a cidade;
+//   (ou Shift + roda) troca; o clique direito (ou Apps › Ajustes) abre os ajustes dentro da ilha;
 // - com atividade: ícone · texto (música, download, agente…) · indicador;
 // - aberta: um cartão arredondado logo abaixo da barra.
 //
 // Rodar: qml6 ilha.qml   (o serviço ilha.service faz isso no login)
-// Testar: qml6 ilha.qml -- --secao=musica|prateleira|timer|agentes|secoes   (--teste-parada: sem player)
+// Testar: qml6 ilha.qml -- --secao=musica|prateleira|timer|agentes|secoes|ajustes   (--teste-parada: sem player)
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
@@ -71,10 +71,11 @@ Window {
         timer:      { w: 344, h: 170 },
         prateleira: { w: 504, h: 150 },
         agentes:    { w: 504, h: 170 },
-        secoes:     { w: 504, h: 186 },
+        secoes:     { w: 504, h: 180 },
         notas:      { w: 504, h: 186 },
         downloads:  { w: 504, h: 150 },
-        sistema:    { w: 504, h: 110 } })   // os cards têm ~105 de conteúdo: sem sobra embaixo
+        sistema:    { w: 504, h: 110 },
+        ajustes:    { w: 504, h: 212 } })   // os cards têm ~105 de conteúdo: sem sobra embaixo
     readonly property real largAberta: paginas[secaoMostrada].w + 2 * margem
     readonly property real altAberta: 36 + 12 + paginas[secaoMostrada].h + margem
     readonly property bool mostraPrevia: emPrevia && !aberta && !arrastando
@@ -87,12 +88,18 @@ Window {
     // largura/altura animadas em molas separadas (crescer com um pouco de rebote, encolher seco)
     property real ilhaW: alvoW
     property real ilhaH: alvoH
-    onAlvoWChanged: { animW.stop(); const cresce = alvoW > ilhaW
-        animW.duration = cresce ? 440 : 300; animW.easing.type = cresce ? Easing.OutBack : Easing.OutCubic
-        animW.easing.overshoot = 0.9; animW.to = alvoW; animW.start() }
-    onAlvoHChanged: { animH.stop(); const cresce = alvoH > ilhaH
-        animH.duration = cresce ? 380 : 260; animH.easing.type = cresce ? Easing.OutBack : Easing.OutCubic
-        animH.easing.overshoot = 0.8; animH.to = alvoH; animH.start() }
+    // largura e altura com o MESMO tempo e curva: o canto cresce na diagonal, sem a largura chegar
+    // antes e a altura depois; rebote leve só ao crescer (da prévia para aberta, ainda menor)
+    function molaTamanho(anim, alvo, atual) {
+        anim.stop(); const cresce = alvo > atual
+        anim.duration = cresce ? (aberta && deUmaPrevia ? 420 : 460) : 280
+        anim.easing.type = cresce ? Easing.OutBack : Easing.OutCubic
+        anim.easing.overshoot = aberta && deUmaPrevia ? 0.45 : 0.7
+        anim.to = alvo; anim.start()
+    }
+    onAlvoWChanged: molaTamanho(animW, alvoW, ilhaW)
+    onAlvoHChanged: molaTamanho(animH, alvoH, ilhaH)
+    property bool deUmaPrevia: false     // a abertura veio da prévia (2ª etapa): transição mais curta
     NumberAnimation { id: animW; target: win; property: "ilhaW" }
     NumberAnimation { id: animH; target: win; property: "ilhaH" }
 
@@ -120,8 +127,8 @@ Window {
     LayerShell.Window.activateOnShow: false
 
     // aberta por clique: fecha ao clicar fora (a janela perde o foco) ou com Esc
-    onActiveChanged: if (!active) { menuPilula = false; if (aberta && !porHover) fechar() }
-    Shortcut { sequence: "Escape"; onActivated: { win.menuPilula = false; win.fechar() } }
+    onActiveChanged: if (!active && aberta && !porHover) fechar()
+    Shortcut { sequence: "Escape"; onActivated: win.fechar() }
 
     Mpris.Mpris2Model { id: mpris }
 
@@ -197,6 +204,7 @@ Window {
     // ---- abrir / fechar (NotchService.swift) ----------------------------------------------------
     function abrir(hover) {
         if (!aberta) {
+            deUmaPrevia = emPrevia
             // abre na página da atividade que está aparecendo; senão, na última usada
             if (atividade === "musica" || (atividade === "aviso" && aviso.secao === "musica")) secao = "musica"
             else if (atividade === "timer") secao = "timer"
@@ -435,14 +443,14 @@ Window {
     // prévia (1ª etapa): o mouse sobre a pílula a deixa um pouco maior, com mais informação;
     // o clique abre tudo (2ª etapa). Com o dedo não há "passar por cima": o toque abre direto.
     property bool emPrevia: false
-    Timer { id: atrasoPrevia; interval: 120; onTriggered: if (!win.aberta && !win.menuPilula) win.emPrevia = true }
+    Timer { id: atrasoPrevia; interval: 120; onTriggered: if (!win.aberta) win.emPrevia = true }
     Timer { id: fimPrevia; interval: 220; onTriggered: win.emPrevia = false }
     readonly property string resumoAtividade: atividade === "timer" ? "Timer  ·  " + mmss(timer.restante)
         : atividade === "download" ? (dl.andamento[0]?.nome ?? "Baixando")
         : atividade === "agente" ? ((agentes.claude?.estado === "trabalhando" ? "Claude" : "Codex") + " trabalhando"
                                     + ((agentes.claude?.estado === "trabalhando" ? agentes.claude : agentes.codex)?.projeto ? "  ·  " + (agentes.claude?.estado === "trabalhando" ? agentes.claude : agentes.codex).projeto : ""))
         : atividade === "aviso" ? (aviso?.texto ?? "") : ""
-    property bool menuPilula: false
+    function abrirAjustes() { win.abrir(false); win.secao = "ajustes" }
     // mouse ou dedo: o último que tocou a ilha decide o comportamento (o dedo não tem "chegar perto")
     property bool modoToque: false
     property var mouseNoPalco: null
@@ -477,6 +485,26 @@ Window {
                 Text { visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95); font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
             }
         }
+    }
+    component LinhaAjuste: Item {
+        id: la
+        property string rotulo
+        property bool ligado: false
+        signal alternado()
+        width: parent ? parent.width : 0; height: 24
+        Text { anchors.verticalCenter: parent.verticalCenter; text: la.rotulo; color: "white"; font.pixelSize: 12 }
+        Rectangle {   // interruptor do Mac
+            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+            width: 30; height: 18; radius: 9
+            color: la.ligado ? "#30d158" : Qt.rgba(1, 1, 1, 0.18)
+            Behavior on color { ColorAnimation { duration: 150 } }
+            Rectangle {
+                width: 14; height: 14; radius: 7; color: "white"; y: 2
+                x: la.ligado ? parent.width - width - 2 : 2
+                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            }
+        }
+        TapHandler { onTapped: la.alternado() }
     }
     component ItemMenu: Rectangle {
         id: im
@@ -599,7 +627,7 @@ Window {
     Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
     ServicoDBus {
         nome: "org.redrix.Ilha"
-        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|menu=" + win.menuPilula + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
+        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
         onChamada: (tipo, valor, texto) => { if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() } }
     }
     // liga o eq.py só com música tocando
@@ -685,7 +713,7 @@ Window {
             TapHandler {
                 acceptedDevices: PointerDevice.TouchScreen
                 enabled: !win.aberta
-                onLongPressed: { win.menuPilula = true; win.requestActivate() }
+                onLongPressed: win.abrirAjustes()
             }
             DragHandler {
                 target: null
@@ -875,7 +903,11 @@ Window {
                 anchors.fill: parent
                 opacity: win.mostraPrevia && ilha.height > win.barra + 10 ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                // ao abrir, a prévia não fica esticada junto com a ilha: avança um pouco e some
+                transformOrigin: Item.Top
+                scale: win.aberta ? 1.06 : 1
+                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: win.aberta ? 110 : 160; easing.type: Easing.OutCubic } }
                 // música: capa, título e artista, equalizador
                 Item {
                     anchors.fill: parent
@@ -937,11 +969,12 @@ Window {
                     id: revelar
                     SequentialAnimation {
                         PropertyAction { target: painel; property: "opacity"; value: 0 }
-                        PauseAnimation { duration: 157 }
-                        NumberAnimation { target: painel; property: "opacity"; to: 1; duration: 293; easing.type: Easing.OutCubic }
+                        // vindo da prévia a ilha já está grande: o conteúdo entra antes
+                        PauseAnimation { duration: win.deUmaPrevia ? 90 : 157 }
+                        NumberAnimation { target: painel; property: "opacity"; to: 1; duration: win.deUmaPrevia ? 260 : 293; easing.type: Easing.OutCubic }
                     }
-                    NumberAnimation { target: desfoque; property: "blur"; from: 1; to: 0; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] }
-                    NumberAnimation { target: painel; property: "scale"; from: 0.86; to: 1; duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] }
+                    NumberAnimation { target: desfoque; property: "blur"; from: win.deUmaPrevia ? 0.6 : 1; to: 0; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] }
+                    NumberAnimation { target: painel; property: "scale"; from: win.deUmaPrevia ? 0.94 : 0.86; to: 1; duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] }
                 }
                 Connections {
                     target: win
@@ -1404,6 +1437,74 @@ Window {
                         }
                     }
 
+                    // ---------------- ajustes ----------------
+                    Row {
+                        anchors.fill: parent
+                        visible: win.secaoMostrada === "ajustes"
+                        spacing: 16
+                        Column {   // pílula e música
+                            width: (parent.width - 16) / 2; spacing: 2
+                            Text { text: "Na pílula"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                            Repeater {
+                                model: ["claude", "sistema", "clima"]
+                                delegate: LinhaAjuste {
+                                    required property string modelData
+                                    rotulo: win.nomesCartoes[modelData] + (modelData === "claude" && !win.limitesClaude.length ? "  (sem login)" : "")
+                                    ligado: ajustes.cartoes.split(",").indexOf(modelData) >= 0
+                                    onAlternado: win.ligarCartao(modelData, !ligado)
+                                }
+                            }
+                            LinhaAjuste {
+                                rotulo: "Revezar a cada 10 s"
+                                ligado: ajustes.cartaoFixo === ""
+                                onAlternado: ajustes.cartaoFixo = ajustes.cartaoFixo ? "" : win.cartaoAtual
+                            }
+                            LinhaAjuste {
+                                rotulo: "Letras das músicas"
+                                ligado: ajustes.mostrarLetras
+                                onAlternado: ajustes.mostrarLetras = !ajustes.mostrarLetras
+                            }
+                            Item { width: 1; height: 6 }
+                            Text { text: "Cidade do clima"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                            Rectangle {
+                                width: parent.width; height: 26; radius: 7
+                                color: Qt.rgba(1, 1, 1, 0.08); border.width: campoCidade.activeFocus ? 1 : 0; border.color: "#0a84ff"
+                                TextInput {
+                                    id: campoCidade
+                                    anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter; clip: true
+                                    color: "white"; font.pixelSize: 12; selectByMouse: true
+                                    text: ajustes.cidade
+                                    onAccepted: { ajustes.cidade = text.trim(); win.clima = ({}); if (text.trim()) win.ligarCartao("clima", true); focus = false }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 12 }
+                                }
+                            }
+                            Text {
+                                width: parent.width; topPadding: 3; wrapMode: Text.WordWrap
+                                text: win.clima.ok === false && ajustes.cidade ? "Não achei essa cidade ou estou sem internet."
+                                      : "Clima do Open-Meteo: só a cidade sai daqui."
+                                color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 10
+                            }
+                        }
+                        Column {   // atalhos e gestos
+                            width: (parent.width - 16) / 2; spacing: 3
+                            Text { text: "Atalhos e gestos"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                            Repeater {
+                                model: [
+                                    ["Passar o mouse", "prévia"], ["Clique", "abre"], ["Rolar ↓ / ↑", "abre / fecha"],
+                                    ["Dois dedos ↔", "troca cartão/música"], ["Shift + roda", "troca cartão/música"], ["Clique direito", "Ajustes"],
+                                    ["Esc ou clicar fora", "fecha"], ["Arrastar arquivo ao topo", "Prateleira"],
+                                    ["Dedo: tocar · segurar", "abre · Ajustes"], ["Dedo: arrastar ↔", "troca cartão/música"] ]
+                                delegate: Item {
+                                    required property var modelData
+                                    width: parent.width; height: 18
+                                    Text { text: modelData[0]; color: "white"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                    Text { anchors.right: parent.right; text: modelData[1]; color: win.secundario; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                                }
+                            }
+                        }
+                    }
+
                     // ---------------- seções (grade) ----------------
                     Flow {
                         anchors.fill: parent
@@ -1413,7 +1514,7 @@ Window {
                             model: [ { id: "musica", t: "Música", g: "music-note-simple" }, { id: "prateleira", t: "Prateleira", g: "tray" },
                                      { id: "timer", t: "Timer", g: "timer" }, { id: "agentes", t: "Agentes", g: "sparkle" },
                                      { id: "notas", t: "Notas", g: "note-pencil" }, { id: "sistema", t: "Sistema", g: "cpu" },
-                                     { id: "downloads", t: "Downloads", g: "download-simple" } ]
+                                     { id: "downloads", t: "Downloads", g: "download-simple" }, { id: "ajustes", t: "Ajustes", g: "gear-six" } ]
                             Rectangle {
                                 required property var modelData
                                 width: 92; height: 86; radius: 16
@@ -1445,58 +1546,6 @@ Window {
             visible: palco.p > 0.03
         }
 
-        // ---- menu da pílula (clique direito): cartões ligados, revezar/fixar, cidade do clima ----
-        Rectangle {
-            id: menuCartoes
-            visible: win.menuPilula
-            anchors.horizontalCenter: ilha.horizontalCenter
-            y: ilha.y + ilha.height + 8
-            width: 260; height: colMenu.implicitHeight + 12; radius: 12
-            color: Qt.rgba(0.12, 0.12, 0.14, 0.97); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
-            AreaDeEntrada { anchors.fill: parent; visible: win.menuPilula }
-            Column {
-                id: colMenu
-                x: 6; y: 6; width: parent.width - 12
-                Text { leftPadding: 8; topPadding: 2; bottomPadding: 4; text: "Mostrar na pílula"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
-                Repeater {
-                    model: ["claude", "sistema", "clima"]
-                    delegate: ItemMenu {
-                        required property string modelData
-                        marcado: ajustes.cartoes.split(",").indexOf(modelData) >= 0
-                        rotulo: win.nomesCartoes[modelData] + (modelData === "claude" && !win.limitesClaude.length ? "  (sem login)" : "")
-                        onClicado: win.ligarCartao(modelData, !marcado)
-                    }
-                }
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.1); anchors.leftMargin: 8 }
-                ItemMenu {
-                    marcado: ajustes.cartaoFixo !== ""
-                    rotulo: ajustes.cartaoFixo ? "Fixo: " + win.nomesCartoes[ajustes.cartaoFixo] : "Fixar o cartão atual"
-                    onClicado: ajustes.cartaoFixo = ajustes.cartaoFixo ? "" : win.cartaoAtual
-                }
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.1) }
-                Text { leftPadding: 8; topPadding: 6; text: "Cidade do clima"; color: win.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
-                Rectangle {
-                    x: 8; width: parent.width - 16; height: 26; radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.1); border.width: campoCidade.activeFocus ? 1 : 0; border.color: "#0a84ff"
-                    TextInput {
-                        id: campoCidade
-                        anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
-                        verticalAlignment: TextInput.AlignVCenter; clip: true
-                        color: "white"; font.pixelSize: 12; selectByMouse: true
-                        text: ajustes.cidade
-                        onAccepted: { ajustes.cidade = text.trim(); win.clima = ({}); if (text.trim()) win.ligarCartao("clima", true) }
-                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 12 }
-                    }
-                }
-                Text {
-                    width: parent.width; leftPadding: 8; rightPadding: 8; topPadding: 4; bottomPadding: 2; wrapMode: Text.WordWrap
-                    text: win.clima.ok === false && ajustes.cidade ? "Não achei essa cidade ou estou sem internet."
-                          : "O clima vem do Open-Meteo: só o nome da cidade sai do computador."
-                    color: Qt.rgba(1, 1, 1, 0.45); font.pixelSize: 10
-                }
-            }
-        }
-
         // ---- círculos ao lado (NotchQuickAccessView): esquerda Seções + Timer, direita Agentes +
         //      Prateleira, embaixo Música; 12 de distância, passo de 54, centro na faixa de cima ----
         property real p: win.comBotoes && ilha.height > win.barra + 40 ? 1 : 0
@@ -1506,7 +1555,7 @@ Window {
             id: colEsq
             z: -1     // atrás da ilha: recolhidos, ficam meio escondidos
             x: ilha.x - 12 - 44 + (1 - palco.p) * 14; y: 40; spacing: 10   // abaixo da barra (não tapa o menu)
-            Redondo { glifo: "squares-four"; rotulo: "Seções"; p: palco.p; selecionado: win.secao === "secoes"; onClicado: win.secao = "secoes" }
+            Redondo { glifo: "squares-four"; rotulo: "Apps"; p: palco.p; selecionado: win.secao === "secoes"; onClicado: win.secao = "secoes" }
             Redondo { glifo: "timer"; rotulo: "Timer"; p: palco.p; selecionado: win.secao === "timer"; onClicado: win.secao = "timer" }
         }
         Column {
@@ -1577,9 +1626,8 @@ Window {
     TapHandler {
         acceptedButtons: Qt.RightButton
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad   // o toque não tem botão: dispararia
-        onTapped: { if (win.aberta) win.fechar(); win.menuPilula = !win.menuPilula; if (win.menuPilula) win.requestActivate() }
+        onTapped: win.aberta && win.secao === "ajustes" ? win.fechar() : win.abrirAjustes()
     }
-    onMenuPilulaChanged: if (!menuPilula) campoCidade.focus = false
     // dedo na tela: a ilha passa para o modo toque
     PointHandler { acceptedDevices: PointerDevice.TouchScreen; onActiveChanged: if (active) { win.modoToque = true; win.ultimoToque = Date.now() } }
     // rolar: para baixo abre, para cima fecha; para o lado troca de música (touchpad) ou, com a
