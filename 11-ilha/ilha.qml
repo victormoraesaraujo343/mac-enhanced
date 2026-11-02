@@ -94,6 +94,59 @@ Window {
     readonly property int porPaginaGrade: 10
     readonly property int paginasGrade: Math.max(1, Math.ceil(appsDaGrade.length / porPaginaGrade))
     readonly property real alturaGrade: paginasGrade > 1 ? 86 * 2 + 8 + 18 : appsDaGrade.length > 5 ? 86 * 2 + 8 : 86
+    // troca de página da grade: o touchpad leva a página junto com os dedos (1:1, no sentido de
+    // qualquer lista: com rolagem natural, dedos para a direita trazem a página da esquerda) e, ao
+    // soltar, ela completa se passou de 25% ou se o gesto foi rápido, senão volta; a roda troca uma
+    // página por passo (120)
+    property int paginaGrade: 0           // a página em que a grade está (ou para onde vai)
+    property int gradeInicio: 0           // página onde o gesto começou
+    onPaginasGradeChanged: if (paginaGrade >= paginasGrade) irParaPagina(paginasGrade - 1)
+    property real accRoda: 0
+    property var amostras: []             // [{t, d}] dos últimos eventos, para a velocidade
+    function irParaPagina(n) {
+        n = Math.max(0, Math.min(paginasGrade - 1, n))
+        paginaGrade = n
+        assentar.stop(); assentar.to = n * gradeApps.width; assentar.start()
+    }
+    function rolarGrade(ev) {
+        if (paginasGrade < 2) return
+        const px = ev.pixelDelta
+        if (ev.phase === Qt.ScrollEnd) { if (fimGesto.running) assentarGrade(); return }   // dedos soltaram
+        if (ev.phase === Qt.ScrollBegin) return
+        if (ev.phase === Qt.ScrollMomentum) return
+        if (ev.phase === Qt.NoScrollPhase) {   // roda (sem fases; o touchpad tem): um passo, uma página
+            fimGesto.stop()
+            const a = Math.abs(ev.angleDelta.x) > Math.abs(ev.angleDelta.y) ? ev.angleDelta.x : ev.angleDelta.y
+            accRoda += a
+            if (Math.abs(accRoda) >= 120) {
+                irParaPagina(paginaGrade + (accRoda > 0 ? -1 : 1))
+                accRoda = 0
+            }
+            return
+        }
+        const d = Math.abs(px.x) >= Math.abs(px.y) ? px.x : px.y
+        if (!fimGesto.running || ev.phase === Qt.ScrollBegin) {   // começo do gesto
+            assentar.stop(); amostras = []
+            gradeInicio = paginaGrade
+        }
+        const max = (paginasGrade - 1) * gradeApps.width
+        gradeApps.contentX = Math.max(0, Math.min(max, gradeApps.contentX - d))
+        const t = Date.now()
+        amostras = amostras.filter(a => t - a.t < 100).concat([{ t: t, d: -d }])
+        fimGesto.restart()
+    }
+    function assentarGrade(vDedo) {   // vDedo: velocidade do dedo na tela (px/ms); sem ela, a do touchpad
+        fimGesto.stop()
+        const w = gradeApps.width, pos = gradeApps.contentX / w, t = Date.now()
+        // velocidade dos últimos 100 ms (px/ms, no sentido do contentX)
+        const rec = amostras.filter(a => t - a.t < 100)
+        const v = vDedo !== undefined ? vDedo : rec.length ? rec.reduce((s, a) => s + a.d, 0) / Math.max(30, t - rec[0].t) : 0
+        amostras = []
+        let alvo
+        if (Math.abs(v) > 0.5) alvo = v > 0 ? Math.floor(pos) + 1 : Math.ceil(pos) - 1
+        else alvo = pos >= gradeInicio ? Math.floor(pos + 0.75) : Math.ceil(pos - 0.75)
+        irParaPagina(alvo)
+    }
     // botões laterais: esquerda (2), direita (2), embaixo (1), escolhidos nos ajustes
     // escolhidos em Ajustes › Apps (até 5, pode ser menos); sem escolha, o padrão do registro
     readonly property var atalhos: ajustes.atalhosLaterais === "" ? Registro.atalhosPadrao
@@ -740,7 +793,7 @@ Window {
     Timer { interval: 200; repeat: true; running: win.tocando; onTriggered: win.eqAgora = Date.now() }
     ServicoDBus {
         nome: "org.redrix.Ilha"
-        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",")
+        estado: win.aberta + "|" + win.atividade + "|" + win.secao + "|eq=" + win.eqReal + "|previa=" + win.emPrevia + "|toque=" + win.modoToque + "|mouse=" + (win.mouseNoPalco ? Math.round(win.mouseNoPalco.x) + "," + Math.round(win.mouseNoPalco.y) : "-") + "|cartao=" + win.cartaoMostrado + "|prontos=" + win.cartoesProntos.join(",") + "|grade=" + win.paginaGrade
         onChamada: (tipo, valor, texto) => {
             if (tipo === "eq") { win.eqNiveis = texto.split(",").map(Number); win.eqHora = Date.now() }
             else if (tipo === "downloads") win.receberDownloads(texto)
@@ -1077,44 +1130,42 @@ Window {
                     Item {
                         anchors.fill: parent
                         visible: win.secaoMostrada === "secoes"
-                        ListView {
+                        // páginas lado a lado num Flickable (o ListView pulava de página enquanto a ilha
+                        // abria: a largura anima e ele reposicionava os itens)
+                        Flickable {
                             id: gradeApps
                             width: parent.width; height: 86 * 2 + 8
-                            orientation: ListView.Horizontal
-                            snapMode: ListView.SnapOneItem
-                            highlightRangeMode: ListView.StrictlyEnforceRange
+                            contentWidth: width * win.paginasGrade; contentHeight: height
+                            flickableDirection: Flickable.HorizontalFlick
                             boundsBehavior: Flickable.StopAtBounds
                             interactive: win.paginasGrade > 1
                             clip: true
-                            model: win.paginasGrade
-                            delegate: Grid {
-                                required property int index
-                                width: gradeApps.width; columns: 5; spacing: 8
+                            // o dedo na tela: arrasta junto e, ao soltar, assenta como o touchpad
+                            onMovementStarted: { assentar.stop(); win.gradeInicio = win.paginaGrade }
+                            onFlickStarted: { const v = horizontalVelocity / 1000; cancelFlick(); win.assentarGrade(v) }
+                            onMovementEnded: if (!assentar.running) win.assentarGrade(0)
+                            onWidthChanged: if (!assentar.running && !moving) contentX = win.paginaGrade * width
+                            Row {
                                 Repeater {
-                                    model: win.appsDaGrade.slice(index * win.porPaginaGrade, (index + 1) * win.porPaginaGrade)
-                                    delegate: BlocoApp { required property var modelData; app: modelData }
+                                    model: win.paginasGrade
+                                    delegate: Grid {
+                                        required property int index
+                                        width: gradeApps.width; columns: 5; spacing: 8
+                                        Repeater {
+                                            model: win.appsDaGrade.slice(index * win.porPaginaGrade, (index + 1) * win.porPaginaGrade)
+                                            delegate: BlocoApp { required property var modelData; app: modelData }
+                                        }
+                                    }
                                 }
                             }
                         }
-                        // rolar troca de página: dois dedos para o lado ou a roda do mouse (a lista sozinha não
-                        // recebe a rolagem aqui, como a pílula)
+                        NumberAnimation { id: assentar; target: gradeApps; property: "contentX"; duration: 220; easing.type: Easing.OutCubic }
+                        // rolar troca de página (a lista sozinha não recebe a rolagem aqui, como a pílula)
                         MouseArea {
                             anchors.fill: gradeApps; acceptedButtons: Qt.NoButton
-                            property real acc: 0
-                            onWheel: (ev) => {
-                                const passo = v => v !== 0 && v % 120 === 0
-                                // como no Mac: dedos para a esquerda (ou roda para baixo) vão para a próxima página
-                                const lado = Math.abs(ev.angleDelta.x) > Math.abs(ev.angleDelta.y)
-                                const d = lado
-                                          ? (passo(ev.angleDelta.x) || !ev.pixelDelta.x ? ev.angleDelta.x / 120 * 40 : ev.pixelDelta.x)
-                                          : -(passo(ev.angleDelta.y) || !ev.pixelDelta.y ? ev.angleDelta.y / 120 * 40 : ev.pixelDelta.y)
-                                acc += d
-                                if (Math.abs(acc) >= 40) {
-                                    gradeApps.currentIndex = Math.max(0, Math.min(win.paginasGrade - 1, gradeApps.currentIndex + (acc > 0 ? 1 : -1)))
-                                    acc = 0
-                                }
-                            }
+                            onWheel: (ev) => win.rolarGrade(ev)
                         }
+                        Timer { id: fimGesto; interval: 120; onTriggered: win.assentarGrade() }
                         Row {   // bolinhas das páginas
                             visible: win.paginasGrade > 1
                             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
@@ -1124,8 +1175,8 @@ Window {
                                 delegate: Rectangle {
                                     required property int index
                                     width: 7; height: 7; radius: 3.5
-                                    color: Qt.rgba(1, 1, 1, gradeApps.currentIndex === index ? 0.9 : 0.3)
-                                    TapHandler { onTapped: gradeApps.currentIndex = index }
+                                    color: Qt.rgba(1, 1, 1, Math.round(gradeApps.contentX / Math.max(1, gradeApps.width)) === index ? 0.9 : 0.3)
+                                    TapHandler { onTapped: win.irParaPagina(index) }
                                 }
                             }
                         }

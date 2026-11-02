@@ -9,6 +9,7 @@ O Plasma Login Manager 6.8 não aceita tema (só papel de parede, relógio e usu
 passa para o SDDM sobre o KWin (Wayland). É o único passo do repo que usa sudo.
 
 - Instalar: `bash instalar-login.sh` (vale no próximo boot)
-- Testar sem sair da sessão: `sddm-greeter-qt6 --test-mode --theme 29-login/redrix-mac`
-  (os ícones vêm do 15-icones; o instalador copia em branco para `icones/`)
+- Testar sem sair da sessão: `sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/redrix-mac`
+  (o tema instalado: os ícones vêm do 15-icones em branco e o Squircle do 14-vidro, copiados
+  pelo instalador)
 - Desfazer: `bash instalar-login.sh desfazer` (volta ao Plasma Login Manager)

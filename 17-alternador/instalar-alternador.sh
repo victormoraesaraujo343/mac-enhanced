@@ -4,7 +4,11 @@
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)
-kpackagetool6 -t KWin/WindowSwitcher -u "$HERE/redrix-mac" 2>/dev/null || kpackagetool6 -t KWin/WindowSwitcher -i "$HERE/redrix-mac"
+# o KWin não enxerga o módulo org.redrix.vidro: o Squircle (QML puro) vai junto, na pasta do main.qml
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+cp -r "$HERE/redrix-mac" "$TMP/"
+cp "$HERE/../14-vidro/Squircle.qml" "$HERE/../14-vidro/Borda.qml" "$TMP/redrix-mac/contents/ui/"
+kpackagetool6 -t KWin/WindowSwitcher -u "$TMP/redrix-mac" 2>/dev/null || kpackagetool6 -t KWin/WindowSwitcher -i "$TMP/redrix-mac"
 kwriteconfig6 --file kwinrc --group TabBox --key LayoutName redrix-mac
 kwriteconfig6 --file kwinrc --group TabBox --key ApplicationsMode 1       # um por app, como o ⌘Tab
 kwriteconfig6 --file kwinrc --group TabBox --key ShowDesktopMode 0

@@ -21,6 +21,8 @@ FONTE_ICONES=~/.local/share/icones/phosphor
 [[ -d $FONTE_ICONES ]] || { echo "falta o 15-icones (Phosphor)"; exit 1; }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 cp -r "$HERE/redrix-mac/." "$TMP/"; mkdir -p "$TMP/icones"
+# o Squircle do 14-vidro (QML puro) vai junto: o greeter não enxerga o módulo org.redrix.vidro
+cp "$HERE/../14-vidro/Squircle.qml" "$HERE/../14-vidro/Borda.qml" "$TMP/"
 for i in fill/user-fill fill/moon-fill bold/arrow-clockwise-bold bold/power-bold bold/arrow-right-bold fill/arrow-fat-line-up-fill bold/wifi-high-bold; do
   sed 's/currentColor/#ffffff/g' "$FONTE_ICONES/$i.svg" > "$TMP/icones/${i#*/}.svg"
 done

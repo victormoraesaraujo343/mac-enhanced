@@ -3,7 +3,9 @@
 // translúcida (a seta aparece ao digitar; senha errada sacode, como no Mac) e, no pé da tela,
 // Suspender / Reiniciar / Desligar como a janela de login do Mac. Com mais de um usuário, as fotos
 // ficam lado a lado e clicar escolhe. Medidas em pt (a tela do notebook: 1556 × 1037 pt).
-// Testar sem sair da sessão: sddm-greeter-qt6 --test-mode --theme <esta pasta>
+// Squircle.qml e Borda.qml vêm do 14-vidro (o greeter roda como sddm e não enxerga o módulo
+// org.redrix.vidro): o instalador copia para a pasta do tema.
+// Testar sem sair da sessão: sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/redrix-mac
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -218,11 +220,11 @@ Rectangle {
         Row {
             visible: raiz.bateria >= 0; spacing: 5; anchors.verticalCenter: parent.verticalCenter
             Text { anchors.verticalCenter: parent.verticalCenter; text: raiz.bateria + "%"; color: Qt.rgba(1, 1, 1, 0.9); font.family: raiz.fonte; font.pixelSize: 13; font.weight: Font.Medium }
-            Rectangle {   // pilha do Mac
+            Squircle {   // pilha do Mac: carga concêntrica com a casca (3,5 = 1,5 + 2)
                 anchors.verticalCenter: parent.verticalCenter; width: 24; height: 12; radius: 3.5
                 color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.55)
-                Rectangle {
-                    x: 2; y: 2; height: parent.height - 4; radius: 2
+                Squircle {
+                    x: 2; y: 2; height: parent.height - 4; radius: 1.5
                     width: Math.max(2, (parent.width - 4) * raiz.bateria / 100)
                     color: raiz.carregando ? "#30d158" : raiz.bateria <= 20 ? "#ff453a" : "white"
                 }

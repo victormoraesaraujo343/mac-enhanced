@@ -13,6 +13,8 @@ Lê comandos de um FIFO (um por linha), em px lógicos da tela (1556×1037):
   deslizar DX DY MS          mouse virtual: move DX,DY em MS ms, um passo a cada 8 ms (125 Hz),
                              movimento contínuo de verdade para medir a fluidez (o ydotool cria
                              um processo por movimento e não passa de ~30 Hz)
+  roda N [h]                 mouse virtual: N passos da roda (positivo = para cima / para a
+                             esquerda com h), um a cada 60 ms, com o valor de alta resolução (120)
 """
 import os
 import sys
@@ -67,7 +69,7 @@ def tp_quadro(pts, n=None, novos=False):
     tp.syn()
 
 
-mouse = UInput({e.EV_REL: [e.REL_X, e.REL_Y], e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT]},
+mouse = UInput({e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL, e.REL_WHEEL_HI_RES, e.REL_HWHEEL_HI_RES], e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT]},
                name="redrix mouse de teste", vendor=0x7272, product=0x0002)
 
 
@@ -163,6 +165,13 @@ def executar(c):
             if mx: mouse.write(e.EV_REL, e.REL_X, mx)
             if my: mouse.write(e.EV_REL, e.REL_Y, my)
             mouse.syn(); time.sleep(0.008)
+    elif c[0] == "roda":
+        n = int(c[1]); h = len(c) > 2 and c[2] == "h"
+        lo, hi = (e.REL_HWHEEL, e.REL_HWHEEL_HI_RES) if h else (e.REL_WHEEL, e.REL_WHEEL_HI_RES)
+        s = 1 if n > 0 else -1
+        if h: s = -s   # REL_HWHEEL positivo é para a direita
+        for _ in range(abs(n)):
+            mouse.write(e.EV_REL, lo, s); mouse.write(e.EV_REL, hi, 120 * s); mouse.syn(); time.sleep(0.06)
     elif c[0] == "pinca":
         x, y, d1, d2 = map(float, c[1:5]); n, dt = passos(c[5])
         dedos([(0, x - d1 / 2, y, "novo"), (1, x + d1 / 2, y, "novo")], 2)

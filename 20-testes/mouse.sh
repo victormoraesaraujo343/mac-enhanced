@@ -87,16 +87,22 @@ iniciar_dedo() {
   sudo -n setsid -f python3 "$(dirname "${BASH_SOURCE[0]}")/dedo.py" /tmp/dedo.fifo "$(id -u)" >/tmp/dedo.log 2>&1
   local i; for i in $(seq 30); do [[ -p /tmp/dedo.fifo ]] && break; sleep 0.1; done; sleep 1
   # o mouse virtual sem aceleração, como o do ydotool
-  local d n
+  local d n tp_teste= natural=
   for d in $(qdbus6 org.kde.KWin | grep InputDevice/event); do
     n=$(qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Get org.kde.KWin.InputDevice name 2>/dev/null)
     if [[ $n == "redrix mouse de teste" ]]; then
       qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice pointerAccelerationProfileFlat true
       qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice pointerAcceleration 0
+    elif [[ $n == "redrix touchpad de teste" ]]; then tp_teste=$d
+    elif [[ $(qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Get org.kde.KWin.InputDevice touchpad 2>/dev/null) == true ]]; then
+      natural=$(qdbus6 org.kde.KWin "$d" org.freedesktop.DBus.Properties.Get org.kde.KWin.InputDevice naturalScroll)
     fi
   done
+  # o touchpad de teste rola no mesmo sentido do touchpad de verdade (rolagem natural ou não)
+  [[ -n ${tp_teste:-} && -n ${natural:-} ]] && qdbus6 org.kde.KWin "$tp_teste" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice naturalScroll "$natural"
+  return 0
 }
-dedo() { echo "$*" > /tmp/dedo.fifo; }   # dedo toque X Y | segurar X Y MS | arrastar X1 Y1 X2 Y2 MS | pinca X Y D1 D2 MS
+dedo() { echo "$*" > /tmp/dedo.fifo; }   # dedo toque X Y | segurar X Y MS | arrastar X1 Y1 X2 Y2 MS | pinca X Y D1 D2 MS | tp_varrer N DX DY MS | roda N [h]
 
 pos() {   # imprime "x y" do cursor
   local id
