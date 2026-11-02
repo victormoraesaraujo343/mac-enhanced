@@ -1,0 +1,131 @@
+{
+  "rodada": {
+    "numero": 3,
+    "aberta_em": "2026-11-02T17:19:21.296Z"
+  },
+  "geral": "",
+  "secoes": {
+    "1": {
+      "nome": "Efeito na borda",
+      "status": "aprovada",
+      "nota": "",
+      "variantes": {
+        "modelo": "fenda",
+        "nome": "fim",
+        "cor": "branco"
+      },
+      "aberto": false
+    },
+    "2": {
+      "nome": "Sensação do empurrão",
+      "status": "aprovada",
+      "nota": "",
+      "variantes": {
+        "forca": "800",
+        "parado": "250",
+        "recuo": "28"
+      },
+      "aberto": false
+    },
+    "3": {
+      "nome": "Chegada no outro aparelho",
+      "status": "pronta",
+      "nota": "",
+      "variantes": {
+        "chegada": "espelho",
+        "som": "toque"
+      },
+      "aberto": false,
+      "pedido": {
+        "rodada": 2,
+        "nota": "Outro som"
+      },
+      "resposta": {
+        "texto": "Seis sons novos além do Sem som e do Toque suave: Vidro, Gota d'água, Sopro, Clique grave, Duas notas e Passagem. Cada um toca ao ser escolhido e ao atravessar. A ponte real segue sem som até você escolher.",
+        "rodada": 2,
+        "em": "2026-11-02T17:29:15.000Z"
+      }
+    }
+  },
+  "alfinetes": [],
+  "rodadas": [
+    {
+      "numero": 1,
+      "aberta_em": "2026-11-02T17:15:33.461Z",
+      "fechada_em": "2026-11-02T17:17:13.016Z",
+      "commit": {
+        "hash": "2a58bd121f39118ca0df64bdc9d7a27a1d6cc61b",
+        "curto": "2a58bd1",
+        "sujo": true
+      },
+      "geral": "",
+      "secoes": {
+        "1": {
+          "nome": "Efeito na borda",
+          "status": "revisar",
+          "nota": "",
+          "variantes": {
+            "modelo": "fenda",
+            "nome": "fim",
+            "cor": "branco"
+          },
+          "aberto": true
+        }
+      },
+      "alfinetes": []
+    },
+    {
+      "numero": 2,
+      "aberta_em": "2026-11-02T17:17:13.016Z",
+      "fechada_em": "2026-11-02T17:19:21.296Z",
+      "commit": {
+        "hash": "2a58bd121f39118ca0df64bdc9d7a27a1d6cc61b",
+        "curto": "2a58bd1",
+        "sujo": true
+      },
+      "geral": "",
+      "secoes": {
+        "1": {
+          "nome": "Efeito na borda",
+          "status": "aprovada",
+          "nota": "",
+          "variantes": {
+            "modelo": "fenda",
+            "nome": "fim",
+            "cor": "branco"
+          },
+          "aberto": false
+        },
+        "2": {
+          "nome": "Sensação do empurrão",
+          "status": "aprovada",
+          "nota": "",
+          "variantes": {
+            "forca": "800",
+            "parado": "250",
+            "recuo": "28"
+          },
+          "aberto": false
+        },
+        "3": {
+          "nome": "Chegada no outro aparelho",
+          "status": "ajustar",
+          "nota": "Outro som",
+          "variantes": {
+            "chegada": "espelho",
+            "som": "toque"
+          },
+          "aberto": false
+        }
+      },
+      "alfinetes": []
+    }
+  ],
+  "atualizado": "2026-11-02T17:29:15.000Z",
+  "pedidoGeral": null,
+  "pedidoDeRevisao": {
+    "rodada": 2,
+    "em": "2026-11-02T17:19:21.296Z",
+    "atendido": true
+  }
+}

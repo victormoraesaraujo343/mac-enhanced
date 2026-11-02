@@ -1,11 +1,13 @@
-// Membrana da Ponte: ao empurrar o mouse contra uma borda que leva ao outro aparelho, surge ali uma
-// membrana de luz (como a do iPhone ao aproximar de outro aparelho). Ela cede onde o cursor empurra
-// e fica cada vez mais dura e mais clara, como um balão esticando; ao passar do limite, estoura e o
-// cursor atravessa. Se o empurrão para ou recua, ela volta com mola e some.
-// Recebe o progresso do relé (ponte.py): mostrar("empurrao", 0..1000, "borda|x|y|nome").
+// Fenda da Ponte (modelo aprovado no laboratório, laboratorio/ponte): ao empurrar o mouse contra uma
+// borda que leva ao outro aparelho, surge ali uma linha de luz branca que cresce e brilha com a
+// força; perto do limite aparece o nome do outro aparelho; no limite ela se abre e o cursor passa.
+// Se o empurrão para ou recua, ela encolhe com mola e some. No aparelho de destino, a mesma fenda se
+// abre onde o cursor reaparece e se fecha.
+// Recebe do relé (ponte.py): mostrar("empurrao", 0..1000, "borda|x|y|nome") e mostrar("chegada", 0, "borda|x|y|").
 import QtQuick
 import QtQuick.Window
 import QtQuick.Shapes
+import QtQuick.Effects
 import org.kde.layershell as LayerShell
 import org.kde.kirigami as Kirigami
 import org.redrix.vidro
@@ -17,8 +19,8 @@ Window {
     visible: false
     title: "Ponte"
 
-    // medidas: L ao longo da borda, D para dentro da tela
-    readonly property real comprimento: 560
+    // medidas: comprimento ao longo da borda, fundo para dentro da tela
+    readonly property real comprimento: 400
     readonly property real fundo: 240
     property string borda: "right"
     readonly property bool vertical: borda === "left" || borda === "right"
@@ -41,67 +43,75 @@ Window {
                                             : Math.max(0, Math.min(Screen.width - comprimento, cursorX - comprimento / 2))
     LayerShell.Window.margins.top: vertical ? inicio : 0
     LayerShell.Window.margins.left: vertical ? 0 : inicio
-    // onde o cursor está, no eixo da borda, dentro da janela (no quadro canônico da membrana)
     readonly property real centro: {
         const local = (vertical ? cursorY : cursorX) - inicio
         return borda === "top" ? comprimento - local : local
     }
 
     // ---- estado ----------------------------------------------------------------------------------
+    property string modo: ""                 // "", empurro, solta, estouro, chegada
     property real alvo: 0                    // progresso do empurrão (0..1), do Lan Mouse
-    property real p: alvo                    // o mesmo, com mola: ao soltar, a membrana balança
-    Behavior on p { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.002 } }
-    property real presenca: 0                // a membrana surgindo (0..1)
-    property real estouro: 0                 // 0..1 durante o estouro
-    property bool ativo: false
-    // rigidez: cede fácil no começo e endurece perto do limite (balão)
-    readonly property real tensao: (1 - Math.exp(-3 * Math.max(0, p))) / (1 - Math.exp(-3))
-    // o balão: encosta já com uma covinha onde está o cursor; empurrando, incha e a covinha afunda
-    readonly property real espessura: (26 + 44 * tensao) * presenca * (1 - estouro)
-    // o cursor fica preso na borda: a ponta da covinha encosta nele (dedo apertando o balão)
-    readonly property real afundado: espessura
-    readonly property real covinha: 16 + 10 * tensao          // largura da covinha (desvio)
-    readonly property real abertura: 64 + 26 * tensao       // meia-largura do balão (desvio do sino)
+    property real p: alvo                    // o mesmo, com mola: ao soltar, a linha balança
+    Behavior on p { SpringAnimation { spring: 5; damping: 0.32; epsilon: 0.002 } }
+    property real presenca: 0                // surgindo (0..1)
+    property real e: 0                       // 0..1 durante a abertura
+    // endurece no fim: cresce rápido no começo e cada vez menos perto do limite
+    readonly property real t: (1 - Math.exp(-3 * Math.max(0, p))) / (1 - Math.exp(-3))
+    readonly property real comp: (40 + 260 * t) * presenca
+    readonly property real larg: 3 + 5 * t
 
+    function posicionar(c) {
+        if (c[0]) borda = c[0]
+        cursorX = Number(c[1]); cursorY = Number(c[2]); outro = c[3] || ""
+    }
     function empurrao(valor, texto) {
         const v = valor / 1000
         const c = texto.split("|")
-        if (!ativo && v < 1) {
-            if (c[0]) borda = c[0]
-            cursorX = Number(c[1]); cursorY = Number(c[2]); outro = c[3] || ""
-            some.stop(); sumir.stop(); estouro = 0
+        if (modo !== "empurro" && modo !== "solta" && v < 1) {
+            posicionar(c)
+            some.stop(); sumir.stop(); abrir.stop(); e = 0
             alvo = 0; presenca = 0
-            ativo = true; visible = true
+            modo = "empurro"; visible = true
             surgir.restart()
             return
         }
-        if (!ativo) return
-        if (v >= 1) { alvo = 1; estourar.restart(); return }
+        if (modo !== "empurro" && modo !== "solta") return
+        if (v >= 1) { alvo = 1; some.stop(); modo = "estouro"; abrir.duracao = 320; abrir.restart(); return }
         alvo = v
-        if (v === 0) some.restart()          // desistiu: volta com mola e some
-        else some.stop()
+        if (v === 0) { modo = "solta"; some.restart() }
+        else { modo = "empurro"; some.stop(); sumir.stop(); presenca = 1 }
+    }
+    function chegada(texto) {
+        posicionar(texto.split("|"))
+        some.stop(); sumir.stop(); surgir.stop(); e = 0
+        alvo = 0; presenca = 1
+        modo = "chegada"; visible = true
+        abrir.duracao = 450; abrir.restart()
     }
     ServicoDBus {
         nome: "org.redrix.Ponte"
-        estado: win.ativo ? win.borda + "|" + win.alvo.toFixed(2) : "parada"
-        onChamada: (tipo, valor, texto) => { if (tipo === "empurrao") win.empurrao(valor, texto) }
+        estado: win.modo ? win.modo + "|" + win.borda + "|" + win.alvo.toFixed(2) : "parada"
+        onChamada: (tipo, valor, texto) => {
+            if (tipo === "empurrao") win.empurrao(valor, texto)
+            else if (tipo === "chegada") win.chegada(texto)
+        }
     }
 
-    NumberAnimation { id: surgir; target: win; property: "presenca"; from: 0; to: 1; duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
-    Timer { id: some; interval: 650; onTriggered: sumir.restart() }
+    NumberAnimation { id: surgir; target: win; property: "presenca"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
+    Timer { id: some; interval: 450; onTriggered: sumir.restart() }
     SequentialAnimation {
         id: sumir
-        NumberAnimation { target: win; property: "presenca"; to: 0; duration: 200; easing.type: Easing.InCubic }
-        ScriptAction { script: { win.ativo = false; win.visible = false } }
+        NumberAnimation { target: win; property: "presenca"; to: 0; duration: 180; easing.type: Easing.InCubic }
+        ScriptAction { script: { win.modo = ""; win.visible = false } }
     }
     SequentialAnimation {
-        id: estourar
-        ScriptAction { script: some.stop() }
-        NumberAnimation { target: win; property: "estouro"; from: 0; to: 1; duration: 320; easing.type: Easing.OutCubic }
-        ScriptAction { script: { win.ativo = false; win.visible = false; win.estouro = 0; win.presenca = 0 } }
+        id: abrir
+        property int duracao: 320
+        NumberAnimation { target: win; property: "e"; from: 0; to: 1; duration: abrir.duracao; easing.type: Easing.OutCubic }
+        ScriptAction { script: { win.modo = ""; win.visible = false; win.e = 0; win.presenca = 0 } }
     }
 
-    // ---- membrana, desenhada com a borda à esquerda e virada para a borda de verdade ---------------
+    // ---- desenhada com a borda à esquerda e virada para a borda de verdade -------------------------
     Item {
         id: canon
         width: win.fundo; height: win.comprimento
@@ -111,75 +121,51 @@ Window {
         rotation: win.borda === "top" ? 90 : win.borda === "bottom" ? -90 : 0
         transform: Scale { xScale: win.borda === "right" ? -1 : 1 }
 
-        // perfil: um sino ao longo da borda, com a covinha onde o cursor empurra
-        function perfil(esp, afundar, largura) {
-            const n = 72, pts = [Qt.point(0, 0)]
-            const s = largura, sd = win.covinha
-            for (let i = 0; i <= n; i++) {
-                const a = win.comprimento * i / n, z = (a - win.centro) / s, zd = (a - win.centro) / sd
-                const d = Math.max(0, esp * Math.exp(-z * z / 2) - afundar * Math.exp(-zd * zd / 2))
-                pts.push(Qt.point(d, a))
-            }
-            pts.push(Qt.point(0, win.comprimento))
-            return pts
-        }
-
-        Shape {   // halo
-            anchors.fill: parent
-            opacity: 0.35 * win.presenca * (1 - win.estouro)
-            ShapePath {
-                strokeWidth: -1
-                fillGradient: LinearGradient {
-                    x1: 0; y1: 0; x2: win.espessura * 1.4 + 1; y2: 0
-                    GradientStop { position: 0; color: Qt.rgba(0.55, 0.75, 1, 0.9) }
-                    GradientStop { position: 1; color: Qt.rgba(0.35, 0.55, 1, 0) }
-                }
-                PathPolyline { path: canon.perfil(win.espessura * 1.4, win.afundado * 1.4, win.abertura * 1.25) }
-            }
-        }
-        Shape {   // membrana
-            anchors.fill: parent
-            opacity: win.presenca
-            ShapePath {
-                // a superfície fica mais clara e fina conforme estica
-                strokeWidth: 1.2 + 0.8 * win.tensao
-                strokeColor: Qt.rgba(1, 1, 1, 0.35 + 0.6 * win.tensao)
-                fillGradient: LinearGradient {
-                    x1: 0; y1: 0; x2: win.espessura + 1; y2: 0
-                    GradientStop { position: 0; color: Qt.rgba(0.80, 0.90, 1, 0.95) }
-                    GradientStop { position: 0.7; color: Qt.rgba(0.50, 0.70, 1, 0.55 + 0.3 * win.tensao) }
-                    GradientStop { position: 1; color: Qt.rgba(0.45, 0.65, 1, 0.25) }
-                }
-                PathPolyline { path: canon.perfil(win.espessura, win.afundado, win.abertura) }
-            }
-        }
-        // estouro: anel e clarão que vão para o outro lado
+        // a linha, com brilho que cresce junto
         Rectangle {
-            visible: win.estouro > 0
-            width: 40 + 240 * win.estouro; height: width; radius: width / 2
-            x: -width / 2; y: win.centro - height / 2
-            color: "transparent"
-            border.width: 4 * (1 - win.estouro) + 0.5; border.color: Qt.rgba(0.85, 0.93, 1, 1 - win.estouro)
+            id: linha
+            visible: win.modo === "empurro" || win.modo === "solta"
+            x: 0; y: win.centro - height / 2
+            width: win.larg; height: Math.max(0, win.comp); radius: width / 2
+            color: "white"
+            opacity: 0.55 + 0.45 * win.t
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: true
+                shadowEnabled: true; shadowColor: "white"; shadowBlur: 0.5 + 0.5 * win.t
+                shadowHorizontalOffset: 0; shadowVerticalOffset: 0; shadowOpacity: 0.5 + 0.5 * win.t
+                blurMax: 48
+            }
         }
-        Rectangle {
-            visible: win.estouro > 0
-            width: 46 * (1 - win.estouro * 0.5); height: width * 2.2; radius: width / 2
-            x: -width / 2; y: win.centro - height / 2
-            color: Qt.rgba(1, 1, 1, 0.9 * (1 - win.estouro))
+        // a abertura (de um lado o cursor entra; do outro, sai e ela se fecha)
+        Shape {
+            visible: win.modo === "estouro" || win.modo === "chegada"
+            anchors.fill: parent
+            opacity: 1 - win.e
+            preferredRendererType: Shape.CurveRenderer
+            readonly property real rx: Math.max(0.5, win.modo === "chegada" ? 30 * (1 - win.e)
+                                                                            : 30 * Math.sin(Math.PI * Math.min(1, win.e * 1.3)))
+            readonly property real ry: (win.modo === "chegada" ? 130 : Math.max(20, 150)) * (1 - 0.25 * win.e)
+            id: abertura
+            ShapePath {
+                strokeWidth: 3; strokeColor: "white"; fillColor: Qt.rgba(1, 1, 1, 0.3)
+                startX: 0; startY: win.centro - abertura.ry
+                PathArc { x: 0; y: win.centro + abertura.ry; radiusX: abertura.rx; radiusY: abertura.ry; direction: PathArc.Clockwise }
+            }
         }
     }
 
-    // para onde vai: aparece quando a membrana já está esticada
+    // para onde vai: aparece perto do fim
     Squircle {
         id: chip
-        readonly property real dentro: 22 + win.espessura
+        readonly property real dentro: 44 + 10 * win.t
         readonly property real meio: win.borda === "top" ? win.comprimento - win.centro : win.centro
         width: linhaChip.implicitWidth + 22; height: 30; radius: 15
         x: win.borda === "left" ? dentro : win.borda === "right" ? win.width - dentro - width : Math.max(0, Math.min(win.width - width, meio - width / 2))
         y: win.borda === "top" ? dentro : win.borda === "bottom" ? win.height - dentro - height : Math.max(0, Math.min(win.height - height, meio - height / 2))
         color: Qt.rgba(0.08, 0.08, 0.10, 0.88)
         border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14)
-        opacity: Math.max(0, Math.min(1, (win.p - 0.3) / 0.25)) * win.presenca * Math.max(0, 1 - 3 * win.estouro)
+        opacity: win.modo === "chegada" ? 0 : Math.max(0, Math.min(1, (win.p - 0.35) / 0.25)) * win.presenca * Math.max(0, 1 - 3 * win.e)
         visible: opacity > 0.01 && win.outro !== ""
         Row {
             id: linhaChip

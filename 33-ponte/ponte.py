@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Relé da Ponte: lê os eventos do Lan Mouse (socket local, JSON por linha) e repassa o empurrão
-na borda para a membrana (ponte.qml, org.redrix.Ponte) pelo DBus:
+na borda para a fenda (ponte.qml, org.redrix.Ponte) pelo DBus:
   mostrar("empurrao", progresso 0..1000, "borda|x|y|nome do outro aparelho")
+  mostrar("chegada", 0, "borda|x|y|")
 Quando a captura ou o controle de mouse/teclado do sistema caem (a sessão do portal fecha), pede
 de novo, esperando cada vez mais (3 s até 2 min) para não insistir se a permissão foi negada.
 Reconecta sozinho quando o Lan Mouse reinicia."""
@@ -39,6 +40,7 @@ def rodar():
     s.connect(SOCK)
     s.sendall(b'{"Enumerate":[]}\n')
     bordas, nome, alvo = {}, nome_do_outro(), membrana()
+    saida, chegou = "", 0.0   # onde o cursor saiu deste aparelho pela última vez
     espera = {"Capture": 3, "Emulation": 3}
     def reativar(qual):   # depois da espera, pede de novo (Enable{Capture,Emulation})
         try:
@@ -71,11 +73,24 @@ def rodar():
                     alvo = membrana()
                 if alvo is None:
                     continue
+                if p >= 1:
+                    saida = f"{bordas.get(h, '')}|{x:.0f}|{y:.0f}|"
                 try:
                     alvo.mostrar("empurrao", int(round(p * 1000)), f"{bordas.get(h, '')}|{x:.0f}|{y:.0f}|{nome}",
                                  dbus_interface="org.redrix.Hud")
                 except dbus.DBusException:
-                    alvo = None   # a membrana reiniciou: acha de novo no próximo evento
+                    alvo = None   # a fenda reiniciou: acha de novo no próximo evento
+            elif "Arrived" in ev:
+                # o cursor volta a aparecer onde saiu daqui; o Lan Mouse repete até ser confirmado
+                agora = time.monotonic()
+                if saida and agora - chegou > 1.5:
+                    chegou = agora
+                    alvo = alvo or membrana()
+                    try:
+                        if alvo:
+                            alvo.mostrar("chegada", 0, saida, dbus_interface="org.redrix.Hud")
+                    except dbus.DBusException:
+                        alvo = None
 
 
 while True:

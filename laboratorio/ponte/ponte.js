@@ -20,7 +20,7 @@ const VARIANTES = {
   recuar: { secao: "2", rotulo: "Desiste se recuar", opcoes: [["4", "4 px (atual)"], ["20", "20 px"], ["60", "60 px"]] },
   recuo: { secao: "2", rotulo: "Cursor ao desistir", opcoes: [["fica", "Fica na borda"], ["10", "Volta 10 px"], ["28", "Volta 28 px"]] },
   chegada: { secao: "3", rotulo: "Efeito na chegada", opcoes: [["espelho", "O mesmo efeito, saindo"], ["onda", "Onda"], ["nenhum", "Nenhum"]] },
-  som: { secao: "3", rotulo: "Som", opcoes: [["nenhum", "Sem som"], ["toque", "Toque suave"]] },
+  som: { secao: "3", rotulo: "Som (toca ao escolher)", opcoes: [["nenhum", "Sem som"], ["toque", "Toque suave"], ["vidro", "Vidro"], ["gota", "Gota d'água"], ["sopro", "Sopro"], ["clique", "Clique grave"], ["duplo", "Duas notas"], ["passagem", "Passagem"]] },
 };
 const rf = criarRefinamento({ pagina: "ponte", secoes: SECOES, variantes: VARIANTES });
 const forcadas = new Map();   // testes de navegador (ponteTeste.forcar)
@@ -125,18 +125,44 @@ function atravessar() {
   cur.x = entra === "left" ? 1 : entra === "right" ? B.W - 2 : rel * B.W;
   cur.y = entra === "top" ? 1 : entra === "bottom" ? B.H - 2 : rel * B.H;
   if (v("chegada") !== "nenhum") Object.assign(B.fx, { modo: "chegada", borda: entra, a: ao(B, entra, cur.x, cur.y), alvo: 0, p: 0, vel: 0, pres: 1, e: 0 });
-  if (v("som") === "toque") tocar();
+  tocar(v("som"));
 }
 
 /* ---------------------------------------------------------------- som */
 let audio;
-function tocar() {
-  audio ??= new AudioContext();
-  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
-  o.type = "sine"; o.frequency.setValueAtTime(740, t); o.frequency.exponentialRampToValueAtTime(1480, t + 0.08);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.25);
+// uma nota: frequência de/para, volume, ataque e queda (segundos), a partir de t
+function nota(t, de, para, vol, ataque, queda, tipo = "sine") {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(para, t + ataque + queda);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + ataque + queda);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + ataque + queda + 0.02);
 }
+// ruído filtrado: filtro de/para, volume, ataque e queda
+function sopro(t, de, para, vol, ataque, queda) {
+  const n = Math.ceil(audio.sampleRate * (ataque + queda)), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const f = audio.createBufferSource(), filtro = audio.createBiquadFilter(), g = audio.createGain();
+  f.buffer = b; filtro.type = "bandpass"; filtro.Q.value = 1.1;
+  filtro.frequency.setValueAtTime(de, t); filtro.frequency.exponentialRampToValueAtTime(para, t + ataque + queda);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + ataque + queda);
+  f.connect(filtro).connect(g).connect(audio.destination); f.start(t);
+}
+const SONS = {
+  toque(t) { nota(t, 740, 1480, 0.12, 0.01, 0.21); },
+  vidro(t) { nota(t, 2093, 2093, 0.07, 0.002, 0.28); nota(t, 3136, 3136, 0.035, 0.002, 0.18); nota(t + 0.002, 5274, 5274, 0.012, 0.001, 0.09); },
+  gota(t) { nota(t, 420, 1250, 0.16, 0.004, 0.10); nota(t + 0.05, 900, 1700, 0.05, 0.004, 0.07); },
+  sopro(t) { sopro(t, 500, 2600, 0.16, 0.09, 0.2); },
+  clique(t) { nota(t, 180, 95, 0.28, 0.002, 0.07); sopro(t, 2400, 1800, 0.03, 0.001, 0.02); },
+  duplo(t) { nota(t, 880, 880, 0.09, 0.006, 0.14); nota(t + 0.09, 1318.5, 1318.5, 0.09, 0.006, 0.24); },
+  passagem(t) { sopro(t, 900, 3200, 0.09, 0.06, 0.16); nota(t + 0.1, 1046.5, 1568, 0.07, 0.008, 0.2); },
+};
+function tocar(som) {
+  if (!SONS[som]) return;
+  audio ??= new AudioContext();
+  audio.resume();
+  SONS[som](audio.currentTime + 0.005);
+}
+rf.aoMudar("som", tocar);
 
 /* ---------------------------------------------------------------- desenho */
 // fundo de cada tela (papel de parede, barra, Dock e uma janela de notas), feito uma vez por tamanho
@@ -315,6 +341,7 @@ function quadro(agora) {
     else if (f.modo === "solta") { if (Math.abs(f.p) < 0.01 && Math.abs(f.vel) < 0.05) f.pres = Math.max(0, f.pres - dt / 0.2); if (f.pres <= 0) f.modo = null; }
     else if (f.modo === "estouro" || f.modo === "chegada") { f.e = Math.min(1, f.e + dt / (f.modo === "estouro" ? 0.32 : 0.45)); if (f.e >= 1) { f.modo = null; f.pres = 0; f.p = 0; f.vel = 0; } }
 
+    if (!T.canvas.width || !T.canvas.height) continue;   // tela escondida (folha, painel fechado)
     const g = T.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(papel(T), 0, 0);
@@ -387,6 +414,6 @@ addEventListener("hashchange", () => location.reload());
 // para testes de navegador: põe o mouse numa tela sem o bloqueio do ponteiro e move
 window.ponteTeste = {
   entrar(tela, x, y) { Object.assign(cur, { tela, x, y }); travado = true; },
-  forcar: (k, valor) => forcadas.set(k, valor),
+  forcar: (k, valor) => forcadas.set(k, valor), tocar, sons: () => Object.keys(SONS),
   mover, estado: () => ({ ...cur, empurrao: { ...empurrao }, fx: Object.fromEntries(Object.entries(telas).map(([k, T]) => [k, { ...T.fx }])) }),
 };

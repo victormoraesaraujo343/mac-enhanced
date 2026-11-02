@@ -11,7 +11,7 @@ CONF=~/.config/lan-mouse
 HERE=$(cd "$(dirname "$0")" && pwd)
 [[ -x ~/.local/bin/lan-mouse-redrix ]] || { echo "falta ~/.local/bin/lan-mouse-redrix (bash compilar-ponte.sh, ou copie de outro aparelho)"; exit 1; }
 LM=~/.local/bin/lan-mouse-redrix
-EMPURRAO=$(kreadconfig6 --file redrixrc --group Ponte --key Empurrao 2>/dev/null); EMPURRAO=${EMPURRAO:-500}
+EMPURRAO=$(kreadconfig6 --file redrixrc --group Ponte --key Empurrao 2>/dev/null); EMPURRAO=${EMPURRAO:-800}
 mkdir -p "$CONF"
 if [[ ! -f $CONF/lan-mouse.pem ]]; then   # gera o certificado deste aparelho
   timeout 4 "$LM" --capture-backend dummy --emulation-backend dummy daemon >/dev/null 2>&1 || true
@@ -30,6 +30,8 @@ NOME=$1; IP=$2; IMP=$(tr 'A-F' 'a-f' <<<"$3")
   echo "port = 4242"
   echo "# empurrão na borda antes de atravessar (Ajustes da ilha › Ponte)"
   echo "push_threshold = $EMPURRAO"
+  echo "push_pause_ms = 250"
+  echo "push_release_px = 28"
   echo
   echo "[authorized_fingerprints]"
   echo "\"$IMP\" = \"$NOME\""

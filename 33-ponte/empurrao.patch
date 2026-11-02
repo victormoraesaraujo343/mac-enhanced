@@ -25,7 +25,7 @@ index 698c584..637674b 100644
              wl_pointer::Event::Leave { .. } => {
                  /* There are rare cases, where when a window is opened in
 diff --git a/input-capture/src/lib.rs b/input-capture/src/lib.rs
-index 6a850b3..5bee331 100644
+index 6a850b3..127ce6b 100644
 --- a/input-capture/src/lib.rs
 +++ b/input-capture/src/lib.rs
 @@ -38,7 +38,8 @@ pub type CaptureHandle = u64;
@@ -47,11 +47,101 @@ index 6a850b3..5bee331 100644
              CaptureEvent::Input(e) => write!(f, "{e}"),
          }
      }
+@@ -171,6 +172,11 @@ impl InputCapture {
+         self.capture.release().await
+     }
+ 
++    /// distance from the edge where the next release leaves the cursor (backends that can)
++    pub fn set_release_distance(&mut self, px: f64) {
++        self.capture.set_release_distance(px);
++    }
++
+     /// Drain and return every key the capture has forwarded as
+     /// down-but-not-up. The caller is expected to synthesize key-up
+     /// events to the remote peer for each — otherwise the peer
+@@ -287,6 +293,9 @@ trait Capture: Stream<Item = Result<(Position, CaptureEvent), CaptureError>> + U
+     /// release mouse
+     async fn release(&mut self) -> Result<(), CaptureError>;
+ 
++    /// distance from the edge where the next release leaves the cursor
++    fn set_release_distance(&mut self, _px: f64) {}
++
+     /// destroy the input capture
+     async fn terminate(&mut self) -> Result<(), CaptureError>;
+ }
 diff --git a/input-capture/src/libei.rs b/input-capture/src/libei.rs
-index fa16895..c6745b5 100644
+index fa16895..6863048 100644
 --- a/input-capture/src/libei.rs
 +++ b/input-capture/src/libei.rs
-@@ -416,8 +416,9 @@ async fn do_capture_session(
+@@ -23,7 +23,10 @@ use std::{
+     os::unix::net::UnixStream,
+     pin::Pin,
+     rc::Rc,
+-    sync::Arc,
++    sync::{
++        Arc,
++        atomic::{AtomicU32, Ordering},
++    },
+     task::{Context, Poll},
+ };
+ use tokio::{
+@@ -64,6 +67,7 @@ pub struct LibeiInputCapture {
+     event_rx: Receiver<(Position, CaptureEvent)>,
+     notify_capture: Sender<LibeiNotifyEvent>,
+     notify_release: Arc<Notify>,
++    release_distance: Arc<AtomicU32>,
+     cancellation_token: CancellationToken,
+     terminated: bool,
+ }
+@@ -220,6 +224,7 @@ impl LibeiInputCapture {
+         let (event_tx, event_rx) = mpsc::channel(1);
+         let (notify_capture, notify_rx) = mpsc::channel(1);
+         let notify_release = Arc::new(Notify::new());
++        let release_distance = Arc::new(AtomicU32::new(1));
+ 
+         let cancellation_token = CancellationToken::new();
+ 
+@@ -227,6 +232,7 @@ impl LibeiInputCapture {
+             input_capture_ptr,
+             notify_rx,
+             notify_release.clone(),
++            release_distance.clone(),
+             first_session,
+             event_tx,
+             cancellation_token.clone(),
+@@ -239,6 +245,7 @@ impl LibeiInputCapture {
+             capture_task,
+             notify_capture,
+             notify_release,
++            release_distance,
+             cancellation_token,
+             terminated: false,
+         };
+@@ -251,6 +258,7 @@ async fn do_capture(
+     input_capture: *const InputCapture,
+     mut capture_event: Receiver<LibeiNotifyEvent>,
+     notify_release: Arc<Notify>,
++    release_distance: Arc<AtomicU32>,
+     session: Option<(Session<InputCapture>, BitFlags<Capabilities>)>,
+     event_tx: Sender<(Position, CaptureEvent)>,
+     cancellation_token: CancellationToken,
+@@ -309,6 +317,7 @@ async fn do_capture(
+                 &active_clients,
+                 &mut next_barrier_id,
+                 &notify_release,
++                &release_distance,
+                 (cancel_session.clone(), cancel_update.clone()),
+             );
+ 
+@@ -352,6 +361,7 @@ async fn do_capture_session(
+     active_clients: &[Position],
+     next_barrier_id: &mut NonZeroU32,
+     notify_release: &Notify,
++    release_distance: &AtomicU32,
+     cancel: (CancellationToken, CancellationToken),
+ ) -> Result<(), CaptureError> {
+     let (cancel_session, cancel_update) = cancel;
+@@ -416,8 +426,9 @@ async fn do_capture_session(
                      let pos = *pos_for_barrier_id.get(&barrier_id).expect("invalid barrier id");
                      current_pos.replace(Some(pos));
  
@@ -63,6 +153,49 @@ index fa16895..c6745b5 100644
  
                      tokio::select! {
                          _ = notify_release.notified() => { /* capture release */
+@@ -433,7 +444,7 @@ async fn do_capture_session(
+                         },
+                     }
+ 
+-                    release_capture(input_capture, session, activated, pos).await?;
++                    release_capture(input_capture, session, activated, pos, release_distance.swap(1, Ordering::Relaxed) as f64).await?;
+ 
+                 }
+                 _ = notify_release.notified() => { /* capture release -> we are not capturing anyway, so ignore */
+@@ -477,6 +488,7 @@ async fn release_capture(
+     session: &Session<InputCapture>,
+     activated: Activated,
+     current_pos: Position,
++    distance: f64,
+ ) -> Result<(), CaptureError> {
+     if let Some(activation_id) = activated.activation_id() {
+         log::debug!("releasing input capture {activation_id}");
+@@ -487,10 +499,10 @@ async fn release_capture(
+     log::debug!("client entered @ ({x}, {y})");
+     let (dx, dy) = match current_pos {
+         // offset cursor position to not enter again immediately
+-        Position::Left => (1., 0.),
+-        Position::Right => (-1., 0.),
+-        Position::Top => (0., 1.),
+-        Position::Bottom => (0., -1.),
++        Position::Left => (distance, 0.),
++        Position::Right => (-distance, 0.),
++        Position::Top => (0., distance),
++        Position::Bottom => (0., -distance),
+     };
+     // release 1px to the right of the entered zone
+     let cursor_position = (x as f64 + dx, y as f64 + dy);
+@@ -594,6 +606,10 @@ impl LanMouseInputCapture for LibeiInputCapture {
+         Ok(())
+     }
+ 
++    fn set_release_distance(&mut self, px: f64) {
++        self.release_distance.store(px as u32, Ordering::Relaxed);
++    }
++
+     async fn terminate(&mut self) -> Result<(), CaptureError> {
+         self.cancellation_token.cancel();
+         let task = &mut self.capture_task;
 diff --git a/input-capture/src/macos.rs b/input-capture/src/macos.rs
 index dc941b2..c140703 100644
 --- a/input-capture/src/macos.rs
@@ -90,22 +223,22 @@ index 2018e32..98cd81b 100644
      ret
  }
 diff --git a/lan-mouse-gtk/src/lib.rs b/lan-mouse-gtk/src/lib.rs
-index ecdd708..180ae08 100644
+index ecdd708..82b1f37 100644
 --- a/lan-mouse-gtk/src/lib.rs
 +++ b/lan-mouse-gtk/src/lib.rs
 @@ -246,6 +246,7 @@ fn build_ui(app: &Application) {
                      FrontendEvent::Error(e) => window.show_toast(e.as_str()),
                      FrontendEvent::Enumerate(clients) => window.update_client_list(clients),
                      FrontendEvent::PortChanged(port, msg) => window.update_port(port, msg),
-+                    FrontendEvent::PushProgress(..) => {}
++                    FrontendEvent::PushProgress(..) | FrontendEvent::Arrived(_) => {}
                      FrontendEvent::CaptureStatus(s) => window.set_capture(s.into()),
                      FrontendEvent::EmulationStatus(s) => window.set_emulation(s.into()),
                      FrontendEvent::AuthorizedUpdated(keys) => window.set_authorized_keys(keys),
 diff --git a/lan-mouse-ipc/src/lib.rs b/lan-mouse-ipc/src/lib.rs
-index a2c7112..a05acdd 100644
+index a2c7112..e003106 100644
 --- a/lan-mouse-ipc/src/lib.rs
 +++ b/lan-mouse-ipc/src/lib.rs
-@@ -194,6 +194,10 @@ pub enum FrontendEvent {
+@@ -194,6 +194,12 @@ pub enum FrontendEvent {
      Enumerate(Vec<(ClientHandle, ClientConfig, ClientState)>),
      /// an error occured
      Error(String),
@@ -113,11 +246,13 @@ index a2c7112..a05acdd 100644
 +    /// progress in [0, 1] (0 = gave up, 1 = entered) and the cursor position at the edge
 +    /// (-1, -1 if unknown)
 +    PushProgress(ClientHandle, f64, (f64, f64)),
++    /// the cursor came in from another device, entering by this edge
++    Arrived(Position),
      /// capture status
      CaptureStatus(Status),
      /// emulation status
 diff --git a/src/capture.rs b/src/capture.rs
-index 8f739bd..13ae34f 100644
+index 8f739bd..ec139a3 100644
 --- a/src/capture.rs
 +++ b/src/capture.rs
 @@ -8,7 +8,7 @@ use futures::StreamExt;
@@ -138,23 +273,25 @@ index 8f739bd..13ae34f 100644
  }
  
  #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-@@ -68,6 +70,7 @@ impl Capture {
+@@ -68,6 +70,9 @@ impl Capture {
          backend: Option<input_capture::Backend>,
          conn: LanMouseConnection,
          release_bind: Vec<scancode::Linux>,
 +        push_threshold: f64,
++        push_pause_ms: u64,
++        push_release_px: f64,
      ) -> Self {
          let (request_tx, request_rx) = channel();
          let (event_tx, event_rx) = channel();
-@@ -82,6 +85,7 @@ impl Capture {
+@@ -82,6 +87,7 @@ impl Capture {
              request_rx,
              release_bind: Rc::new(RefCell::new(release_bind)),
              state: Default::default(),
-+            push: Push::new(push_threshold),
++            push: Push::new(push_threshold, push_pause_ms, push_release_px),
          };
          let task = spawn_local(capture_task.run());
          Self {
-@@ -166,6 +170,47 @@ struct CaptureTask {
+@@ -166,6 +172,51 @@ struct CaptureTask {
      release_bind: Rc<RefCell<Vec<scancode::Linux>>>,
      request_rx: Receiver<CaptureRequest>,
      state: State,
@@ -166,6 +303,10 @@ index 8f739bd..13ae34f 100644
 +/// Moving back, pausing or any other input gives up and releases the pointer.
 +struct Push {
 +    threshold: f64,
++    /// give up when the pointer stops pushing for this long
++    pause: Duration,
++    /// where giving up leaves the cursor, in px from the edge
++    release_px: f64,
 +    /// client currently being pushed against
 +    client: Option<CaptureHandle>,
 +    /// where the cursor hit the edge (-1 if unknown)
@@ -176,14 +317,14 @@ index 8f739bd..13ae34f 100644
 +}
 +
 +impl Push {
-+    /// give up when the pointer stops pushing for this long
-+    const PAUSE: Duration = Duration::from_millis(350);
 +    /// moving back this far gives up
 +    const BACK_OFF: f64 = 4.0;
 +
-+    fn new(threshold: f64) -> Self {
++    fn new(threshold: f64, pause_ms: u64, release_px: f64) -> Self {
 +        Self {
 +            threshold,
++            pause: Duration::from_millis(pause_ms),
++            release_px,
 +            client: None,
 +            cursor: (-1.0, -1.0),
 +            distance: 0.0,
@@ -197,12 +338,21 @@ index 8f739bd..13ae34f 100644
 +    }
 +
 +    fn remaining(&self) -> Duration {
-+        Self::PAUSE.saturating_sub(self.last_push.elapsed())
++        self.pause.saturating_sub(self.last_push.elapsed())
 +    }
  }
  
  impl CaptureTask {
-@@ -308,6 +353,10 @@ impl CaptureTask {
+@@ -272,7 +323,7 @@ impl CaptureTask {
+                 },
+                 (handle, event) = self.conn.recv() => {
+                     if let Some(active) = self.active_client {
+-                        if handle != active {
++                        if !self.conn.same_device(handle, active) {
+                             // we only care about events coming from the client we are currently connected to
+                             // only `Ack` and `Leave` are relevant
+                             continue
+@@ -308,6 +359,10 @@ impl CaptureTask {
                          self.release_bind.borrow_mut().clone_from(&bind);
                      }
                  },
@@ -213,7 +363,7 @@ index 8f739bd..13ae34f 100644
                  _ = self.cancellation_token.cancelled() => break,
              }
          }
-@@ -327,7 +376,11 @@ impl CaptureTask {
+@@ -327,7 +382,11 @@ impl CaptureTask {
              return self.release_capture(capture).await;
          }
  
@@ -226,7 +376,7 @@ index 8f739bd..13ae34f 100644
              self.event_tx
                  .send(ICaptureEvent::CaptureBegin(handle))
                  .expect("channel closed");
-@@ -345,8 +398,18 @@ impl CaptureTask {
+@@ -345,8 +404,18 @@ impl CaptureTask {
              return Ok(());
          }
  
@@ -246,7 +396,7 @@ index 8f739bd..13ae34f 100644
              self.state = State::WaitingForAck;
              self.active_client.replace(handle);
              self.event_tx
-@@ -357,7 +420,7 @@ impl CaptureTask {
+@@ -357,7 +426,7 @@ impl CaptureTask {
          let opposite_pos = to_proto_pos(self.get_pos(handle).opposite());
  
          let event = match event {
@@ -255,7 +405,7 @@ index 8f739bd..13ae34f 100644
              CaptureEvent::Input(e) => match self.state {
                  // connection not acknowledged, repeat `Enter` event
                  State::WaitingForAck => ProtoEvent::Enter(opposite_pos),
-@@ -373,6 +436,82 @@ impl CaptureTask {
+@@ -373,6 +442,83 @@ impl CaptureTask {
          Ok(())
      }
  
@@ -322,6 +472,7 @@ index 8f739bd..13ae34f 100644
 +        if let Some(handle) = self.push.client.take() {
 +            self.report_push(handle, 0.0, true);
 +        }
++        capture.set_release_distance(self.push.release_px);
 +        capture.release().await
 +    }
 +
@@ -338,24 +489,62 @@ index 8f739bd..13ae34f 100644
      async fn release_capture(&mut self, capture: &mut InputCapture) -> Result<(), CaptureError> {
          // If we have an active client, notify them we're leaving
          if let Some(handle) = self.active_client.take() {
+diff --git a/src/client.rs b/src/client.rs
+index 3229c8c..65ace01 100644
+--- a/src/client.rs
++++ b/src/client.rs
+@@ -270,6 +270,19 @@ impl ClientManager {
+             .collect()
+     }
+ 
++    /// clients that are the same device as `handle` (same IP): one device can sit on several
++    /// edges, each a client of its own, sharing a single connection
++    pub(crate) fn same_device(&self, handle: ClientHandle) -> Vec<ClientHandle> {
++        let clients = self.clients.borrow();
++        let Some((_, s)) = clients.get(handle as usize) else { return vec![] };
++        let ips: HashSet<IpAddr> = s.ips.iter().copied().chain(s.active_addr.map(|a| a.ip())).collect();
++        clients
++            .iter()
++            .filter(|(_, (_, o))| o.ips.iter().chain(o.active_addr.as_ref().map(|a| a.ip()).iter()).any(|ip| ips.contains(ip)))
++            .map(|(h, _)| h as ClientHandle)
++            .collect()
++    }
++
+     pub(crate) fn set_active_addr(&self, handle: ClientHandle, addr: Option<SocketAddr>) {
+         if let Some((_, s)) = self.clients.borrow_mut().get_mut(handle as usize) {
+             s.active_addr = addr;
 diff --git a/src/config.rs b/src/config.rs
-index ecce2b4..ab45a4c 100644
+index ecce2b4..b1a03e4 100644
 --- a/src/config.rs
 +++ b/src/config.rs
-@@ -56,6 +56,9 @@ struct ConfigToml {
+@@ -56,6 +56,13 @@ struct ConfigToml {
      cert_path: Option<PathBuf>,
      clients: Option<Vec<TomlClient>>,
      authorized_fingerprints: Option<HashMap<String, String>>,
 +    /// distance (in pointer motion units) the pointer must be pushed
 +    /// against a screen edge before entering the client (0 = enter immediately)
 +    push_threshold: Option<f64>,
++    /// give up the push when the pointer stops pushing for this long (ms)
++    push_pause_ms: Option<u64>,
++    /// where a push given up leaves the cursor, in px from the edge
++    push_release_px: Option<f64>,
  }
  
  #[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
-@@ -471,6 +474,15 @@ impl Config {
+@@ -471,6 +478,25 @@ impl Config {
              .collect()
      }
  
++    /// how long the pointer may stop pushing before giving up
++    pub fn push_pause_ms(&self) -> u64 {
++        self.config_toml.as_ref().and_then(|c| c.push_pause_ms).unwrap_or(350)
++    }
++
++    /// where a push given up leaves the cursor, in px from the edge
++    pub fn push_release_px(&self) -> f64 {
++        self.config_toml.as_ref().and_then(|c| c.push_release_px).unwrap_or(1.0).max(1.0)
++    }
++
 +    /// push distance required to enter a client (0 = disabled)
 +    pub fn push_threshold(&self) -> f64 {
 +        self.config_toml
@@ -368,11 +557,41 @@ index ecce2b4..ab45a4c 100644
      /// release bind for returning control to the host
      pub fn release_bind(&self) -> Vec<scancode::Linux> {
          self.config_toml
+diff --git a/src/connect.rs b/src/connect.rs
+index cc067f7..f4b7193 100644
+--- a/src/connect.rs
++++ b/src/connect.rs
+@@ -115,6 +115,11 @@ impl LanMouseConnection {
+         }
+     }
+ 
++    /// whether two clients are the same device (several edges of one device)
++    pub(crate) fn same_device(&self, a: ClientHandle, b: ClientHandle) -> bool {
++        a == b || self.client_manager.same_device(a).contains(&b)
++    }
++
+     pub(crate) async fn recv(&mut self) -> (ClientHandle, ProtoEvent) {
+         self.recv_rx.recv().await.expect("channel closed")
+     }
+@@ -259,8 +264,11 @@ async fn receive_loop(
+             log::trace!("{addr} <==<==<== {event}");
+             match event {
+                 ProtoEvent::Pong(b) => {
+-                    client_manager.set_active_addr(handle, Some(addr));
+-                    client_manager.set_alive(handle, b);
++                    // every edge of this device shares the connection
++                    for h in client_manager.same_device(handle) {
++                        client_manager.set_active_addr(h, Some(addr));
++                        client_manager.set_alive(h, b);
++                    }
+                     ping_response.borrow_mut().insert(addr);
+                 }
+                 event => tx.send((handle, event)).expect("channel closed"),
 diff --git a/src/service.rs b/src/service.rs
-index d0772f6..20a07d9 100644
+index d0772f6..d26da8c 100644
 --- a/src/service.rs
 +++ b/src/service.rs
-@@ -101,7 +101,12 @@ impl Service {
+@@ -101,7 +101,14 @@ impl Service {
  
          // input capture + emulation
          let capture_backend = config.capture_backend().map(|b| b.into());
@@ -382,11 +601,22 @@ index d0772f6..20a07d9 100644
 +            conn,
 +            config.release_bind(),
 +            config.push_threshold(),
++            config.push_pause_ms(),
++            config.push_release_px(),
 +        );
          let emulation_backend = config.emulation_backend().map(|b| b.into());
          let emulation = Emulation::new(emulation_backend, listener);
  
-@@ -343,6 +348,9 @@ impl Service {
+@@ -282,6 +289,8 @@ impl Service {
+                 pos,
+                 fingerprint,
+             } => {
++                // the cursor came in from the other device (repeated until acknowledged)
++                self.notify_frontend(FrontendEvent::Arrived(pos));
+                 // check if already registered
+                 if !self.incoming_conns.contains(&addr) {
+                     self.add_incoming(addr, pos, fingerprint.clone());
+@@ -343,6 +352,9 @@ impl Service {
                  log::info!("entering client {handle} ...");
                  self.spawn_hook_command(handle);
              }

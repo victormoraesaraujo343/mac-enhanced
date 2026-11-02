@@ -1,5 +1,5 @@
 [Unit]
-Description=Redrix: relé da Ponte (progresso do empurrão para a membrana)
+Description=Redrix: relé da Ponte (progresso do empurrão para a fenda)
 PartOf=graphical-session.target
 After=app-de.feschber.LanMouse@redrix.service
 

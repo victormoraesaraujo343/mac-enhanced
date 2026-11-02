@@ -1,5 +1,5 @@
 [Unit]
-Description=Redrix: membrana da Ponte (efeito do empurrão na borda) e relé do Lan Mouse
+Description=Redrix: fenda da Ponte (efeito do empurrão na borda)
 PartOf=graphical-session.target
 After=graphical-session.target
 
