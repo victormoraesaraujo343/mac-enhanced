@@ -1,0 +1,398 @@
+diff --git a/input-capture/src/dummy.rs b/input-capture/src/dummy.rs
+index 3a2a734..749f7ad 100644
+--- a/input-capture/src/dummy.rs
++++ b/input-capture/src/dummy.rs
+@@ -62,7 +62,7 @@ impl Stream for DummyInputCapture {
+         let event = match self.start {
+             None => {
+                 self.start.replace(current);
+-                CaptureEvent::Begin
++                CaptureEvent::Begin(None)
+             }
+             Some(start) => {
+                 let elapsed = start.elapsed();
+diff --git a/input-capture/src/layer_shell.rs b/input-capture/src/layer_shell.rs
+index 698c584..637674b 100644
+--- a/input-capture/src/layer_shell.rs
++++ b/input-capture/src/layer_shell.rs
+@@ -753,7 +753,7 @@ impl Dispatch<WlPointer, ()> for State {
+                     .find(|w| w.surface == surface)
+                     .map(|w| w.pos)
+                     .unwrap();
+-                app.pending_events.push_back((pos, CaptureEvent::Begin));
++                app.pending_events.push_back((pos, CaptureEvent::Begin(None)));
+             }
+             wl_pointer::Event::Leave { .. } => {
+                 /* There are rare cases, where when a window is opened in
+diff --git a/input-capture/src/lib.rs b/input-capture/src/lib.rs
+index 6a850b3..5bee331 100644
+--- a/input-capture/src/lib.rs
++++ b/input-capture/src/lib.rs
+@@ -38,7 +38,8 @@ pub type CaptureHandle = u64;
+ #[derive(Copy, Clone, Debug, PartialEq)]
+ pub enum CaptureEvent {
+     /// capture on this capture handle is now active
+-    Begin,
++    /// (with the cursor position where it hit the edge, if the backend knows it)
++    Begin(Option<(f64, f64)>),
+     /// input event coming from capture handle
+     Input(Event),
+ }
+@@ -46,7 +47,7 @@ pub enum CaptureEvent {
+ impl Display for CaptureEvent {
+     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+         match self {
+-            CaptureEvent::Begin => write!(f, "begin capture"),
++            CaptureEvent::Begin(_) => write!(f, "begin capture"),
+             CaptureEvent::Input(e) => write!(f, "{e}"),
+         }
+     }
+diff --git a/input-capture/src/libei.rs b/input-capture/src/libei.rs
+index fa16895..c6745b5 100644
+--- a/input-capture/src/libei.rs
++++ b/input-capture/src/libei.rs
+@@ -416,8 +416,9 @@ async fn do_capture_session(
+                     let pos = *pos_for_barrier_id.get(&barrier_id).expect("invalid barrier id");
+                     current_pos.replace(Some(pos));
+ 
+-                    // client entered => send event
+-                    event_tx.send((pos, CaptureEvent::Begin)).await.expect("no channel");
++                    // client entered => send event (with the cursor position at the edge)
++                    let cursor = activated.cursor_position().map(|(x, y)| (x as f64, y as f64));
++                    event_tx.send((pos, CaptureEvent::Begin(cursor))).await.expect("no channel");
+ 
+                     tokio::select! {
+                         _ = notify_release.notified() => { /* capture release */
+diff --git a/input-capture/src/macos.rs b/input-capture/src/macos.rs
+index dc941b2..c140703 100644
+--- a/input-capture/src/macos.rs
++++ b/input-capture/src/macos.rs
+@@ -522,7 +522,7 @@ fn create_event_tap<'a>(
+                 state
+                     .start_capture(cg_ev, new_pos)
+                     .unwrap_or_else(|e| log::warn!("{e}"));
+-                res_events.push(CaptureEvent::Begin);
++                res_events.push(CaptureEvent::Begin(None));
+                 notify_tx
+                     .blocking_send(ProducerEvent::Grab(new_pos))
+                     .expect("Failed to send notification");
+diff --git a/input-capture/src/windows/event_thread.rs b/input-capture/src/windows/event_thread.rs
+index 2018e32..98cd81b 100644
+--- a/input-capture/src/windows/event_thread.rs
++++ b/input-capture/src/windows/event_thread.rs
+@@ -299,7 +299,7 @@ fn check_client_activation(wparam: WPARAM, lparam: LPARAM) -> bool {
+     /* notify main thread */
+     log::debug!("ENTERED @ {prev_pos:?} -> {curr_pos:?}");
+     let active = ACTIVE_CLIENT.get().expect("active client");
+-    blocking_send_event(active, CaptureEvent::Begin);
++    blocking_send_event(active, CaptureEvent::Begin(None));
+ 
+     ret
+ }
+diff --git a/lan-mouse-gtk/src/lib.rs b/lan-mouse-gtk/src/lib.rs
+index ecdd708..180ae08 100644
+--- a/lan-mouse-gtk/src/lib.rs
++++ b/lan-mouse-gtk/src/lib.rs
+@@ -246,6 +246,7 @@ fn build_ui(app: &Application) {
+                     FrontendEvent::Error(e) => window.show_toast(e.as_str()),
+                     FrontendEvent::Enumerate(clients) => window.update_client_list(clients),
+                     FrontendEvent::PortChanged(port, msg) => window.update_port(port, msg),
++                    FrontendEvent::PushProgress(..) => {}
+                     FrontendEvent::CaptureStatus(s) => window.set_capture(s.into()),
+                     FrontendEvent::EmulationStatus(s) => window.set_emulation(s.into()),
+                     FrontendEvent::AuthorizedUpdated(keys) => window.set_authorized_keys(keys),
+diff --git a/lan-mouse-ipc/src/lib.rs b/lan-mouse-ipc/src/lib.rs
+index a2c7112..a05acdd 100644
+--- a/lan-mouse-ipc/src/lib.rs
++++ b/lan-mouse-ipc/src/lib.rs
+@@ -194,6 +194,10 @@ pub enum FrontendEvent {
+     Enumerate(Vec<(ClientHandle, ClientConfig, ClientState)>),
+     /// an error occured
+     Error(String),
++    /// the pointer is being pushed against the edge of a client:
++    /// progress in [0, 1] (0 = gave up, 1 = entered) and the cursor position at the edge
++    /// (-1, -1 if unknown)
++    PushProgress(ClientHandle, f64, (f64, f64)),
+     /// capture status
+     CaptureStatus(Status),
+     /// emulation status
+diff --git a/src/capture.rs b/src/capture.rs
+index 8f739bd..13ae34f 100644
+--- a/src/capture.rs
++++ b/src/capture.rs
+@@ -8,7 +8,7 @@ use futures::StreamExt;
+ use input_capture::{
+     CaptureError, CaptureEvent, CaptureHandle, InputCapture, InputCaptureError, Position,
+ };
+-use input_event::{Event, KeyboardEvent, scancode};
++use input_event::{Event, KeyboardEvent, PointerEvent, scancode};
+ use lan_mouse_proto::ProtoEvent;
+ use local_channel::mpsc::{Receiver, Sender, channel};
+ use tokio::task::{JoinHandle, spawn_local};
+@@ -37,6 +37,8 @@ pub(crate) enum ICaptureEvent {
+     /// either the remote client leaving its device region,
+     /// a new device entering the screen or the release bind.
+     ClientEntered(u64),
++    /// the pointer is being pushed against the edge of a client (progress in [0, 1])
++    PushProgress(CaptureHandle, f64, (f64, f64)),
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -68,6 +70,7 @@ impl Capture {
+         backend: Option<input_capture::Backend>,
+         conn: LanMouseConnection,
+         release_bind: Vec<scancode::Linux>,
++        push_threshold: f64,
+     ) -> Self {
+         let (request_tx, request_rx) = channel();
+         let (event_tx, event_rx) = channel();
+@@ -82,6 +85,7 @@ impl Capture {
+             request_rx,
+             release_bind: Rc::new(RefCell::new(release_bind)),
+             state: Default::default(),
++            push: Push::new(push_threshold),
+         };
+         let task = spawn_local(capture_task.run());
+         Self {
+@@ -166,6 +170,47 @@ struct CaptureTask {
+     release_bind: Rc<RefCell<Vec<scancode::Linux>>>,
+     request_rx: Receiver<CaptureRequest>,
+     state: State,
++    push: Push,
++}
++
++/// Push-to-enter: when the pointer hits the edge of a client, it is held at the edge
++/// and only enters the client once it has been pushed `threshold` units further.
++/// Moving back, pausing or any other input gives up and releases the pointer.
++struct Push {
++    threshold: f64,
++    /// client currently being pushed against
++    client: Option<CaptureHandle>,
++    /// where the cursor hit the edge (-1 if unknown)
++    cursor: (f64, f64),
++    distance: f64,
++    last_push: Instant,
++    last_report: Instant,
++}
++
++impl Push {
++    /// give up when the pointer stops pushing for this long
++    const PAUSE: Duration = Duration::from_millis(350);
++    /// moving back this far gives up
++    const BACK_OFF: f64 = 4.0;
++
++    fn new(threshold: f64) -> Self {
++        Self {
++            threshold,
++            client: None,
++            cursor: (-1.0, -1.0),
++            distance: 0.0,
++            last_push: Instant::now(),
++            last_report: Instant::now(),
++        }
++    }
++
++    fn enabled(&self) -> bool {
++        self.threshold > 0.0
++    }
++
++    fn remaining(&self) -> Duration {
++        Self::PAUSE.saturating_sub(self.last_push.elapsed())
++    }
+ }
+ 
+ impl CaptureTask {
+@@ -308,6 +353,10 @@ impl CaptureTask {
+                         self.release_bind.borrow_mut().clone_from(&bind);
+                     }
+                 },
++                _ = tokio::time::sleep(self.push.remaining()), if self.push.client.is_some() => {
++                    log::debug!("push: paused, releasing capture");
++                    self.give_up_push(capture).await?;
++                }
+                 _ = self.cancellation_token.cancelled() => break,
+             }
+         }
+@@ -327,7 +376,11 @@ impl CaptureTask {
+             return self.release_capture(capture).await;
+         }
+ 
+-        if event == CaptureEvent::Begin {
++        // with push-to-enter, `CaptureBegin` is reported once the push is complete
++        // (incoming connections still learn about it right away)
++        if matches!(event, CaptureEvent::Begin(_))
++            && (!self.push.enabled() || self.get_type(handle) == CaptureType::EnterOnly)
++        {
+             self.event_tx
+                 .send(ICaptureEvent::CaptureBegin(handle))
+                 .expect("channel closed");
+@@ -345,8 +398,18 @@ impl CaptureTask {
+             return Ok(());
+         }
+ 
++        // push-to-enter: hold the pointer at the edge until it was pushed far enough
++        let event = if self.push.enabled() && Some(handle) != self.active_client {
++            match self.handle_push(capture, handle, event).await? {
++                Some(event) => event,
++                None => return Ok(()),
++            }
++        } else {
++            event
++        };
++
+         // activated a new client
+-        if event == CaptureEvent::Begin && Some(handle) != self.active_client {
++        if matches!(event, CaptureEvent::Begin(_)) && Some(handle) != self.active_client {
+             self.state = State::WaitingForAck;
+             self.active_client.replace(handle);
+             self.event_tx
+@@ -357,7 +420,7 @@ impl CaptureTask {
+         let opposite_pos = to_proto_pos(self.get_pos(handle).opposite());
+ 
+         let event = match event {
+-            CaptureEvent::Begin => ProtoEvent::Enter(opposite_pos),
++            CaptureEvent::Begin(_) => ProtoEvent::Enter(opposite_pos),
+             CaptureEvent::Input(e) => match self.state {
+                 // connection not acknowledged, repeat `Enter` event
+                 State::WaitingForAck => ProtoEvent::Enter(opposite_pos),
+@@ -373,6 +436,82 @@ impl CaptureTask {
+         Ok(())
+     }
+ 
++    /// Push phase. Returns the event to continue with (`Begin` once the threshold is
++    /// reached) or `None` if the event was consumed by the push.
++    async fn handle_push(
++        &mut self,
++        capture: &mut InputCapture,
++        handle: CaptureHandle,
++        event: CaptureEvent,
++    ) -> Result<Option<CaptureEvent>, CaptureError> {
++        match event {
++            CaptureEvent::Begin(cursor) => {
++                self.push.client = Some(handle);
++                self.push.cursor = cursor.unwrap_or((-1.0, -1.0));
++                self.push.distance = 0.0;
++                self.push.last_push = Instant::now();
++                self.report_push(handle, 0.0, true);
++                Ok(None)
++            }
++            CaptureEvent::Input(Event::Pointer(PointerEvent::Motion { dx, dy, .. }))
++                if self.push.client == Some(handle) =>
++            {
++                let outward = match self.get_pos(handle) {
++                    Position::Left => -dx,
++                    Position::Right => dx,
++                    Position::Top => -dy,
++                    Position::Bottom => dy,
++                };
++                if outward > 0.0 {
++                    self.push.last_push = Instant::now();
++                }
++                self.push.distance += outward;
++                if self.push.distance < -Push::BACK_OFF {
++                    log::debug!("push: moved back, releasing capture");
++                    self.give_up_push(capture).await?;
++                    return Ok(None);
++                }
++                self.push.distance = self.push.distance.max(0.0);
++                if self.push.distance < self.push.threshold {
++                    let progress = self.push.distance / self.push.threshold;
++                    self.report_push(handle, progress, false);
++                    return Ok(None);
++                }
++                log::info!("push: threshold reached, entering client {handle}");
++                self.push.client = None;
++                self.report_push(handle, 1.0, true);
++                self.event_tx
++                    .send(ICaptureEvent::CaptureBegin(handle))
++                    .expect("channel closed");
++                Ok(Some(CaptureEvent::Begin(None)))
++            }
++            _ if self.push.client == Some(handle) => {
++                // click, scroll or key at the edge: the user did not mean to cross
++                log::debug!("push: other input, releasing capture");
++                self.give_up_push(capture).await?;
++                Ok(None)
++            }
++            event => Ok(Some(event)),
++        }
++    }
++
++    async fn give_up_push(&mut self, capture: &mut InputCapture) -> Result<(), CaptureError> {
++        if let Some(handle) = self.push.client.take() {
++            self.report_push(handle, 0.0, true);
++        }
++        capture.release().await
++    }
++
++    /// progress for frontends, at most every 16 ms (unless `force`)
++    fn report_push(&mut self, handle: CaptureHandle, progress: f64, force: bool) {
++        if force || self.push.last_report.elapsed() >= Duration::from_millis(16) {
++            self.push.last_report = Instant::now();
++            self.event_tx
++                .send(ICaptureEvent::PushProgress(handle, progress, self.push.cursor))
++                .expect("channel closed");
++        }
++    }
++
+     async fn release_capture(&mut self, capture: &mut InputCapture) -> Result<(), CaptureError> {
+         // If we have an active client, notify them we're leaving
+         if let Some(handle) = self.active_client.take() {
+diff --git a/src/config.rs b/src/config.rs
+index ecce2b4..ab45a4c 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -56,6 +56,9 @@ struct ConfigToml {
+     cert_path: Option<PathBuf>,
+     clients: Option<Vec<TomlClient>>,
+     authorized_fingerprints: Option<HashMap<String, String>>,
++    /// distance (in pointer motion units) the pointer must be pushed
++    /// against a screen edge before entering the client (0 = enter immediately)
++    push_threshold: Option<f64>,
+ }
+ 
+ #[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
+@@ -471,6 +474,15 @@ impl Config {
+             .collect()
+     }
+ 
++    /// push distance required to enter a client (0 = disabled)
++    pub fn push_threshold(&self) -> f64 {
++        self.config_toml
++            .as_ref()
++            .and_then(|c| c.push_threshold)
++            .unwrap_or(0.0)
++            .max(0.0)
++    }
++
+     /// release bind for returning control to the host
+     pub fn release_bind(&self) -> Vec<scancode::Linux> {
+         self.config_toml
+diff --git a/src/service.rs b/src/service.rs
+index d0772f6..20a07d9 100644
+--- a/src/service.rs
++++ b/src/service.rs
+@@ -101,7 +101,12 @@ impl Service {
+ 
+         // input capture + emulation
+         let capture_backend = config.capture_backend().map(|b| b.into());
+-        let capture = Capture::new(capture_backend, conn, config.release_bind());
++        let capture = Capture::new(
++            capture_backend,
++            conn,
++            config.release_bind(),
++            config.push_threshold(),
++        );
+         let emulation_backend = config.emulation_backend().map(|b| b.into());
+         let emulation = Emulation::new(emulation_backend, listener);
+ 
+@@ -343,6 +348,9 @@ impl Service {
+                 log::info!("entering client {handle} ...");
+                 self.spawn_hook_command(handle);
+             }
++            ICaptureEvent::PushProgress(handle, progress, cursor) => {
++                self.notify_frontend(FrontendEvent::PushProgress(handle, progress, cursor));
++            }
+         }
+     }
+ 

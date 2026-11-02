@@ -1,0 +1,12 @@
+[Unit]
+Description=Redrix: relé da Ponte (progresso do empurrão para a membrana)
+PartOf=graphical-session.target
+After=app-de.feschber.LanMouse@redrix.service
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/share/redrix-ponte/ponte.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Redrix: membrana da Ponte (efeito do empurrão na borda) e relé do Lan Mouse
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/usr/bin/qml6 %h/.local/share/redrix-ponte/ponte.qml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

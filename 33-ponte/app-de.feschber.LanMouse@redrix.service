@@ -1,0 +1,13 @@
+# nome "app-<id do app>@": o portal reconhece o Lan Mouse (de.feschber.LanMouse.desktop) no pedido de permissão
+[Unit]
+Description=Redrix: ponte de mouse e teclado com o outro aparelho (Lan Mouse)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/lan-mouse-redrix daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

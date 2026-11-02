@@ -4,8 +4,9 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 B=$(mktemp -d)
-cmake -S "$HERE" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null
-cmake --build "$B" >/dev/null
+G=(); command -v ninja >/dev/null && G=(-G Ninja)   # sem ninja: make
+cmake -S "$HERE" -B "$B" "${G[@]}" -DCMAKE_BUILD_TYPE=Release >/dev/null
+cmake --build "$B" -j"$(nproc)" >/dev/null
 D=~/.local/lib/qt6/qml/org/redrix/vidro
 rm -rf "$D"; mkdir -p "$D"
 cp -r "$B"/qml/org/redrix/vidro/. "$D"/
