@@ -2,11 +2,14 @@
 """Relé da Ponte: lê os eventos do Lan Mouse (socket local, JSON por linha) e repassa o empurrão
 na borda para a membrana (ponte.qml, org.redrix.Ponte) pelo DBus:
   mostrar("empurrao", progresso 0..1000, "borda|x|y|nome do outro aparelho")
+Quando a captura ou o controle de mouse/teclado do sistema caem (a sessão do portal fecha), pede
+de novo, esperando cada vez mais (3 s até 2 min) para não insistir se a permissão foi negada.
 Reconecta sozinho quando o Lan Mouse reinicia."""
 import json
 import os
 import socket
 import time
+import threading
 import tomllib
 
 import dbus
@@ -36,6 +39,12 @@ def rodar():
     s.connect(SOCK)
     s.sendall(b'{"Enumerate":[]}\n')
     bordas, nome, alvo = {}, nome_do_outro(), membrana()
+    espera = {"Capture": 3, "Emulation": 3}
+    def reativar(qual):   # depois da espera, pede de novo (Enable{Capture,Emulation})
+        try:
+            s.sendall(json.dumps(f"Enable{qual}").encode() + b"\n")
+        except OSError:
+            pass
     with s.makefile("r") as linhas:
         for linha in linhas:
             try:
@@ -49,6 +58,13 @@ def rodar():
             elif "Created" in ev or "State" in ev:
                 h, cfg, _ = ev.get("Created") or ev.get("State")
                 bordas[h] = cfg["pos"]
+            elif "CaptureStatus" in ev or "EmulationStatus" in ev:
+                qual = "Capture" if "CaptureStatus" in ev else "Emulation"
+                if ev[qual + "Status"] == "Disabled":
+                    threading.Timer(espera[qual], reativar, (qual,)).start()
+                    espera[qual] = min(120, espera[qual] * 2)
+                else:
+                    espera[qual] = 3
             elif "PushProgress" in ev:
                 h, p, (x, y) = ev["PushProgress"]
                 if alvo is None:
