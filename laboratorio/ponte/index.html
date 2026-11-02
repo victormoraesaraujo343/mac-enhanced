@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponte · laboratório</title>
+<link rel="stylesheet" href="../refinamento/painel.css">
+<link rel="stylesheet" href="ponte.css">
+</head>
+<body>
+<main class="palco" data-lab="1">
+  <section class="aparelho notebook">
+    <div class="moldura"><canvas data-tela="notebook"></canvas></div>
+    <div class="base"></div>
+    <p class="rotulo">Notebook</p>
+  </section>
+  <section class="aparelho desktop" data-lab="3">
+    <div class="moldura"><canvas data-tela="desktop"></canvas></div>
+    <div class="pe"></div>
+    <p class="rotulo">PC</p>
+  </section>
+</main>
+<footer class="leitura" data-lab="2">
+  <span data-dica>Clique numa tela para usar o mouse nela · Esc solta</span>
+  <span data-medidor><i></i></span>
+  <span data-numero></span>
+</footer>
+<script type="module" src="ponte.js"></script>
+</body>
+</html>
