@@ -30,5 +30,11 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group o
 # o vidro precisa do desfoque e do contraste do próprio KWin
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
+# área de trabalho limpa, como a do Mac (o backup-kde.sh guarda os widgets que havia)
+qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript 'desktops().forEach(function (d) { d.widgets().forEach(function (w) { w.remove(); }); });' >/dev/null || true
+# CachyOS Hello não abre no início da sessão (continua no menu)
+if [[ -e /etc/xdg/autostart/cachyos-hello.desktop || -e ~/.config/autostart/cachyos-hello.desktop ]]; then
+  printf '[Desktop Entry]\nType=Application\nName=CachyOS Hello\nHidden=true\n' > ~/.config/autostart/cachyos-hello.desktop
+fi
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 echo "tema MacTahoe aplicado"

@@ -22,7 +22,10 @@ Item {
                 { t: "CPU", v: ilha.sisTaxas.cpu + "%", p: ilha.sisTaxas.cpu / 100, s: ilha.sis.temp ? ilha.sis.temp + " °C" : "", g: "cpu" },
                 { t: "Memória", v: ilha.sis.mem_total ? Math.round(100 * (1 - ilha.sis.mem_livre / ilha.sis.mem_total)) + "%" : "–",
                   p: ilha.sis.mem_total ? 1 - ilha.sis.mem_livre / ilha.sis.mem_total : 0, s: ilha.sis.mem_total ? ilha.bytes(ilha.sis.mem_total - ilha.sis.mem_livre) + " em uso" : "", g: "circuitry" },
-                { t: "Rede", v: "↓ " + ilha.bytes(ilha.sisTaxas.rx, true), p: -1, s: "↑ " + ilha.bytes(ilha.sisTaxas.tx, true) + (ilha.sis.ip ? "  ·  " + ilha.sis.ip : ""), g: "wifi-high" },
+                { t: "Rede", v: "↓ " + ilha.bytes(ilha.sisTaxas.rx, true), p: -1, s: "↑ " + ilha.bytes(ilha.sisTaxas.tx, true) + (ilha.sis.ip ? "  ·  " + ilha.sis.ip : ""), g: ilha.sis.cabo ? "plugs-connected" : "wifi-high" },
+                // sem bateria (PC), o último cartão é o disco
+                ilha.sis.tem_bateria === false ? { t: "Disco", v: ilha.sis.disco_total ? Math.round(100 * (1 - ilha.sis.disco_livre / ilha.sis.disco_total)) + "%" : "–",
+                  p: ilha.sis.disco_total ? 1 - ilha.sis.disco_livre / ilha.sis.disco_total : 0, s: ilha.sis.disco_livre ? ilha.bytes(ilha.sis.disco_livre) + " livres" : "", g: "hard-drive" } :
                 { t: "Bateria", v: ilha.sis.bat_saude ? ilha.sis.bat_saude + "%" : "–", p: (ilha.sis.bat_saude || 0) / 100,
                   s: "saúde · " + (ilha.sis.bat_ciclos || 0) + " ciclos" + (ilha.sis.potencia ? "  ·  " + String(ilha.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
             Squircle {

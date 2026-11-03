@@ -41,7 +41,11 @@ try:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("10.255.255.255", 1)); ip = s.getsockname()[0]; s.close()
 except OSError:
     pass
+disco = os.statvfs("/")
 print(json.dumps({
+    "tem_bateria": os.path.exists(bat),
+    "cabo": iface.startswith(("en", "eth")),
+    "disco_total": disco.f_blocks * disco.f_frsize, "disco_livre": disco.f_bavail * disco.f_frsize,
     "cpu_total": sum(cpu), "cpu_ocioso": cpu[3] + cpu[4],
     "mem_total": mem.get("MemTotal", 0) * 1024, "mem_livre": mem.get("MemAvailable", 0) * 1024,
     "temp": round(max(temps)) if temps else None,

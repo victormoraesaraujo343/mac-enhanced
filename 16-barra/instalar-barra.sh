@@ -27,16 +27,18 @@ for pkg in org.redrix.relogio org.redrix.maca org.redrix.status org.redrix.menua
   kpackagetool6 -t Plasma/Applet -u "$HERE/$pkg" 2>/dev/null || kpackagetool6 -t Plasma/Applet -i "$HERE/$pkg"
 done
 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript '
-// maçã própria (org.redrix.maca) no lugar do lançador do KDE, no começo da barra: o menu é uma
-// janela à parte (menu-maca.qml), não o popup do plasmoide (que não abria no painel de cima)
+// barra de qualquer aparelho: saem lançadores (o do KDE ou outros), seletor de áreas de trabalho e
+// lista de janelas; a maçã própria (org.redrix.maca) vem primeiro: o menu é uma janela à parte
+// (menu-maca.qml), não o popup do plasmoide (que não abria no painel de cima). Sem appmenu do KDE,
+// o menu do app entra logo depois dela (se houver, é trocado na mesma posição mais abaixo).
+var SAEM = /(kickoff|kicker|kickerdash|launcher|pager|taskmanager|icontasks|windowlist)/i;
 panels().forEach(function (p) {
   if (p.location !== "top") return;
-  var kick = p.widgets("org.kde.plasma.kickoff");
-  if (!kick.length) return;
-  var idVelho = kick[0].id;
-  kick[0].remove();
-  var maca = p.addWidget("org.redrix.maca");
-  var o0 = p.widgetIds.filter(function (i) { return i !== idVelho && i !== maca.id; });
+  p.widgets().forEach(function (w) { if (SAEM.test(w.type)) w.remove(); });
+  var maca = p.widgets("org.redrix.maca")[0] || p.addWidget("org.redrix.maca");
+  var menu = p.widgets("org.redrix.menuapp")[0] || (p.widgets("org.kde.plasma.appmenu")[0] ? null : p.addWidget("org.redrix.menuapp"));
+  var o0 = p.widgetIds.filter(function (i) { return i !== maca.id && !(menu && i === menu.id); });
+  if (menu) o0.unshift(menu.id);
   o0.unshift(maca.id);
   p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", o0.join(";"));
 });
@@ -100,6 +102,15 @@ panels().forEach(function (p) {
   var ordem = ids.filter(function (i) { return i !== idV; });
   ordem.splice(pos, 0, novo.id);
   p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", ordem.join(";"));
+});
+// ordem final, depois de todas as trocas acima: maçã e menu do app à esquerda; bandeja, status e relógio à direita
+panels().forEach(function (p) {
+  if (p.location !== "top") return;
+  var id = function (t) { var w = p.widgets(t)[0]; return w ? w.id : null; };
+  var esq = [id("org.redrix.maca"), id("org.redrix.menuapp")].filter(function (i) { return i !== null; });
+  var dir = [id("org.kde.plasma.systemtray"), id("org.redrix.status"), id("org.redrix.relogio")].filter(function (i) { return i !== null; });
+  var meio = p.widgetIds.filter(function (i) { return esq.indexOf(i) < 0 && dir.indexOf(i) < 0; });
+  p.currentConfigGroup = ["General"]; p.writeConfig("AppletOrder", esq.concat(meio, dir).join(";"));
 });
 print("ok")'
 # cápsulas do Panel Colorizer (só na bandeja) nos dois painéis de cima

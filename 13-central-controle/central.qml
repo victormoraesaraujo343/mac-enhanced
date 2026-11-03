@@ -74,7 +74,7 @@ Window {
     readonly property string fonte: "Inter"
 
     // ---- estado ----------------------------------------------------------------------------------
-    property var e: ({ wifi: true, rede: "", bluetooth: true, btDispositivo: "", volume: 50, mudo: false, brilho: 50, escuro: true, foco: false, micMudo: false, energia: false })
+    property var e: ({ temWifi: true, cabo: false, wifi: true, rede: "", bluetooth: true, btDispositivo: "", volume: 50, mudo: false, brilho: 50, escuro: true, foco: false, micMudo: false, energia: false })
     readonly property string script: Qt.resolvedUrl("estado.sh").toString().replace("file://", "")
     P5S.DataSource {
         id: exec
@@ -328,10 +328,12 @@ Window {
 
             Pilula {
                 id: pilWifi
-                y: grade.l1; icone: "wifi-high"; titulo: "Wi-Fi"
-                ligado: win.e.wifi; valor: win.e.wifi ? (win.e.rede || "Ativado") : "Desativado"
-                onClicado: win.acao("wifi")
-                onDetalhe: painelDetalhe.abrir("wifi", pilWifi)
+                // PC sem Wi-Fi: a pílula mostra a rede por cabo e abre os Ajustes de Rede
+                y: grade.l1; icone: win.e.temWifi ? "wifi-high" : "plugs-connected"; titulo: win.e.temWifi ? "Wi-Fi" : "Rede"
+                ligado: win.e.temWifi ? win.e.wifi : win.e.cabo
+                valor: win.e.temWifi ? (win.e.wifi ? (win.e.rede || "Ativado") : "Desativado") : (win.e.cabo ? "Cabo" : "Sem rede")
+                onClicado: win.e.temWifi ? win.acao("wifi") : win.rodar("systemsettings kcm_networkmanagement")
+                onDetalhe: win.e.temWifi ? painelDetalhe.abrir("wifi", pilWifi) : win.rodar("systemsettings kcm_networkmanagement")
             }
             Pilula {
                 id: pilBt

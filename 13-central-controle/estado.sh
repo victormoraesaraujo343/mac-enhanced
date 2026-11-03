@@ -44,5 +44,7 @@ escuro=false; [[ $(kreadconfig6 --file kdeglobals --group General --key ColorSch
 foco=false; systemctl --user is-active -q foco.service && foco=true
 mic=false; [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null) == *MUTED* ]] && mic=true
 energia=false; [[ $(powerprofilesctl get 2>/dev/null) == power-saver ]] && energia=true
-printf '{"wifi":%s,"rede":"%s","bluetooth":%s,"btDispositivo":"%s","volume":%d,"mudo":%s,"brilho":%d,"escuro":%s,"foco":%s,"micMudo":%s,"energia":%s}\n' \
-  "$wifi" "${rede//\"/}" "$bt" "${btdisp//\"/}" "${v:-0}" "$mudo" "$b" "$escuro" "$foco" "$mic" "$energia"
+temwifi=false; nmcli -t -f TYPE dev 2>/dev/null | grep -qx wifi && temwifi=true
+cabo=false; nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q "^ethernet:connected" && cabo=true
+printf '{"temWifi":%s,"cabo":%s,"wifi":%s,"rede":"%s","bluetooth":%s,"btDispositivo":"%s","volume":%d,"mudo":%s,"brilho":%d,"escuro":%s,"foco":%s,"micMudo":%s,"energia":%s}\n' \
+  "$temwifi" "$cabo" "$wifi" "${rede//\"/}" "$bt" "${btdisp//\"/}" "${v:-0}" "$mudo" "$b" "$escuro" "$foco" "$mic" "$energia"

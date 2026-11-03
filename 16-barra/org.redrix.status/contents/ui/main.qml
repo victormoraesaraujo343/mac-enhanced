@@ -33,12 +33,15 @@ PlasmoidItem {
     readonly property bool naTomada: energia.data["AC Adapter"] ? energia.data["AC Adapter"]["Plugged in"] === true : false
     readonly property bool carregando: energia.data["Battery"] ? energia.data["Battery"]["State"] === "Charging" : false
 
+    // num PC de cabo não há bateria nem Wi-Fi: as pílulas só aparecem onde existem
+    readonly property bool temBateria: energia.data["Battery"] ? energia.data["Battery"]["Has Battery"] === true : false
+    property bool temWifi: true
     property bool wifiLigado: true
     property int sinal: -1          // -1 = sem rede
     property string aberto: ""      // menu aberto agora ("bateria", "wifi", "central")
     readonly property string lancador: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "") + "/.local/bin/central-controle"
     readonly property string sondaMenu: "pgrep -af 'central.qml -- --modo='"
-    readonly property string sondaWifi: "nmcli -t -f WIFI g; nmcli -t -f ACTIVE,SIGNAL dev wifi list --rescan no"
+    readonly property string sondaWifi: "nmcli -t -f WIFI g; nmcli -t -f ACTIVE,SIGNAL dev wifi list --rescan no; nmcli -t -f TYPE dev | grep -qx wifi && echo temwifi"
     P5S.DataSource {
         id: exec
         engine: "executable"
@@ -48,6 +51,7 @@ PlasmoidItem {
             if (fonte === raiz.sondaWifi) {
                 const l = dados["stdout"].trim().split("\n")
                 raiz.wifiLigado = l[0] === "enabled"
+                raiz.temWifi = l.includes("temwifi")
                 const ativa = l.slice(1).find(x => x.startsWith("sim:") || x.startsWith("yes:"))
                 raiz.sinal = ativa ? parseInt(ativa.split(":")[1]) : -1
                 return
@@ -106,6 +110,7 @@ PlasmoidItem {
         // Bateria: corpo de 25×12 com a porcentagem dentro, ponta à direita (como o macOS 27)
         Pilula {
             qual: "bateria"
+            visible: raiz.temBateria
             Item {
                 width: 28; height: 12
                 // corpo com a porcentagem VAZADA (o fundo aparece pelo número), como no macOS 27.
@@ -154,6 +159,7 @@ PlasmoidItem {
 
         Pilula {
             qual: "wifi"
+            visible: raiz.temWifi
             Kirigami.Icon {
                 width: 17; height: 17
                 source: raiz.simbolo(raiz.iconeWifi, "bold"); isMask: true; color: raiz.cor
