@@ -4,7 +4,10 @@
 # Os painéis não mudam aqui (a barra de cima é do 16-barra). Pede 00-dependencias.
 set -euo pipefail
 PACOTE=com.github.vinceliuice.MacTahoe-Dark
-FUNDO=/usr/share/wallpapers/MacTahoe-Dark
+HERE=$(cd "$(dirname "$0")" && pwd)
+FUNDO=~/.local/share/wallpapers/MacTahoe-Dark
+# papel de parede do MacTahoe (Vince Liuice, CC-BY-SA-4.0): o pacote do tema não o traz
+mkdir -p ~/.local/share/wallpapers; cp -r "$HERE/papel-de-parede/." ~/.local/share/wallpapers/
 [[ -d /usr/share/plasma/look-and-feel/$PACOTE || -d ~/.local/share/plasma/look-and-feel/$PACOTE ]] || { echo "falta o tema MacTahoe (00-dependencias)"; exit 1; }
 lookandfeeltool -a "$PACOTE"
 plasma-apply-colorscheme MacTahoeDark >/dev/null || true
@@ -24,5 +27,8 @@ kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
 plasma-apply-wallpaperimage "$FUNDO" >/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$FUNDO"
+# o vidro precisa do desfoque e do contraste do próprio KWin
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 echo "tema MacTahoe aplicado"

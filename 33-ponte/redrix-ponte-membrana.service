@@ -1,7 +1,7 @@
 [Unit]
 Description=Redrix: fenda da Ponte (efeito do empurrão na borda)
 PartOf=graphical-session.target
-After=graphical-session.target
+After=plasma-plasmashell.service
 
 [Service]
 Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml

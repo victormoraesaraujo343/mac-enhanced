@@ -1,0 +1,24 @@
+diff --git a/PKGBUILD b/PKGBUILD
+index 6fcda6a..e182c2f 100644
+--- a/PKGBUILD
++++ b/PKGBUILD
+@@ -28,7 +28,6 @@ conflicts=(
+   'mactahoe-plasma-theme'
+   'mactahoe-icon-theme'
+   'mactahoe-cursor-theme'
+-  'mactahoe-gtk-theme'
+ )
+ 
+ source=(
+@@ -87,10 +86,7 @@ package() {
+   bash install.sh --dest "${pkgdir}/usr/share/icons"
+ 
+ 
+-  # GTK theme
+-  cd "${srcdir}/${_gtkname}"
+-
+-  bash install.sh --dest "${pkgdir}/usr/share/themes"
++  # GTK: pacote mactahoe-gtk-theme separado (o install.sh do GTK falha dentro do makepkg)
+ 
+ 
+   # Package files

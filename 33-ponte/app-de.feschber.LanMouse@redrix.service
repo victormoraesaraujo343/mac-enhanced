@@ -2,7 +2,7 @@
 [Unit]
 Description=Redrix: ponte de mouse e teclado com o outro aparelho (Lan Mouse)
 PartOf=graphical-session.target
-After=graphical-session.target
+After=plasma-plasmashell.service
 
 [Service]
 ExecStart=%h/.local/bin/lan-mouse-redrix daemon
