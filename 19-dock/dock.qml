@@ -51,7 +51,7 @@ Window {
     // AreaDeEntrada (região de entrada); no resto, o clique passa para as janelas de trás.
     readonly property bool expandido: testeExpandido || hover.hovered || menu.aberto || pilha.aberta || confirmar.aberta
     width: Screen.width
-    height: 660
+    height: 730       // o nome girado do item mais alto do leque sobe além dele
 
     LayerShell.Window.scope: "dock"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
@@ -870,18 +870,24 @@ Window {
                     required property int index
                     readonly property real base: pilha.alvo ? pilha.alvo.mapToItem(pilha, pilha.alvo.width / 2, 0).x : 0
                     width: 48; height: 48
-                    x: base - 24 + Math.pow(index, 2) * 1.6 * (pilha.aberta ? 1 : 0)
+                    x: Math.round(base - 24 + Math.pow(index, 2) * 1.6 * (pilha.aberta ? 1 : 0))
                     y: pilha.height - win.fundoAltura - win.margemBaixo - 58 - index * 54 * (pilha.aberta ? 1 : 0)
-                    rotation: index * 1.6
                     Behavior on y { NumberAnimation { duration: 260 + index * 18; easing.type: Easing.OutCubic } }
-                    Image { anchors.fill: parent; visible: modelData.imagem; source: modelData.imagem ? modelData.url : ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(96, 96) }
-                    Kirigami.Icon { anchors.fill: parent; visible: !modelData.imagem; source: modelData.icone; fallback: "text-x-generic" }
+                    rotation: index * 1.6
+                    Item {
+                        anchors.fill: parent
+                        Image { anchors.fill: parent; visible: modelData.imagem; source: modelData.imagem ? modelData.url : ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(96, 96) }
+                        Kirigami.Icon { anchors.fill: parent; visible: !modelData.imagem; source: modelData.icone; fallback: "text-x-generic" }
+                    }
                     Rectangle {
                         anchors.right: parent.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                        height: 22; radius: 11; width: Math.min(220, tl.implicitWidth + 18)
-                        antialiasing: true   // o leque gira as linhas: sem isto o rótulo fica serrilhado e sem cantos
-                        color: Qt.rgba(0.14, 0.14, 0.16, 0.9)
-                        Text { id: tl; anchors.centerIn: parent; width: Math.min(202, implicitWidth); elide: Text.ElideMiddle; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: 12 }
+                        height: 24; radius: 12; width: Math.min(260, tl.implicitWidth + 20)
+                        color: Qt.rgba(0.10, 0.10, 0.12, 0.92)
+                        // girado com o arco, como no Mac: desenhado em dobro para o texto continuar legível
+                        antialiasing: true
+                        layer.enabled: true; layer.smooth: true; layer.mipmap: true
+                        layer.textureSize: Qt.size(width * 2, height * 2)
+                        Text { id: tl; anchors.centerIn: parent; width: Math.min(240, implicitWidth); elide: Text.ElideMiddle; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
                     }
                     TapHandler { onTapped: { pilha.aberta = false; win.rodar("xdg-open " + win.citar(modelData.url)) } }
                 }
