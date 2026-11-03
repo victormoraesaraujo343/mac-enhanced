@@ -862,7 +862,7 @@ Window {
             TapHandler { onTapped: pilha.aberta = false }
             AreaDeEntrada { anchors.fill: parent }   // aberta, tocar em qualquer lugar da faixa fecha
 
-            // leque, medido do Mac (print em referencia-mac/dock/leque-mac.jpg): sobe em curva suave a partir do
+            // leque (provisório: medidas de um print antigo, falta conferir no macOS 27): sobe em curva suave a partir do
             // ícone clicado, o item mais novo perto do Dock, o nome à esquerda girando junto; no topo, abrir a pasta
             Repeater {
                 model: pilha.comoLeque ? win.downloadsItens.slice(0, 8).concat([{ abrirPasta: true, nome: "Abrir no Dolphin" }]) : []
