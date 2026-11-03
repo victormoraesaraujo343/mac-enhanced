@@ -7,6 +7,7 @@ aberto() { pgrep -f "$1" >/dev/null; }
 # posições (px lógicos): maçã no canto esquerdo; Bateria/Wi-Fi/Central antes do relógio
 MACA="20 12"; BAT="1338 12"; WIFI="1379 12"; CENTRAL="1417 12"
 fora() { ir 700 500; sleep 0.5; }
+confere "maçã e menu do app só uma vez por tela" "bash barra-itens.sh 2>/dev/null"
 recorte barra-esq 0 0 400 30 >/dev/null; recorte barra-dir 1000 0 556 30 >/dev/null
 
 for par in "MACA:menu-maca.qml" "BAT:modo=bateria" "WIFI:modo=wifi" "CENTRAL:modo=central"; do

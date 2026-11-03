@@ -33,9 +33,21 @@ qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript '
 // o menu do app entra logo depois dela (se houver, é trocado na mesma posição mais abaixo).
 // (o nome do app agora vem do próprio menu do app, sem o application-title-bar)
 var SAEM = /(kickoff|kicker|kickerdash|launcher|pager|taskmanager|icontasks|windowlist|application-title-bar)/i;
+// A barra pode ser um painel só ou duas metades em volta do notch: maçã e menu do app ficam em um
+// painel por tela, o que não tem a bandeja (se todos tiverem, o primeiro); dos outros, eles saem.
+var doMenu = {};
+panels().forEach(function (p) {
+  if (p.location !== "top") return;
+  var atual = doMenu[p.screen];
+  if (!atual || (atual.widgets("org.kde.plasma.systemtray").length && !p.widgets("org.kde.plasma.systemtray").length)) doMenu[p.screen] = p;
+});
 panels().forEach(function (p) {
   if (p.location !== "top") return;
   p.widgets().forEach(function (w) { if (SAEM.test(w.type)) w.remove(); });
+  if (doMenu[p.screen].id !== p.id) {
+    p.widgets().forEach(function (w) { if (w.type === "org.redrix.maca" || w.type === "org.redrix.menuapp") w.remove(); });
+    return;
+  }
   var maca = p.widgets("org.redrix.maca")[0] || p.addWidget("org.redrix.maca");
   var menu = p.widgets("org.redrix.menuapp")[0] || (p.widgets("org.kde.plasma.appmenu")[0] ? null : p.addWidget("org.redrix.menuapp"));
   var o0 = p.widgetIds.filter(function (i) { return i !== maca.id && !(menu && i === menu.id); });
