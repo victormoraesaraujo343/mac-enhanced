@@ -31,7 +31,8 @@ qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript '
 // lista de janelas; a maçã própria (org.redrix.maca) vem primeiro: o menu é uma janela à parte
 // (menu-maca.qml), não o popup do plasmoide (que não abria no painel de cima). Sem appmenu do KDE,
 // o menu do app entra logo depois dela (se houver, é trocado na mesma posição mais abaixo).
-var SAEM = /(kickoff|kicker|kickerdash|launcher|pager|taskmanager|icontasks|windowlist)/i;
+// (o nome do app agora vem do próprio menu do app, sem o application-title-bar)
+var SAEM = /(kickoff|kicker|kickerdash|launcher|pager|taskmanager|icontasks|windowlist|application-title-bar)/i;
 panels().forEach(function (p) {
   if (p.location !== "top") return;
   p.widgets().forEach(function (w) { if (SAEM.test(w.type)) w.remove(); });

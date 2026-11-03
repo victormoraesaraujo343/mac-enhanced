@@ -39,6 +39,16 @@ for pasta in glob.glob("/usr/share/icons/MacTahoe*/apps/*"):
     for f in os.listdir(pasta):
         TEMA.add(os.path.splitext(f)[0])
 
+def icone_valido(nome):
+    """Caminho de ícone sem extensão, ou num disco desmontado: acha o arquivo ou usa o genérico."""
+    if not os.path.isabs(nome) or os.path.isfile(nome):
+        return nome
+    for ext in (".png", ".svg", ".ico", ".xpm", ".jpg"):
+        if os.path.isfile(nome + ext):
+            return nome + ext
+    return "application-x-executable"
+
+
 def arquivo_do_icone(nome):
     """PNG ou SVG do ícone fora do tema MacTahoe (o maior que existir)."""
     if os.path.isabs(nome):
@@ -143,7 +153,7 @@ def apps():
             lista.append({
                 "id": ident,
                 "nome": nome,
-                "icone": e.get("Icon", "application-x-executable"),
+                "icone": icone_valido(e.get("Icon", "application-x-executable")),
                 # sem ícone próprio no tema: o Apps põe na base cinza arredondada, como o macOS 26/27
                 "base": e.get("Icon", "") not in TEMA and not ja_e_squircle(e.get("Icon", "")),
                 "categoria": categoria(cats),

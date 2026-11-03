@@ -507,6 +507,8 @@ Window {
             readonly property var ids: alvo && alvo.model ? (alvo.model.WinIdList || []) : []
             function pedir(item) { alvo = item; fechar.stop(); if (!aberta) abrir.restart() }
             function sair() { abrir.stop(); fechar.restart() }
+            // o menu de clique direito substitui a prévia: aberta, ela aparecia por trás dele
+            Connections { target: menu; function onAbertoChanged() { if (menu.aberto) { abrir.stop(); fechar.stop(); previa.aberta = false; previa.alvo = null } } }
             Timer { id: abrir; interval: 800; onTriggered: if (previa.ids.length && !menu.aberto && win.arrastando < 0) previa.aberta = true }
             Timer { id: fechar; interval: 350; onTriggered: if (!hprev.hovered) { previa.aberta = false; previa.alvo = null } }
             visible: aberta && ids.length > 0

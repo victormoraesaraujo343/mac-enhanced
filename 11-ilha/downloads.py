@@ -21,6 +21,7 @@ def pasta_downloads():
 
 
 TEMP = (".part", ".crdownload", ".download", ".partial")
+PARADO = 120   # temporário sem receber dados há 2 min: abandonado, não é "baixando"
 
 
 def estado():
@@ -41,6 +42,8 @@ def estado():
         except OSError:
             continue
         if n.endswith(TEMP):
+            if agora - st.st_mtime > PARADO:
+                continue
             andamento.append({"nome": n.rsplit(".", 1)[0], "bytes": st.st_size})
         elif os.path.isfile(c) and n not in emAndamento and agora - st.st_mtime < 86400 and st.st_size > 0:
             recentes.append({"nome": n, "url": "file://" + urllib.parse.quote(c), "bytes": st.st_size, "quando": st.st_mtime})

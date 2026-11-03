@@ -38,4 +38,5 @@ try:
     ts["aparelhos"].sort(key=lambda a: (not a["online"], a["nome"]))
 except ValueError:
     pass
-print(json.dumps({"wifi": wifi, "tailscale": ts}, ensure_ascii=False))
+cabo = any(l.startswith("ethernet:connected") for l in rodar("nmcli", "-t", "-f", "TYPE,STATE", "dev").splitlines())
+print(json.dumps({"wifi": wifi, "cabo": cabo, "tailscale": ts}, ensure_ascii=False))

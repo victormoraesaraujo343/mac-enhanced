@@ -10,6 +10,7 @@
   cc.py bateria              -> {pct, estado, tempo, tomada, pouca}  (menu da bateria na barra)
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -116,7 +117,11 @@ def bateria():
         minutos = round(v * 60) if m.group(2).startswith("hour") else round(v)
         tempo = f"{minutos // 60} h {minutos % 60:02d} min" if minutos >= 60 else f"{minutos} min"
     tomada = estado != "discharging"
-    return {"pct": int(campo("percentage").rstrip("%") or 0), "estado": estado, "tempo": tempo,
+    if not campo("native-path") or campo("power supply") == "no":    # PC: sem bateria, o widget mostra o disco
+        d = os.statvfs("/")
+        return {"tem": False, "pct": 0, "estado": "", "tempo": "", "tomada": True, "pouca": False,
+                "disco": round(100 * (1 - d.f_bavail / d.f_blocks))}
+    return {"tem": True, "pct": int(campo("percentage").rstrip("%") or 0), "estado": estado, "tempo": tempo,
             "tomada": tomada, "pouca": sh("powerprofilesctl", "get").strip() == "power-saver"}
 
 

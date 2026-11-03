@@ -25,7 +25,8 @@ Item {
     }
     Timer { interval: 8000; running: !!pagina.servidor && pagina.servidor.online; repeat: true; triggeredOnStart: true
             onTriggered: exec.connectSource("python3 '" + pagina.script + "' ping " + pagina.servidor.ip + " #" + Date.now()) }
-    readonly property real altura: 150
+    // sem Tailscale não há aparelhos a listar: a página fica só com a altura da rede
+    readonly property real altura: dados.tailscale.ligado ? 150 : 104
 
     Row {
         anchors.fill: parent; spacing: 10
@@ -34,8 +35,8 @@ Item {
             Column {
                 x: 12; y: 12; width: parent.width - 24; spacing: 6
                 Row { spacing: 6
-                    Icone { width: 14; height: 14; nome: "wifi-high"; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: pagina.dados.wifi.nome || "Sem Wi-Fi"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold } }
+                    Icone { width: 14; height: 14; nome: pagina.dados.wifi.nome ? "wifi-high" : pagina.dados.cabo ? "plugs-connected" : "wifi-slash"; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: pagina.dados.wifi.nome || (pagina.dados.cabo ? "Cabo" : "Sem rede"); color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold } }
                 Text { visible: !!pagina.dados.wifi.sinal; text: "sinal " + pagina.dados.wifi.sinal + "%"; color: ilha.secundario; font.pixelSize: 11 }
                 Item { width: 1; height: 6 }
                 Text { text: "↓ " + ilha.bytes(ilha.sisTaxas.rx, true); color: "white"; font.pixelSize: 17; font.weight: Font.Medium; font.features: { "tnum": 1 } }

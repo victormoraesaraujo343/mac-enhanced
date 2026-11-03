@@ -14,6 +14,8 @@ import "../comum"
 Item {
     id: pagina
     property var ilha: null
+    // a altura do que há para mostrar (até 3 linhas), sem sobra embaixo
+    readonly property real altura: { const n = Math.min(3, ilha.dl.andamento.length + ilha.dl.recentes.length); return n ? 46 * n - 6 : 64 }
     Item {
         anchors.fill: parent
         Text {

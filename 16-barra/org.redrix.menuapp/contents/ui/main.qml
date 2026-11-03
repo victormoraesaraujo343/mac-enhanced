@@ -81,6 +81,17 @@ PlasmoidItem {
             id: linha
             height: parent.height
             spacing: 0
+            // nome do app ativo em negrito, como o do Mac
+            Item {
+                visible: raiz.ativa !== null
+                width: nomeApp.implicitWidth + 20; height: linha.height
+                Text {
+                    id: nomeApp
+                    anchors.centerIn: parent
+                    text: raiz.ativa ? (raiz.ativa.AppName || raiz.ativa.display || "") : ""
+                    color: raiz.cor; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Bold
+                }
+            }
             Repeater {
                 model: menu.itens
                 MouseArea {

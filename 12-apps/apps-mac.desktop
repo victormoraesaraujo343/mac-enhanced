@@ -2,7 +2,6 @@
 Type=Application
 Name=Apps
 Name[pt_BR]=Apps
-Comment=Todos os aplicativos, como no macOS
 Icon=apps-mac
 Exec=apps-mac
 Categories=Utility;

@@ -16,11 +16,22 @@ while IFS= read -r linha; do
 done < <(systemctl --user show-environment 2>/dev/null)
 export QT_QPA_PLATFORM=wayland PATH="$HOME/.local/bin:$PATH"
 SAIDA=${SAIDA:-/tmp/testes}
+# tamanho lógico da tela
+read -r TELA_L TELA_A < <(python3 - <<'P'
+import re, subprocess
+t = re.sub(r"\x1b\[[0-9;]*m", "", subprocess.run(["kscreen-doctor", "-o"], capture_output=True, text=True).stdout)
+m = re.search(r"Geometry: \d+,\d+ (\d+)x(\d+)", t)
+print(m[1], m[2]) if m else print(1556, 1037)
+P
+)
+export TELA_L TELA_A
+# com /dev/uinput liberado para o usuário não precisa de root
+privilegio() { if [[ -w /dev/uinput ]]; then "$@"; else sudo -n "$@"; fi; }
 mkdir -p "$SAIDA"
 
 iniciar() {
   if [[ ! -S $YDOTOOL_SOCKET ]]; then
-    sudo -n setsid -f ydotoold --socket-path="$YDOTOOL_SOCKET" --socket-own="$(id -u):$(id -g)" >/dev/null 2>&1
+    privilegio setsid -f ydotoold --socket-path="$YDOTOOL_SOCKET" --socket-own="$(id -u):$(id -g)" >/dev/null 2>&1
     sleep 1.5
   fi
   # o aparelho virtual sem aceleração: 1 unidade = 1 px lógico
@@ -57,7 +68,7 @@ restaurar_areas() {
 }
 encerrar() {
   restaurar_areas
-  sudo -n pkill -f "ydotoold --socket-path"; rm -f "$YDOTOOL_SOCKET"
+  privilegio pkill -f "ydotoold --socket-pat[h]"; rm -f "$YDOTOOL_SOCKET"
   [[ -p /tmp/dedo.fifo ]] && echo sair > /tmp/dedo.fifo
   return 0
 }
@@ -84,7 +95,7 @@ devolver_janelas() {
 # ---- dedo (touchscreen virtual, dedo.py) ----
 iniciar_dedo() {
   [[ -p /tmp/dedo.fifo ]] && return
-  sudo -n setsid -f python3 "$(dirname "${BASH_SOURCE[0]}")/dedo.py" /tmp/dedo.fifo "$(id -u)" >/tmp/dedo.log 2>&1
+  privilegio setsid -f env TELA_L=$TELA_L TELA_A=$TELA_A python3 "$(dirname "${BASH_SOURCE[0]}")/dedo.py" /tmp/dedo.fifo "$(id -u)" >/tmp/dedo.log 2>&1
   local i; for i in $(seq 30); do [[ -p /tmp/dedo.fifo ]] && break; sleep 0.1; done; sleep 1
   # o mouse virtual sem aceleração, como o do ydotool
   local d n tp_teste= natural=
@@ -120,7 +131,7 @@ ir() {    # ir X Y  (px lógicos da tela), confere onde chegou
   sleep 0.05
   # Dock recolhido (uma janela encosta nele): como a pessoa faz, encosta na borda de baixo para
   # chamá-lo e sobe até o ponto; a tela segura o cursor na borda
-  if (( $2 > 900 )) && qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado 2>/dev/null | grep -q '"recolhido":true'; then
+  if (( $2 > TELA_A - 137 )) && qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado 2>/dev/null | grep -q '"recolhido":true'; then
     read -r x y < <(pos)
     ydotool mousemove -x 0 -y 400; sleep 0.5
     read -r x y < <(pos)
@@ -162,9 +173,9 @@ print() {  # o spectacle grava em segundo plano: espera o arquivo aparecer
 }
 recorte() { # recorte nome x y w h  -> print só da região (px lógicos; a tela é 1,45×)
   local f; f=$(print "$1-cheio"); python3 - "$f" "$SAIDA/$1.png" "$2" "$3" "$4" "$5" <<'P'
-import sys
+import os, sys
 from PIL import Image
-im = Image.open(sys.argv[1]); s = im.width / 1556
+im = Image.open(sys.argv[1]); s = im.width / int(os.environ["TELA_L"])
 x, y, w, h = (float(v) * s for v in sys.argv[3:7])
 im.crop((int(x), int(y), int(x + w), int(y + h))).save(sys.argv[2])
 P

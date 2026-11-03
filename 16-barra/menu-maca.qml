@@ -19,7 +19,7 @@ Window {
 
     readonly property real largura: 320
     readonly property real folga: 12          // borda transparente em volta do cartão (sombra/arredondado)
-    width: largura + 2 * folga + 250          // + espaço do submenu à direita
+    width: 2 * largura + 2 * folga + 2         // + espaço do submenu à direita (mesma largura do menu)
     height: Math.max(cartao.height, win.noSub ? subY + sub.height : 0) + 2 * folga
 
     function arg(p) { for (const a of Qt.application.arguments) if (a.startsWith(p)) return a.slice(p.length); return "" }

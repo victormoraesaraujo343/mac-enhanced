@@ -230,11 +230,12 @@ Window {
                     width: 60; height: 60
                     scale: tc.pressed ? 0.92 : 1
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                    Squircle {
-                        anchors.fill: parent; anchors.margins: 3; radius: 13
+                    // squircle pré-desenhado: o Apps é desenhado por software, em que o Shape do
+                    // Squircle ignora o recorte da lista e as linhas roladas vazam por cima da janela
+                    Image {
+                        anchors.fill: parent; anchors.margins: 3
                         visible: base.precisa
-                        color: "#5b5b60"; corFim: "#3a3a3e"
-                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                        source: "base-icone.svg"; sourceSize: Qt.size(108, 108); cache: true
                     }
                     Kirigami.Icon {
                         id: base
@@ -243,6 +244,7 @@ Window {
                         width: precisa ? 38 : 60; height: width
                         roundToIconSize: false
                         source: cel.modelData.icone
+                        fallback: "application-x-executable"   // ex.: o caminho do ícone está num disco desmontado
                     }
                 }
                 Texto {

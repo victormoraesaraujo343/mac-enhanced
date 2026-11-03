@@ -473,6 +473,7 @@ Item {
 
             PlasmaComponents3.ToolButton {
                 id: virtualKeyboardButton
+                visible: Keyboards.KWinVirtualKeyboard.available   // só onde há teclado virtual (telas de toque)
 
                 focusPolicy: Qt.TabFocus
                 text: i18ndc("plasma_shell_org.kde.plasma.desktop", "Button to show/hide virtual keyboard", "Virtual Keyboard")

@@ -37,7 +37,7 @@ Window {
     // ---- dados -------------------------------------------------------------------------------
     readonly property string pasta: Qt.resolvedUrl(".").toString().replace("file://", "")
     property var lista: []
-    property var bat: ({ pct: 0, estado: "", tempo: "", tomada: false })
+    property var bat: ({ tem: true, pct: 0, disco: 0, estado: "", tempo: "", tomada: false })
     property real agora: Date.now()
     P5S.DataSource {
         id: exec
@@ -140,15 +140,18 @@ Window {
                     width: coluna.width
                     height: aberto ? colItens.height : 76 + extras * 8
                     Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                    clip: !aberto
+                    // recorta só enquanto abre ou fecha: parado, o × passa da borda do cartão
+                    clip: height < colItens.height - 1
 
                     // pilha (fechado): cartões finos atrás, como as notificações empilhadas do Mac
                     Repeater {
                         model: grupo.aberto ? 0 : grupo.extras
                         Cartao {
                             required property int index
+                            // só a ponta aparece embaixo: atrás do texto o cartão da frente, translúcido, a mostraria
+                            raio: 14
                             x: 10 * (index + 1); width: grupo.width - 20 * (index + 1)
-                            y: 76 - 60 + 8 * (index + 1); height: 60
+                            y: 76 - 20; height: 20 + 8 * (index + 1)
                             opacity: 0.75 - 0.2 * index
                             z: -1 - index
                         }
@@ -230,18 +233,18 @@ Window {
                         width: 84; height: 84
                         Canvas {
                             anchors.fill: parent
-                            property real p: win.bat.pct / 100
+                            property real p: (win.bat.tem === false ? win.bat.disco : win.bat.pct) / 100
                             onPChanged: requestPaint()
                             onPaint: {
                                 const c = getContext("2d"); c.reset(); c.lineWidth = 8; c.lineCap = "round"
                                 c.strokeStyle = Qt.rgba(1, 1, 1, 0.14); c.beginPath(); c.arc(42, 42, 36, 0, 2 * Math.PI); c.stroke()
-                                c.strokeStyle = win.bat.pct <= 20 && !win.bat.tomada ? "#ff453a" : "#30d158"
+                                c.strokeStyle = win.bat.tem === false ? (win.bat.disco >= 90 ? "#ff453a" : "#30d158") : win.bat.pct <= 20 && !win.bat.tomada ? "#ff453a" : "#30d158"
                                 c.beginPath(); c.arc(42, 42, 36, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); c.stroke()
                             }
                         }
-                        Icone { anchors.centerIn: parent; width: 26; height: 26; nome: win.bat.tomada ? "lightning" : "laptop"; cor: win.texto }
+                        Icone { anchors.centerIn: parent; width: 26; height: 26; nome: win.bat.tem === false ? "hard-drive" : win.bat.tomada ? "lightning" : "laptop"; cor: win.texto }
                     }
-                    Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: win.bat.pct + "%"; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: (win.bat.tem === false ? win.bat.disco : win.bat.pct) + "%"; font.pixelSize: 17; font.weight: Font.DemiBold }
                 }
             }
             // Calendário do mês (médio)

@@ -22,7 +22,8 @@ import time
 
 from evdev import AbsInfo, UInput, ecodes as e
 
-LARG, ALT, MAX = 1556, 1037, 10000
+# tamanho lógico da tela: mouse.sh informa; sem ele, o do notebook
+LARG, ALT, MAX = int(os.environ.get("TELA_L", 1556)), int(os.environ.get("TELA_A", 1037)), 10000
 FIFO = sys.argv[1] if len(sys.argv) > 1 else "/tmp/dedo.fifo"
 DONO = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
 

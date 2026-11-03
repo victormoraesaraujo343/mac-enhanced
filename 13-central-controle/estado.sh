@@ -46,5 +46,6 @@ mic=false; [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null) == *MUTED* 
 energia=false; [[ $(powerprofilesctl get 2>/dev/null) == power-saver ]] && energia=true
 temwifi=false; nmcli -t -f TYPE dev 2>/dev/null | grep -qx wifi && temwifi=true
 cabo=false; nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q "^ethernet:connected" && cabo=true
-printf '{"temWifi":%s,"cabo":%s,"wifi":%s,"rede":"%s","bluetooth":%s,"btDispositivo":"%s","volume":%d,"mudo":%s,"brilho":%d,"escuro":%s,"foco":%s,"micMudo":%s,"energia":%s}\n' \
-  "$temwifi" "$cabo" "$wifi" "${rede//\"/}" "$bt" "${btdisp//\"/}" "${v:-0}" "$mudo" "$b" "$escuro" "$foco" "$mic" "$energia"
+luzteclado=false; compgen -G "/sys/class/leds/*kbd_backlight*" >/dev/null && luzteclado=true
+printf '{"luzTeclado":%s,"temWifi":%s,"cabo":%s,"wifi":%s,"rede":"%s","bluetooth":%s,"btDispositivo":"%s","volume":%d,"mudo":%s,"brilho":%d,"escuro":%s,"foco":%s,"micMudo":%s,"energia":%s}\n' \
+  "$luzteclado" "$temwifi" "$cabo" "$wifi" "${rede//\"/}" "$bt" "${btdisp//\"/}" "${v:-0}" "$mudo" "$b" "$escuro" "$foco" "$mic" "$energia"

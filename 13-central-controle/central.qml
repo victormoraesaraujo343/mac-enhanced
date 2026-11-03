@@ -74,7 +74,7 @@ Window {
     readonly property string fonte: "Inter"
 
     // ---- estado ----------------------------------------------------------------------------------
-    property var e: ({ temWifi: true, cabo: false, wifi: true, rede: "", bluetooth: true, btDispositivo: "", volume: 50, mudo: false, brilho: 50, escuro: true, foco: false, micMudo: false, energia: false })
+    property var e: ({ luzTeclado: true, temWifi: true, cabo: false, wifi: true, rede: "", bluetooth: true, btDispositivo: "", volume: 50, mudo: false, brilho: 50, escuro: true, foco: false, micMudo: false, energia: false })
     readonly property string script: Qt.resolvedUrl("estado.sh").toString().replace("file://", "")
     P5S.DataSource {
         id: exec
@@ -385,7 +385,7 @@ Window {
                 y: grade.l4; lado: win.u; icone: "circle-half"; ligado: win.e.escuro; corLigado: "black"
                 onClicado: win.acao("escuro")
             }
-            Redondo { id: teclado; x: grade.c2; y: grade.l4; icone: "keyboard"; onClicado: painelDetalhe.abrir("teclado", teclado) }
+            Redondo { id: teclado; x: grade.c2; y: grade.l4; icone: "keyboard"; onClicado: win.e.luzTeclado ? painelDetalhe.abrir("teclado", teclado) : win.rodar("systemsettings kcm_keyboard") }
             Pilula {
                 id: foco
                 x: grade.c3; y: grade.l4; icone: "moon"; titulo: "Foco"
