@@ -26,6 +26,8 @@ cp "$HERE/../14-vidro/Squircle.qml" "$HERE/../14-vidro/Borda.qml" "$TMP/"
 for i in fill/user-fill fill/moon-fill bold/arrow-clockwise-bold bold/power-bold bold/arrow-right-bold fill/arrow-fat-line-up-fill bold/wifi-high-bold; do
   sed 's/currentColor/#ffffff/g' "$FONTE_ICONES/$i.svg" > "$TMP/icones/${i#*/}.svg"
 done
+# o tema leva o próprio papel de parede (o greeter não lê a pasta do usuário)
+cp "$HERE/../23-ajustes/papel-de-parede/MacTahoe-Dark/contents/images/3840x2160.jpeg" "$TMP/fundo.jpeg"
 sudo rm -rf "$TEMA"; sudo install -d "$TEMA"; sudo cp -r "$TMP/." "$TEMA/"; sudo chmod -R a+rX "$TEMA"
 
 CURSOR=$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme); CURSOR=${CURSOR:-MacTahoe-dark-cursors}
