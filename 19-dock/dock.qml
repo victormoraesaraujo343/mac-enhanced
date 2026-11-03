@@ -862,34 +862,46 @@ Window {
             TapHandler { onTapped: pilha.aberta = false }
             AreaDeEntrada { anchors.fill: parent }   // aberta, tocar em qualquer lugar da faixa fecha
 
-            // leque: até 10 itens subindo em curva, nome à esquerda
+            // leque, medido do Mac (print em referencia-mac/dock/leque-mac.jpg): sobe em curva suave a partir do
+            // ícone clicado, o item mais novo perto do Dock, o nome à esquerda girando junto; no topo, abrir a pasta
             Repeater {
-                model: pilha.comoLeque ? win.downloadsItens.slice(0, 10) : []
+                model: pilha.comoLeque ? win.downloadsItens.slice(0, 8).concat([{ abrirPasta: true, nome: "Abrir no Dolphin" }]) : []
                 delegate: Item {
+                    id: folha
                     required property var modelData
                     required property int index
                     readonly property real base: pilha.alvo ? pilha.alvo.mapToItem(pilha, pilha.alvo.width / 2, 0).x : 0
-                    width: 48; height: 48
-                    x: Math.round(base - 24 + Math.pow(index, 2) * 1.6 * (pilha.aberta ? 1 : 0))
-                    y: pilha.height - win.fundoAltura - win.margemBaixo - 58 - index * 54 * (pilha.aberta ? 1 : 0)
+                    readonly property bool sobre: hfolha.hovered
+                    function abrir() {
+                        pilha.aberta = false
+                        win.rodar(modelData.abrirPasta ? "dolphin --new-window ~/Downloads" : "xdg-open " + win.citar(modelData.url))
+                    }
+                    width: 60; height: 60
+                    x: Math.round(base - 30 + 0.94 * index * index * (pilha.aberta ? 1 : 0))
+                    y: pilha.height - win.fundoAltura - win.margemBaixo - 20 - 60 - index * 65 * (pilha.aberta ? 1 : 0)
+                    rotation: 1.5 + index * 1.2
                     Behavior on y { NumberAnimation { duration: 260 + index * 18; easing.type: Easing.OutCubic } }
-                    rotation: index * 1.6
-                    Item {
-                        anchors.fill: parent
-                        Image { anchors.fill: parent; visible: modelData.imagem; source: modelData.imagem ? modelData.url : ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(96, 96) }
-                        Kirigami.Icon { anchors.fill: parent; visible: !modelData.imagem; source: modelData.icone; fallback: "text-x-generic" }
+                    Image { anchors.fill: parent; visible: !!modelData.imagem; source: modelData.imagem ? modelData.url : ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(120, 120); asynchronous: true }
+                    Kirigami.Icon { anchors.fill: parent; visible: !modelData.imagem && !modelData.abrirPasta; source: modelData.icone ?? ""; fallback: "text-x-generic" }
+                    Rectangle {   // abrir a pasta: círculo escuro com a seta
+                        visible: !!modelData.abrirPasta
+                        anchors.fill: parent; anchors.margins: 1; radius: width / 2; antialiasing: true
+                        color: folha.sobre ? "#0a64d6" : Qt.rgba(0.13, 0.15, 0.18, 0.92); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22)
+                        Icone { anchors.centerIn: parent; width: 30; height: 30; nome: "arrow-bend-up-right"; peso: "bold"; cor: Qt.rgba(1, 1, 1, 0.85) }
                     }
                     Rectangle {
-                        anchors.right: parent.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                        height: 24; radius: 12; width: Math.min(260, tl.implicitWidth + 20)
-                        color: Qt.rgba(0.10, 0.10, 0.12, 0.92)
-                        // girado com o arco, como no Mac: desenhado em dobro para o texto continuar legível
+                        anchors.right: parent.left; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
+                        height: 30; radius: 7; width: Math.min(280, tl.implicitWidth + 26)
+                        color: folha.sobre ? "#0a64d6" : Qt.rgba(0.13, 0.15, 0.18, 0.9)
+                        border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.6)
+                        // gira com o leque: desenhado em dobro para o texto continuar legível
                         antialiasing: true
                         layer.enabled: true; layer.smooth: true; layer.mipmap: true
                         layer.textureSize: Qt.size(width * 2, height * 2)
-                        Text { id: tl; anchors.centerIn: parent; width: Math.min(240, implicitWidth); elide: Text.ElideMiddle; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
+                        Text { id: tl; anchors.centerIn: parent; width: Math.min(254, implicitWidth); elide: Text.ElideMiddle; text: folha.modelData.nome; color: Qt.rgba(1, 1, 1, 0.92); font.family: win.fonte; font.pixelSize: 14 }
                     }
-                    TapHandler { onTapped: { pilha.aberta = false; win.rodar("xdg-open " + win.citar(modelData.url)) } }
+                    HoverHandler { id: hfolha }
+                    TapHandler { onTapped: folha.abrir() }
                 }
             }
             // grade
