@@ -879,6 +879,7 @@ Window {
                     Rectangle {
                         anchors.right: parent.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                         height: 22; radius: 11; width: Math.min(220, tl.implicitWidth + 18)
+                        antialiasing: true   // o leque gira as linhas: sem isto o rótulo fica serrilhado e sem cantos
                         color: Qt.rgba(0.14, 0.14, 0.16, 0.9)
                         Text { id: tl; anchors.centerIn: parent; width: Math.min(202, implicitWidth); elide: Text.ElideMiddle; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: 12 }
                     }

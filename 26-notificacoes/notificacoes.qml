@@ -101,8 +101,9 @@ Window {
 
     Flickable {
         id: rolar
-        x: win.folga + deslize; y: 4
-        width: win.largura; height: parent.height - 8
+        // 10 a mais em cada lado: o recorte da lista não corta o × que passa da borda do cartão
+        x: win.folga + deslize - 10; y: 4
+        width: win.largura + 20; height: parent.height - 8
         contentHeight: coluna.height + 20
         clip: true
         boundsBehavior: Flickable.DragAndOvershootBounds
@@ -111,7 +112,8 @@ Window {
 
         Column {
             id: coluna
-            width: parent.width
+            x: 10
+            width: win.largura
             spacing: 10
 
             // cabeçalho das notificações

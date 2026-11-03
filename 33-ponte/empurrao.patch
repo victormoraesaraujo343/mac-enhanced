@@ -252,7 +252,7 @@ index a2c7112..e003106 100644
      CaptureStatus(Status),
      /// emulation status
 diff --git a/src/capture.rs b/src/capture.rs
-index 8f739bd..ec139a3 100644
+index 8f739bd..8283c32 100644
 --- a/src/capture.rs
 +++ b/src/capture.rs
 @@ -8,7 +8,7 @@ use futures::StreamExt;
@@ -264,16 +264,18 @@ index 8f739bd..ec139a3 100644
  use lan_mouse_proto::ProtoEvent;
  use local_channel::mpsc::{Receiver, Sender, channel};
  use tokio::task::{JoinHandle, spawn_local};
-@@ -37,6 +37,8 @@ pub(crate) enum ICaptureEvent {
+@@ -37,6 +37,10 @@ pub(crate) enum ICaptureEvent {
      /// either the remote client leaving its device region,
      /// a new device entering the screen or the release bind.
      ClientEntered(u64),
 +    /// the pointer is being pushed against the edge of a client (progress in [0, 1])
 +    PushProgress(CaptureHandle, f64, (f64, f64)),
++    /// input that arrived during a push that was given up: it belongs to this device
++    Reinject(Event),
  }
  
  #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-@@ -68,6 +70,9 @@ impl Capture {
+@@ -68,6 +72,9 @@ impl Capture {
          backend: Option<input_capture::Backend>,
          conn: LanMouseConnection,
          release_bind: Vec<scancode::Linux>,
@@ -283,7 +285,7 @@ index 8f739bd..ec139a3 100644
      ) -> Self {
          let (request_tx, request_rx) = channel();
          let (event_tx, event_rx) = channel();
-@@ -82,6 +87,7 @@ impl Capture {
+@@ -82,6 +89,7 @@ impl Capture {
              request_rx,
              release_bind: Rc::new(RefCell::new(release_bind)),
              state: Default::default(),
@@ -291,7 +293,7 @@ index 8f739bd..ec139a3 100644
          };
          let task = spawn_local(capture_task.run());
          Self {
-@@ -166,6 +172,51 @@ struct CaptureTask {
+@@ -166,6 +174,61 @@ struct CaptureTask {
      release_bind: Rc<RefCell<Vec<scancode::Linux>>>,
      request_rx: Receiver<CaptureRequest>,
      state: State,
@@ -312,11 +314,19 @@ index 8f739bd..ec139a3 100644
 +    /// where the cursor hit the edge (-1 if unknown)
 +    cursor: (f64, f64),
 +    distance: f64,
++    /// motion along the edge since the push began
++    along: f64,
++    /// given up, waiting for the compositor to release the pointer
++    releasing: bool,
 +    last_push: Instant,
 +    last_report: Instant,
 +}
 +
 +impl Push {
++    /// moving this far along the edge, before really pushing, gives up: just passing by
++    const ALONG: f64 = 12.0;
++    /// a push smaller than this fraction of the threshold is just touching the edge: no bounce
++    const TOUCH: f64 = 0.08;
 +    /// moving back this far gives up
 +    const BACK_OFF: f64 = 4.0;
 +
@@ -328,6 +338,8 @@ index 8f739bd..ec139a3 100644
 +            client: None,
 +            cursor: (-1.0, -1.0),
 +            distance: 0.0,
++            along: 0.0,
++            releasing: false,
 +            last_push: Instant::now(),
 +            last_report: Instant::now(),
 +        }
@@ -343,7 +355,7 @@ index 8f739bd..ec139a3 100644
  }
  
  impl CaptureTask {
-@@ -272,7 +323,7 @@ impl CaptureTask {
+@@ -272,7 +335,7 @@ impl CaptureTask {
                  },
                  (handle, event) = self.conn.recv() => {
                      if let Some(active) = self.active_client {
@@ -352,18 +364,18 @@ index 8f739bd..ec139a3 100644
                              // we only care about events coming from the client we are currently connected to
                              // only `Ack` and `Leave` are relevant
                              continue
-@@ -308,6 +359,10 @@ impl CaptureTask {
+@@ -308,6 +371,10 @@ impl CaptureTask {
                          self.release_bind.borrow_mut().clone_from(&bind);
                      }
                  },
 +                _ = tokio::time::sleep(self.push.remaining()), if self.push.client.is_some() => {
 +                    log::debug!("push: paused, releasing capture");
-+                    self.give_up_push(capture).await?;
++                    self.give_up_push(capture, true).await?;
 +                }
                  _ = self.cancellation_token.cancelled() => break,
              }
          }
-@@ -327,7 +382,11 @@ impl CaptureTask {
+@@ -327,7 +394,11 @@ impl CaptureTask {
              return self.release_capture(capture).await;
          }
  
@@ -376,7 +388,7 @@ index 8f739bd..ec139a3 100644
              self.event_tx
                  .send(ICaptureEvent::CaptureBegin(handle))
                  .expect("channel closed");
-@@ -345,8 +404,18 @@ impl CaptureTask {
+@@ -345,8 +416,18 @@ impl CaptureTask {
              return Ok(());
          }
  
@@ -396,7 +408,7 @@ index 8f739bd..ec139a3 100644
              self.state = State::WaitingForAck;
              self.active_client.replace(handle);
              self.event_tx
-@@ -357,7 +426,7 @@ impl CaptureTask {
+@@ -357,7 +438,7 @@ impl CaptureTask {
          let opposite_pos = to_proto_pos(self.get_pos(handle).opposite());
  
          let event = match event {
@@ -405,7 +417,7 @@ index 8f739bd..ec139a3 100644
              CaptureEvent::Input(e) => match self.state {
                  // connection not acknowledged, repeat `Enter` event
                  State::WaitingForAck => ProtoEvent::Enter(opposite_pos),
-@@ -373,6 +442,83 @@ impl CaptureTask {
+@@ -373,6 +454,114 @@ impl CaptureTask {
          Ok(())
      }
  
@@ -417,8 +429,17 @@ index 8f739bd..ec139a3 100644
 +        handle: CaptureHandle,
 +        event: CaptureEvent,
 +    ) -> Result<Option<CaptureEvent>, CaptureError> {
++        // given up: clicks, keys and scrolling that still arrive before the release go to this device
++        if self.push.releasing && !matches!(event, CaptureEvent::Begin(_)) {
++            if let CaptureEvent::Input(e) = event {
++                self.reinject(e);
++            }
++            return Ok(None);
++        }
 +        match event {
 +            CaptureEvent::Begin(cursor) => {
++                self.push.releasing = false;
++                self.push.along = 0.0;
 +                self.push.client = Some(handle);
 +                self.push.cursor = cursor.unwrap_or((-1.0, -1.0));
 +                self.push.distance = 0.0;
@@ -439,9 +460,19 @@ index 8f739bd..ec139a3 100644
 +                    self.push.last_push = Instant::now();
 +                }
 +                self.push.distance += outward;
++                self.push.along += match self.get_pos(handle) {
++                    Position::Left | Position::Right => dy.abs(),
++                    Position::Top | Position::Bottom => dx.abs(),
++                };
 +                if self.push.distance < -Push::BACK_OFF {
 +                    log::debug!("push: moved back, releasing capture");
-+                    self.give_up_push(capture).await?;
++                    self.give_up_push(capture, true).await?;
++                    return Ok(None);
++                }
++                // sliding along the edge (the menu bar, the Dock): not a push
++                if self.push.along > Push::ALONG && self.push.distance < self.push.threshold * Push::TOUCH {
++                    log::debug!("push: sliding along the edge, releasing capture");
++                    self.give_up_push(capture, false).await?;
 +                    return Ok(None);
 +                }
 +                self.push.distance = self.push.distance.max(0.0);
@@ -458,22 +489,34 @@ index 8f739bd..ec139a3 100644
 +                    .expect("channel closed");
 +                Ok(Some(CaptureEvent::Begin(None)))
 +            }
-+            _ if self.push.client == Some(handle) => {
-+                // click, scroll or key at the edge: the user did not mean to cross
++            CaptureEvent::Input(e) if self.push.client == Some(handle) => {
++                // click, scroll or key at the edge: the user did not mean to cross, and the
++                // input is for this device
 +                log::debug!("push: other input, releasing capture");
-+                self.give_up_push(capture).await?;
++                self.give_up_push(capture, false).await?;
++                self.reinject(e);
 +                Ok(None)
 +            }
 +            event => Ok(Some(event)),
 +        }
 +    }
 +
-+    async fn give_up_push(&mut self, capture: &mut InputCapture) -> Result<(), CaptureError> {
++    /// `bounce`: the membrane pushes the cursor back, but only after a real push; just
++    /// touching the edge (or clicking there) leaves the cursor where it is
++    async fn give_up_push(&mut self, capture: &mut InputCapture, bounce: bool) -> Result<(), CaptureError> {
 +        if let Some(handle) = self.push.client.take() {
 +            self.report_push(handle, 0.0, true);
 +        }
-+        capture.set_release_distance(self.push.release_px);
++        let real_push = self.push.distance >= self.push.threshold * Push::TOUCH;
++        capture.set_release_distance(if bounce && real_push { self.push.release_px } else { 1.0 });
++        self.push.releasing = true;
 +        capture.release().await
++    }
++
++    fn reinject(&self, event: Event) {
++        if matches!(event, Event::Pointer(PointerEvent::Button { .. } | PointerEvent::Axis { .. } | PointerEvent::AxisDiscrete120 { .. }) | Event::Keyboard(KeyboardEvent::Key { .. })) {
++            self.event_tx.send(ICaptureEvent::Reinject(event)).expect("channel closed");
++        }
 +    }
 +
 +    /// progress for frontends, at most every 16 ms (unless `force`)
@@ -587,8 +630,46 @@ index cc067f7..f4b7193 100644
                      ping_response.borrow_mut().insert(addr);
                  }
                  event => tx.send((handle, event)).expect("channel closed"),
+diff --git a/src/emulation.rs b/src/emulation.rs
+index 853267c..8d331fd 100644
+--- a/src/emulation.rs
++++ b/src/emulation.rs
+@@ -56,6 +56,8 @@ pub(crate) enum EmulationEvent {
+ 
+ enum EmulationRequest {
+     Reenable,
++    /// input for this device itself (see [`Emulation::reinject`])
++    Local(Event),
+     Release(SocketAddr),
+     ChangePort(u16),
+     Terminate,
+@@ -89,6 +91,16 @@ impl Emulation {
+             .expect("channel closed");
+     }
+ 
++    /// Hands back to this device input the capture took by mistake. Waits a moment so the
++    /// compositor has released the capture and does not capture it again.
++    pub(crate) fn reinject(&self, event: Event) {
++        let tx = self.request_tx.clone();
++        spawn_local(async move {
++            tokio::time::sleep(Duration::from_millis(40)).await;
++            let _ = tx.send(EmulationRequest::Local(event));
++        });
++    }
++
+     pub(crate) fn reenable(&self) {
+         self.request_tx
+             .send(EmulationRequest::Reenable)
+@@ -170,6 +182,7 @@ impl ListenTask {
+                 request = self.request_rx.recv() => match request.expect("channel closed") {
+                     // reenable emulation
+                     EmulationRequest::Reenable => self.emulation_proxy.reenable(),
++                    EmulationRequest::Local(event) => self.emulation_proxy.consume(event, SocketAddr::from(([127, 0, 0, 1], 0))),
+                     // notify the other end that we hit a barrier (should release capture)
+                     EmulationRequest::Release(addr) => self.listener.reply(addr, ProtoEvent::Leave(0)).await,
+                     EmulationRequest::ChangePort(port) => {
 diff --git a/src/service.rs b/src/service.rs
-index d0772f6..d26da8c 100644
+index d0772f6..23c331b 100644
 --- a/src/service.rs
 +++ b/src/service.rs
 @@ -101,7 +101,14 @@ impl Service {
@@ -616,10 +697,11 @@ index d0772f6..d26da8c 100644
                  // check if already registered
                  if !self.incoming_conns.contains(&addr) {
                      self.add_incoming(addr, pos, fingerprint.clone());
-@@ -343,6 +352,9 @@ impl Service {
+@@ -343,6 +352,10 @@ impl Service {
                  log::info!("entering client {handle} ...");
                  self.spawn_hook_command(handle);
              }
++            ICaptureEvent::Reinject(event) => self.emulation.reinject(event),
 +            ICaptureEvent::PushProgress(handle, progress, cursor) => {
 +                self.notify_frontend(FrontendEvent::PushProgress(handle, progress, cursor));
 +            }
