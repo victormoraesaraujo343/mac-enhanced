@@ -11,7 +11,7 @@ Cada peça foi estudada num Mac de verdade (prints, cliques, medidas), virou uma
 
 | Pasta | O que é |
 |---|---|
-| `00-dependencias` | pacotes (pacman + AUR: tema MacTahoe, Panel Colorizer, Application Title Bar) |
+| `00-dependencias` | pacotes (pacman + AUR: tema MacTahoe, Panel Colorizer, cantos); `backup-kde.sh` guarda e restaura o KDE de antes |
 | `11-ilha` | ilha dinâmica no notch (porte do Vorssaint): música com letras, timer, prateleira, agentes de IA com limites |
 | `12-apps` | janela Apps do macOS 27 |
 | `13-central-controle` | Central de Controle com submenus, Editar Controles, mixer por app; menus Wi-Fi/Bateria da barra |

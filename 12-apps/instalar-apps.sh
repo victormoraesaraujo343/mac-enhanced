@@ -14,8 +14,13 @@ sed "s|@REPO@|$REPO|g" "$HERE/apps.service" > ~/.config/systemd/user/apps.servic
 systemctl --user daemon-reload; systemctl --user enable apps.service; systemctl --user restart apps.service
 # Super sozinha abre/fecha o Apps: no Chromebook o keyd transforma o toque na Pesquisa em F19
 # (maquina-chromebook-redrix/02-teclado-keyd), ligado aqui ao Apps; em teclado comum, F19 também
-# serve (F13 não: o xkb a traduz para "Tools"). O "Meta sozinha" do KWin fica desligado para não haver dois caminhos.
-kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta ""
+# serve (F13 não: o xkb a traduz para "Tools"). Com o keyd, o "Meta sozinha" do KWin fica desligado para
+# não haver dois caminhos; sem ele (teclado de PC), é esse "Meta sozinha" que chama o Apps.
+if systemctl is-active -q keyd 2>/dev/null; then
+  kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta ""
+else
+  kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.redrix.Apps,/Hud,org.redrix.Hud,alternar"
+fi
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 python3 - <<'PY'
 import dbus

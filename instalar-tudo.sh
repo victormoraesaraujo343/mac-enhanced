@@ -6,9 +6,11 @@ set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 R=$(cd "$(dirname "$0")" && pwd)
 passo() { echo; echo "==> $1"; shift; "$@"; }
+passo "Backup do KDE atual"       bash "$R/00-dependencias/backup-kde.sh"
 passo "Ícones Phosphor"          bash "$R/15-icones/instalar-icones.sh"
 passo "Módulo de vidro (C++)"    bash "$R/14-vidro/compilar.sh"
-passo "Tema e cores (MacTahoe)"  bash "$R/23-ajustes/instalar-ajustes.sh"
+passo "Tema, fontes e papel de parede" bash "$R/23-ajustes/instalar-tema.sh"
+passo "Ajustes do Sistema"       bash "$R/23-ajustes/instalar-ajustes.sh"
 passo "Apps GTK e Firefox com a mesma cara" bash "$R/23-ajustes/apps-gtk.sh"
 passo "Central de Controle"      bash "$R/13-central-controle/instalar-central.sh"
 passo "Central de Notificações" bash "$R/26-notificacoes/instalar-notificacoes.sh"
@@ -26,5 +28,9 @@ passo "Spotlight (⌘Espaço)"       bash "$R/30-spotlight/instalar-spotlight.sh
 passo "Sons do sistema"          bash "$R/31-sons/instalar-sons.sh"
 passo "Sessão (um processo para HUD, menu verde, Apps e Spotlight)" bash "$R/32-sessao/instalar-sessao.sh"
 passo "Tela de bloqueio"         bash "$R/28-bloqueio/instalar-bloqueio.sh"
-passo "Gestos (pede sudo 1x)"    bash "$R/24-gestos/instalar-gestos.sh"
-echo; echo "pronto. Para testar: bash $R/20-testes/central.sh (e dock.sh, barra.sh)"
+# gestos são do touchpad (a regra de udev pede sudo); sem touchpad, não há o que instalar
+if grep -qi touchpad /proc/bus/input/devices; then
+  passo "Gestos (pede sudo 1x)"  bash "$R/24-gestos/instalar-gestos.sh"
+fi
+echo; echo "tela de login (pede sudo): bash $R/29-login/instalar-login.sh"
+echo "pronto. Para testar: bash $R/20-testes/central.sh (e dock.sh, barra.sh)"
