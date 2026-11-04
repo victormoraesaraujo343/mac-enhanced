@@ -1,4 +1,6 @@
-# redrix-visual-mac
+# macOS Enhanced
+
+**macOS Enhanced** é o nome da interface; o repositório continua como `redrix-visual-mac`.
 
 O visual e o comportamento do **macOS 27** no KDE Plasma 6 (Wayland), com superfícies mais
 escuras que o Liquid Glass. Feito para o HP Elite Dragonfly Chromebook (redrix) com CachyOS, mas
