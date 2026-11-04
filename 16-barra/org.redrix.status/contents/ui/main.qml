@@ -120,7 +120,7 @@ PlasmoidItem {
                     width: 25; height: 12
                     layer.enabled: true
                     layer.effect: MultiEffect {
-                        maskEnabled: true; maskInverted: true; maskSource: mascara
+                        maskEnabled: true; maskInverted: true; maskSource: fonteMascara
                         maskThresholdMin: 0.4; maskSpreadAtMin: 0.3
                     }
                     Rectangle { anchors.fill: parent; radius: 3.5; color: Qt.rgba(raiz.cor.r, raiz.cor.g, raiz.cor.b, 0.38) }
@@ -132,12 +132,19 @@ PlasmoidItem {
                         }
                     }
                 }
+                // hideSource em vez de visible: false: num item oculto, o raio some e a Row não se
+                // refaz quando a tomada muda (número preso à esquerda, sem raio)
+                ShaderEffectSource {
+                    id: fonteMascara
+                    width: corpo.width; height: corpo.height
+                    sourceItem: mascara; hideSource: true; visible: false
+                }
                 Item {
                     id: mascara
                     width: corpo.width; height: corpo.height
-                    visible: false; layer.enabled: true
                     Row {
-                        anchors.centerIn: parent; spacing: 0
+                        // o texto tem 13 de altura no corpo de 12: centralizar subiria 1 px
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 0; spacing: 0
                         Text {
                             text: raiz.pct; color: "white"
                             font.family: "Inter"; font.pixelSize: 10; font.weight: Font.Bold
@@ -145,7 +152,7 @@ PlasmoidItem {
                         }
                         Kirigami.Icon {
                             visible: raiz.naTomada
-                            width: 8; height: 8; anchors.verticalCenter: parent.verticalCenter
+                            width: 8; height: 8; y: 2   // alinha com o centro visual dos números
                             source: raiz.simbolo("lightning", "fill"); isMask: true; color: "white"
                         }
                     }
