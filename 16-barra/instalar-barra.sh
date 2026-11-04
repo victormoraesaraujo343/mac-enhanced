@@ -26,6 +26,19 @@ PY
 for pkg in org.redrix.relogio org.redrix.maca org.redrix.status org.redrix.menuapp; do
   kpackagetool6 -t Plasma/Applet -u "$HERE/$pkg" 2>/dev/null || kpackagetool6 -t Plasma/Applet -i "$HERE/$pkg"
 done
+# KDE recém-instalado só tem o painel de baixo (que o Dock tira): cria a barra de cima em cada tela sem ela
+qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript '
+var tem = {};
+panels().forEach(function (p) { if (p.location === "top") tem[p.screen] = true; });
+for (var i = 0; i < screenCount; i++) {
+  if (tem[i]) continue;
+  var p = new Panel("org.kde.panel");
+  p.screen = i; p.location = "top"; p.height = 28; p.floating = false;
+  p.addWidget("luisbocanegra.panel.colorizer");
+  p.addWidget("org.kde.plasma.panelspacer");
+  p.addWidget("org.kde.plasma.systemtray");
+  p.addWidget("org.kde.plasma.digitalclock");
+}'
 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript '
 // barra de qualquer aparelho: saem lançadores (o do KDE ou outros), seletor de áreas de trabalho e
 // lista de janelas; a maçã própria (org.redrix.maca) vem primeiro: o menu é uma janela à parte

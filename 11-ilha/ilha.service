@@ -2,13 +2,15 @@
 Description=Ilha (Dynamic Island no topo da tela)
 PartOf=graphical-session.target
 After=plasma-plasmashell.service
+StartLimitIntervalSec=0
 
 [Service]
 Environment=QML_IMPORT_PATH=%h/.local/lib/qt6/qml
 # o app Câmera: o backend GStreamer do Qt Multimedia enxerga a câmera do libcamera (o FFmpeg não)
 Environment=QT_MEDIA_BACKEND=gstreamer
 ExecStart=/usr/bin/qml6 @REPO@/11-ilha/ilha.qml
-Restart=on-failure
+# always: o qml6 sai com código 0 quando as telas somem (tela apagada), e on-failure não traz de volta
+Restart=always
 RestartSec=3
 
 [Install]
