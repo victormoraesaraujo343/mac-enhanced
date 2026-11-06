@@ -7,7 +7,7 @@
 .titlebar-buttonbox-container .titlebar-buttonbox {
 	appearance: none !important;
 	align-items: center !important;
-	padding-inline: 12px 8px !important;
+	padding-inline: 8px 12px !important;  /* botões à direita: a folga maior fica no canto */
 }
 .titlebar-buttonbox .titlebar-button {
 	appearance: none !important;

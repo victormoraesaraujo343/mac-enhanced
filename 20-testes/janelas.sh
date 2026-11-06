@@ -43,16 +43,16 @@ js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolph
 menu() { qdbus6 org.redrix.MenuVerde /Hud org.redrix.Hud.estado; }
 geo() { js 'const w = workspace.windowList().find(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow); print("R " + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].map(Math.round).join(" "))'; }
 ate() { local n=12 i; for i in $(seq $n); do passar $(( $1 / n )) $(( $2 / n )); sleep 0.03; done; }
-verde() { read fx fy fw fh < <(geo); ir $((fx + 76)) $((fy + 18)); sleep 1; }
-verde; recorte menu-verde $fx $fy 400 300 >/dev/null
+verde() { read fx fy fw fh < <(geo); ir $((fx + fw - 50)) $((fy + 18)); sleep 1; }   # botões à direita
+verde; recorte menu-verde $((fx + fw - 400)) $fy 400 300 >/dev/null
 confere "parar no botão verde abre o menu" '[[ $(menu) == aberto ]]'
-ate 24 72; clicar; sleep 1; read fx fy fw fh < <(geo)
+ate -180 72; clicar; sleep 1; read fx fy fw fh < <(geo)
 confere "Mover e Redimensionar › Esquerda ($fx $fw)" '[[ $fx -le 2 && $fw -gt 700 && $fw -lt 800 ]]'
-verde; ate 36 168; clicar; sleep 1; read fx fy fw fh < <(geo)
+verde; ate -168 168; clicar; sleep 1; read fx fy fw fh < <(geo)
 confere "Centralizar ($fx $fw)" '[[ $fx -gt 50 && $(( fx + fw / 2 )) -ge 770 && $(( fx + fw / 2 )) -le 786 ]]'
-verde; ate 36 142; clicar; sleep 1; read fx fy fw fh < <(geo)
+verde; ate -168 142; clicar; sleep 1; read fx fy fw fh < <(geo)
 confere "Preencher ($fw)" '[[ $fw -gt 1500 ]]'
-verde; ate 36 142; clicar; sleep 1     # desfaz o Preencher
+verde; ate -168 142; clicar; sleep 1     # desfaz o Preencher
 ir 700 600; sleep 0.6; confere "o menu fecha quando o mouse sai" '[[ $(menu) == fechado ]]'
 n0=$(areas_ids | wc -l)
 confere "Preencher não cria área de trabalho" '[[ $(areas_ids | wc -l) == $n0 ]]'

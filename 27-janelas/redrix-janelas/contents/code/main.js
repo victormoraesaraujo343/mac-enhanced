@@ -63,8 +63,9 @@ registerShortcut("Redrix: centralizar", "Centralizar janela", "", () => {
 });
 
 // botão verde: avisa o menu (menu-verde.qml) quando o cursor entra/sai dele na janela ativa.
-// MacTahoe: botões de 13 pt; o verde a 76 pt da borda esquerda e 18 pt do topo do quadro.
-const VERDE_X = 76, VERDE_Y = 18, RAIO = 9;
+// MacTahoe com os botões à direita (minimizar, maximizar, fechar; 23-ajustes/instalar-tema.sh):
+// o verde a 50 pt da borda direita e 18 pt do topo do quadro.
+const VERDE_DIREITA = 50, VERDE_Y = 18, RAIO = 9;
 let sobreVerde = false, janelaVerde = null;
 function janelaSob(c) {   // a janela de app mais de cima sob o cursor (o Mac responde em qualquer uma)
     const pilha = workspace.stackingOrder;
@@ -80,7 +81,7 @@ workspace.cursorPosChanged.connect(() => {
     const c = workspace.cursorPos, w = janelaSob(c);
     let dentro = false, bx = 0, by = 0;
     if (w && !w.noBorder && !w.fullScreen && w.maximizable) {
-        bx = w.frameGeometry.x + VERDE_X; by = w.frameGeometry.y + VERDE_Y;
+        bx = w.frameGeometry.x + w.frameGeometry.width - VERDE_DIREITA; by = w.frameGeometry.y + VERDE_Y;
         dentro = Math.hypot(c.x - bx, c.y - by) <= RAIO;
     }
     if (dentro !== sobreVerde) {

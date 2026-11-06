@@ -19,7 +19,8 @@ Window {
     LayerShell.Window.scope: "menu-verde"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft
-    LayerShell.Window.margins.left: Math.max(0, px - 18)
+    // botões à direita: o menu se alinha pela direita do botão, para não sair da tela
+    LayerShell.Window.margins.left: Math.max(0, px + 18 - width)
     LayerShell.Window.margins.top: Math.max(0, py + 8)
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone

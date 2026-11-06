@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tema do Mac (MacTahoe escuro), com os mesmos valores do notebook: tema global, cores, ícones,
-# cursor, fontes Inter, botões da janela à esquerda, tela de início e papel de parede. Sem sudo.
+# cursor, fontes Inter, botões da janela à direita, tela de início e papel de parede. Sem sudo.
 # Os painéis não mudam aqui (a barra de cima é do 16-barra). Pede 00-dependencias.
 set -euo pipefail
 PACOTE=com.github.vinceliuice.MacTahoe-Dark
@@ -23,8 +23,13 @@ kwriteconfig6 --file kdeglobals --group General --key smallestReadableFont "Inte
 kwriteconfig6 --file kdeglobals --group WM --key activeFont "Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__MacTahoe-Dark
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+# botões da janela à direita (#3; no Mac ficam à esquerda): minimizar, maximizar e fechar no canto.
+# Se mudar, o botão verde do 27-janelas (VERDE_DIREITA) e os testes (janelas.sh, auditoria.sh) acompanham.
+kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
+kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
+# o módulo do KDE que copia isso para os apps GTK (Firefox, Brave) só relê ao carregar
+qdbus6 org.kde.kded6 /kded org.kde.kded6.unloadModule gtkconfig >/dev/null 2>&1 || true
+qdbus6 org.kde.kded6 /kded org.kde.kded6.loadModule gtkconfig >/dev/null 2>&1 || true
 plasma-apply-wallpaperimage "$FUNDO" >/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$FUNDO"
 # o vidro precisa do desfoque e do contraste do próprio KWin

@@ -25,16 +25,16 @@ for c in konsole kcalc pavucontrol kate; do
   g=$(kwin_js "workspace.windowList().forEach(w=>{ if(w.resourceClass.toLowerCase().includes('$c')){ workspace.activeWindow=w; print('R '+Math.round(w.x)+' '+Math.round(w.y)+' '+Math.round(w.width)+' '+Math.round(w.height)); } });")
   read -r x y w h <<<"$g"; sleep 0.4
   [[ -n $x ]] || continue
-  ir $((x + 30)) $((y + 16)); sleep 0.5
-  f "$c-topo" "$x" "$y" 300 60
+  ir $((x + w - 40)) $((y + 16)); sleep 0.5   # botões à direita
+  f "$c-topo" $((x + w - 300)) "$y" 300 60
   ir "$M" $((A / 2)); sleep 0.2
   f "$c-canto-ie" $((x - 8)) $((y + h - 40)) 60 60
   f "$c-canto-id" $((x + w - 52)) $((y + h - 40)) 60 60
   f "$c-canto-sd" $((x + w - 52)) $((y - 8)) 60 60
 done
 # botão verde: menu de mover e redimensionar
-g=$(kwin_js "workspace.windowList().forEach(w=>{ if(w.resourceClass.toLowerCase().includes('kate')){ workspace.activeWindow=w; print('R '+Math.round(w.x)+' '+Math.round(w.y)); } });")
-read -r x y <<<"$g"; if [[ -n $x ]]; then ir $((x + 53)) $((y + 16)); sleep 1.3; f menu-verde "$x" "$y" 400 300; longe; fi
+g=$(kwin_js "workspace.windowList().forEach(w=>{ if(w.resourceClass.toLowerCase().includes('kate')){ workspace.activeWindow=w; print('R '+Math.round(w.x)+' '+Math.round(w.y)+' '+Math.round(w.width)); } });")
+read -r x y w <<<"$g"; if [[ -n $x ]]; then ir $((x + w - 50)) $((y + 16)); sleep 1.3; f menu-verde $((x + w - 400)) "$y" 400 300; longe; fi
 
 echo "== barra: menus do app"
 kwin_js "workspace.windowList().forEach(w=>{ if(w.resourceClass.toLowerCase().includes('kate')) workspace.activeWindow=w; });" >/dev/null; sleep 0.6
