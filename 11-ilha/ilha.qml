@@ -205,7 +205,8 @@ Window {
     title: "Ilha"
 
     LayerShell.Window.scope: "ilha"
-    LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+    // Top, como o Dock e a barra: um app em tela cheia fica por cima (no Overlay a ilha cobria o app)
+    LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
