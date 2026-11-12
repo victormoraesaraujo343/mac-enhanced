@@ -134,9 +134,9 @@ class Aparelho:
             completos = {k: v for k, v in self.pontos.items() if None not in v}
             if self.touchpad:
                 self.gesto3(completos)
+                self.novo = False
             else:
-                self.puxar_dock(completos)
-            self.novo = False
+                self.puxar_dock()
             if len(completos) >= 4 and len(completos) == len(self.pontos):
                 s, c = self.espalhamento()
                 if self.inicio is None:
@@ -148,22 +148,25 @@ class Aparelho:
     def altura(self, y):          # y guardado (escalado) -> fração 0..1 da altura do touchscreen
         return (y / self.sy - self.ymin) / max(1, self.ymax - self.ymin)
 
-    def puxar_dock(self, completos):
+    def puxar_dock(self):
+        # só a altura importa: o X pode nem chegar (o kernel não repete um valor igual ao do toque anterior)
         n = len(self.pontos)
         if n == 0:
             if self.puxa is not None:
                 DOCK.mandar("toqueFim", 0, sempre=True)
-            self.puxa = None
+            self.puxa = None; self.novo = False
             return
         if n > 1:                 # outro dedo: não é o gesto do Dock (solta o que estava puxando)
             if self.puxa is not None:
                 DOCK.mandar("toqueFim", 0, sempre=True)
                 self.puxa = -1    # só recomeça quando todos soltarem
             return
-        if len(completos) != 1:
+        yy = next(iter(self.pontos.values()))[1]
+        if yy is None:            # o dedo novo fica pendente até a altura chegar
             return
-        y = self.altura(next(iter(completos.values()))[1])
+        y = self.altura(yy)
         if self.novo and self.puxa is None:
+            self.novo = False
             if y >= BORDA:
                 self.puxa = y
             else:
