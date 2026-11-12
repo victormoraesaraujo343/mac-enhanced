@@ -136,9 +136,10 @@ saudavel() {
 }
 # troca para outra pasta do tema, aplica, confere; se não subir, volta (a menos que seja a volta)
 trocar_para() {
-  local dir=$1 de para antes
+  local dir=$1 de para antes anterior_antes
   compativel "$dir" || return 1
   antes=$(readlink "$ATUAL" 2>/dev/null || true)
+  anterior_antes=$(cat "$BASE/anterior" 2>/dev/null || true)
   de=$( [[ -n $antes ]] && commit_de "$antes" )
   para=$(commit_de "$dir")
   echo "$(versao_de "${antes:-$AQUI}") → ${V}$(versao_de "$dir")${N}"
@@ -150,6 +151,9 @@ trocar_para() {
     if [[ ${2:-} != sem-volta && -n $antes ]]; then
       echo "${A}voltando para $(versao_de "$antes")${N}"
       trocar_para "$antes" sem-volta
+      # a versão que falhou não fica como "anterior" nem guardada
+      if [[ -n $anterior_antes ]]; then echo "$anterior_antes" > "$BASE/anterior"; else rm -f "$BASE/anterior"; fi
+      [[ $dir == "$VERSOES"/* ]] && rm -rf "$dir"
     fi
     return 1
   fi
@@ -395,6 +399,7 @@ cmd_versoes() {
     [[ $d == "$atual" ]] && echo "  ${V}$(versao_de "$d") (em uso)${N}" || echo "  $(versao_de "$d")"
   done
   [[ $(modo) == desenvolvimento ]] && echo "Em uso: ${A}desenvolvimento${N} $atual"
+  return 0
 }
 
 cmd_diagnosticar() {
