@@ -71,7 +71,7 @@ pkill -x systemsettings
 
 echo "== Editar Controles"
 cp ~/.config/redrix-central.conf /tmp/central-conf.bak 2>/dev/null
-abrir; dedo toque $EDITAR; sleep 0.6; foto editar
+abrir; dedo toque $EDITAR; sleep 1; foto editar   # o modo de edição entra com animação
 dedo toque $((1252 + DX)) 512; sleep 0.6   # "−" do primeiro controle
 confere "tirar um controle" '! grep -q "atalhos=gravar" ~/.config/redrix-central.conf'
 dedo toque $((1506 + DX)) 536; sleep 0.9; foto galeria   # "+" na última vaga
