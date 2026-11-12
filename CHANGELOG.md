@@ -2,6 +2,16 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.4.0 (12/11/2026)
+- Apps com as setas do teclado (#31): seleção com destaque, Enter abre, a rolagem acompanha.
+- Deslizar o dedo da borda de baixo chama o Dock recolhido (#27); tocar fora recolhe de novo.
+- Menu de clique direito do Dock cresce até o texto mais longo (#25).
+- Cantos de tela do KDE desligados (#4); o instalador limpa restos de outro tema (#10).
+- Ilha › Rede lê na hora (antes, 8 s de página vazia) e cresce com a lista do Tailscale.
+- Bloqueio e login com a data em português mesmo com a sessão em inglês; login com o próprio
+  papel de parede (#12, instalado no notebook).
+- Testes: central.sh espera o arquivo de configuração ser gravado.
+
 ## v0.3.0 (12/11/2026)
 - Dois monitores (#35): o Dock fica na tela em foco e troca junto; Central, menus da barra,
   Central de Notificações, Apps, Spotlight e HUD abrem na tela do mouse.
