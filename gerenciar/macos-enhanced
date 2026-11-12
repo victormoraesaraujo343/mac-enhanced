@@ -423,7 +423,8 @@ cmd_conferir() {
   echo "Prints (auditoria.sh) em $dir"
   SAIDA=$dir bash "$REPO/20-testes/auditoria.sh" >/dev/null 2>&1
   [[ -n $ant ]] || { echo "  $(ls "$dir"/a-*.png 2>/dev/null | wc -l) estados; sem versão anterior para comparar"; return 0; }
-  echo "Comparado com $(basename "$ant") (estados que mudaram mais de 2% dos pixels):"
+  # o fundo (janelas abertas, horário, conteúdo da ilha) também muda: é uma lista para revisar, não um veredito
+  echo "Comparado com $(basename "$ant"): estados com mais de 5% dos pixels diferentes (revise os prints em $dir)"
   python3 - "$ant" "$dir" <<'PY'
 import sys, os
 from PIL import Image, ImageChops
@@ -435,7 +436,7 @@ for n in sorted(f for f in os.listdir(b) if f.startswith("a-") and f.endswith(".
     if x.size != y.size: print(f"  tamanho mudou: {n}"); mudou += 1; continue
     d = ImageChops.difference(x, y).convert("L").point(lambda p: 255 if p > 24 else 0)
     f = sum(d.histogram()[255:]) / (x.width * x.height)
-    if f > 0.02: print(f"  {f:5.1%}  {n}"); mudou += 1
+    if f > 0.05: print(f"  {f:5.1%}  {n}"); mudou += 1
 print(f"  {mudou} mudaram" if mudou else "  nenhum estado mudou")
 PY
 }
