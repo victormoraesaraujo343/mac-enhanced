@@ -2,6 +2,15 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.3.0 (12/11/2026)
+- Dois monitores (#35): o Dock fica na tela em foco e troca junto; Central, menus da barra,
+  Central de Notificações, Apps, Spotlight e HUD abrem na tela do mouse.
+- Testes valem em qualquer tela (#24): os 7 roteiros passam inteiros na tela do notebook e em
+  2256×1504 (91 verificações em cada); `telas.sh` testa duas telas.
+- `macos-enhanced conferir`: testes reais e prints de cada estado comparados com a versão anterior.
+- Botão verde volta a ter menu depois de atualizar (o script do KWin é recarregado).
+- `consertar` não religa a ponte desligada; `instalar` retoma se falhar no meio.
+
 ## v0.2.0 (12/11/2026)
 O tema deixa de rodar da pasta do repositório.
 - Versões instaladas em `~/.local/share/macos-enhanced/versoes`; `atual` aponta para a que roda.

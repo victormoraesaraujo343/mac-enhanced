@@ -56,11 +56,12 @@ o próprio tema diz em que estado está.
 - [x] Canais no perfil da máquina: `CANAL=estavel` (tags) ou `teste` (o main)
 
 ### 3. Qualidade
-- [ ] Arquivo único de medidas usado por todas as peças
-- [ ] Medidas relativas à escala; dois monitores (#35)
-- [ ] Suítes sem coordenadas do notebook (#24)
-- [ ] `qmllint` e `shellcheck` no GitHub
-- [ ] Conferência com prints depois de atualizar
+- [x] Arquivo único de medidas (`14-vidro/Tema.qml`) usado por 32 peças
+- [x] Dois monitores (#35): Dock na tela em foco, janelas na tela do mouse (falta rodar o
+      `telas.sh` com duas telas de verdade)
+- [x] Suítes sem coordenadas do notebook (#24), provadas em dois tamanhos de tela
+- [x] `qmllint` e `shellcheck` no GitHub
+- [x] `macos-enhanced conferir`: testes reais e prints comparados com a versão anterior
 
 ### 4. Acabamento
 - [x] Canais de teste e estável
