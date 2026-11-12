@@ -36,7 +36,9 @@ PlasmoidItem {
         Layout.fillHeight: true
         hoverEnabled: true
         onClicked: {
-            const p = botao.mapToGlobal(0, 0)
+            const g = botao.mapToGlobal(0, 0)
+            // #35: x relativo à tela deste painel (o menu abre nela e conta da borda dela)
+            const p = Qt.point(g.x >= Screen.virtualX ? g.x - Screen.virtualX : g.x, g.y)
             raiz.aberto = !raiz.aberto
             exec.connectSource("setsid -f " + raiz.lancador + " --x=" + Math.round(p.x) + " >/dev/null 2>&1 #" + Date.now())
         }

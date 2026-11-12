@@ -31,6 +31,8 @@ Window {
 
     LayerShell.Window.scope: "apps-mac"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
+    // #35: abre na tela ativa (a do mouse ou do clique), não sempre na principal
+    LayerShell.Window.wantsToBeOnActiveScreen: true
     LayerShell.Window.anchors: LayerShell.Window.AnchorNone
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
 

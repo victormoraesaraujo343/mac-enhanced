@@ -70,7 +70,9 @@ PlasmoidItem {
         }
     }
     function abrir(qual, item) {
-        const p = item.mapToGlobal(0, 0)
+        const g = item.mapToGlobal(0, 0)
+        // #35: x relativo à tela deste painel (a Central abre nela e conta da borda dela)
+        const p = Qt.point(g.x >= Screen.virtualX ? g.x - Screen.virtualX : g.x, g.y)
         const args = qual === "central" ? "" : " --menu=" + qual + " --x=" + Math.round(p.x) + " --xd=" + Math.round(p.x + item.width)
         aberto = aberto === qual ? "" : qual     // já marca; a sonda confirma
         exec.connectSource("setsid -f " + raiz.lancador + args + " >/dev/null 2>&1 #" + Date.now())

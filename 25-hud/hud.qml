@@ -19,6 +19,8 @@ Window {
 
     LayerShell.Window.scope: "hud"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+    // #35: abre na tela ativa (a do mouse ou do clique), não sempre na principal
+    LayerShell.Window.wantsToBeOnActiveScreen: true
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight
     LayerShell.Window.margins.top: 2
     LayerShell.Window.margins.right: 4

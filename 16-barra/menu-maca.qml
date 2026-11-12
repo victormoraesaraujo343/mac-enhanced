@@ -25,6 +25,8 @@ Window {
     function arg(p) { for (const a of Qt.application.arguments) if (a.startsWith(p)) return a.slice(p.length); return "" }
     LayerShell.Window.scope: "menu-maca"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
+    // #35: abre na tela ativa (a do mouse ou do clique), não sempre na principal
+    LayerShell.Window.wantsToBeOnActiveScreen: true
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft
     LayerShell.Window.margins.top: 2
     LayerShell.Window.margins.left: Math.max(0, parseFloat(arg("--x=") || "4") - folga)

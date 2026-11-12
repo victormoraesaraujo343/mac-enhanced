@@ -21,6 +21,8 @@ Window {
 
     LayerShell.Window.scope: "spotlight"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+    // #35: abre na tela ativa (a do mouse ou do clique), não sempre na principal
+    LayerShell.Window.wantsToBeOnActiveScreen: true
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop
     LayerShell.Window.margins.top: Math.round(Screen.height * 0.2)
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive

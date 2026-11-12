@@ -5,6 +5,21 @@
 const deApp = w => w && w.normalWindow && !w.skipTaskbar;
 const doMesmoApp = w => workspace.windowList().filter(o => deApp(o) && o.resourceClass === w.resourceClass);
 
+// #35: o Dock fica na tela em foco (a da janela ativa; sem janela, a tela ativa do KWin). Avisa a
+// cada ativação e quando a janela ativa muda de tela; o Dock ignora quando já está nela.
+function avisarTelaDock() {
+    const w = workspace.activeWindow;
+    const o = deApp(w) ? w.output : workspace.activeScreen;
+    if (o) callDBus("org.redrix.Dock", "/Hud", "org.redrix.Hud", "mostrar", "tela", 0, o.name);
+}
+let janelaVigiada = null;
+workspace.windowActivated.connect(w => {
+    if (janelaVigiada && !janelaVigiada.deleted) janelaVigiada.outputChanged.disconnect(avisarTelaDock);
+    janelaVigiada = w;
+    if (w) w.outputChanged.connect(avisarTelaDock);
+    avisarTelaDock();
+});
+
 registerShortcut("Redrix: fechar janela", "Fechar janela (⌘W)", "Meta+W", () => {
     const w = workspace.activeWindow;
     if (w && w.closeable) w.closeWindow();

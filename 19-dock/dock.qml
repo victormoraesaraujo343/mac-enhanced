@@ -153,6 +153,7 @@ Window {
         // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
         estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio })
         onChamada: (tipo, valor, texto) => {
+            if (tipo === "tela") { win.irParaTela(texto); return }
             if (tipo !== "selo") return
             const [app, prog] = texto.split("|")
             const s = Object.assign({}, win.selos); s[app] = { n: valor, p: parseFloat(prog) }
@@ -160,6 +161,15 @@ Window {
         }
     }
     property var posicoes: ({})
+    // #35: o Dock fica numa tela só, a que está em foco; o script do KWin (27-janelas) avisa a troca.
+    // Uma superfície de camada não muda de tela aberta: esconde, troca e mostra de novo.
+    function irParaTela(nome) {
+        const s = Qt.application.screens.find(t => t.name === nome)
+        if (!s || (win.screen && win.screen.name === nome)) return
+        win.visible = false
+        win.screen = s
+        win.visible = true
+    }
     Timer {
         interval: 1000; running: true; repeat: true
         onTriggered: {

@@ -54,6 +54,8 @@ Window {
 
     LayerShell.Window.scope: "central-controle"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
+    // #35: abre na tela ativa (a do mouse ou do clique), não sempre na principal
+    LayerShell.Window.wantsToBeOnActiveScreen: true
     LayerShell.Window.anchors: modoMenu ? (LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft)
                                         : (LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight)
     // o compositor já posiciona abaixo da área reservada pela barra: só o espaço dos outros popups
