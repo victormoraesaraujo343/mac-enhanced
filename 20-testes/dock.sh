@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"; source mouse.sh; iniciar; iniciar_dedo
 L=$TELA_L; A=$TELA_A; MX=$((L / 2 - 778)); DY=$((A - 1037))   # Dock: centro horizontal e base da tela
 ok=0; falhou=0
-confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
+confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); return 1; fi; }
 foto() { recorte "dock-$1" $((250 + MX)) $((600 + DY)) 1056 437 >/dev/null; }
 Y=$((996 + DY))   # meio dos ícones parados
 # posições dos ícones informadas pelo próprio Dock (mudam quando abre um app que não está fixado)
@@ -86,6 +86,31 @@ dedo segurar $DL $Y 800; sleep 1.2
 confere "segurar abre o menu, sem ampliar" 'tem menu true && tem ampliando false'
 fechar_dedo; fora
 confere "depois do dedo o Dock não fica ampliado" 'tem ampliando false'
+
+echo "== arrastar um arquivo da pilha de Downloads para o navegador (#1)"
+if command -v chromium >/dev/null; then
+  echo "conteudo de teste" > ~/Downloads/teste-arrastar.txt; sleep 0.3
+  fechar_chromium() { kwin_js 'workspace.windowList().filter(w => w.resourceClass.indexOf("chromium") >= 0).forEach(w => w.closeWindow()); print("R ok")' >/dev/null; sleep 1.5; }
+  janela_soltar() { kwin_js 'const w = workspace.windowList().find(w => w.caption.indexOf("solte aqui") >= 0 || w.caption.indexOf("SOLTOU") >= 0); if (w) { w.frameGeometry = {x: 100, y: 80, width: 700, height: 500}; workspace.activeWindow = w; } print("R " + (w ? w.caption : ""))'; }
+  abrir_soltar() {   # página que mostra no título o arquivo solto nela
+    fechar_chromium; rm -rf /tmp/chromium-teste
+    setsid -f chromium --user-data-dir=/tmp/chromium-teste --no-first-run --new-window "file://$PWD/soltar.html" >/dev/null 2>&1; sleep 4
+    janela_soltar >/dev/null; sleep 0.6; fora
+  }
+  IY=$((A - 70 - 6 - 50))   # meio do item mais novo do leque
+  abrir_soltar; DL=$(icone_x Downloads)   # os testes de cima mexem nos ícones
+  ir $DL $Y; clicar; sleep 1
+  ir $DL $IY; sleep 0.3; ydotool click 0x40; sleep 0.15
+  for k in $(seq 25); do passar $(( (450 - DL) / 25 )) $(( (330 - IY) / 25 )); sleep 0.02; done
+  sleep 0.5; ydotool click 0x80; sleep 1.2
+  t=$(janela_soltar); confere "mouse: arrastar do leque solta o arquivo no navegador" '[[ $t == *"SOLTOU teste-arrastar.txt:18"* ]]' || echo "  título: $t"
+  abrir_soltar
+  dedo toque $DL $Y; sleep 1
+  dedo arrastar $DL $IY 450 330 700; sleep 2
+  t=$(janela_soltar); confere "dedo: arrastar do leque solta o arquivo no navegador" '[[ $t == *"SOLTOU teste-arrastar.txt:18"* ]]' || echo "  título: $t"
+  confere "a pilha fecha ao arrastar" 'tem pilha false'
+  fechar_chromium; rm -rf /tmp/chromium-teste ~/Downloads/teste-arrastar.txt; fora
+else echo "  (pulado: sem chromium)"; fi
 
 echo "== deslizar da borda de baixo chama o Dock recolhido (dedo, #27)"
 recolhido() { qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado | grep -q '"recolhido":true'; }

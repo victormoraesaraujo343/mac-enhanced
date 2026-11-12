@@ -1006,6 +1006,10 @@ Window {
                     }
                     HoverHandler { id: hfolha }
                     TapHandler { onTapped: folha.abrir() }
+                    Drag.dragType: Drag.Automatic
+                    Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
+                    Drag.proposedAction: Qt.CopyAction
+                    DragHandler { target: null; dragThreshold: 8; onActiveChanged: if (active && !folha.modelData.abrirPasta) win.arrastarArquivo(folha, folha.modelData.uri) }
                 }
             }
             // grade
@@ -1038,8 +1042,13 @@ Window {
                     Repeater {
                         model: win.downloadsItens.slice(0, 12)
                         delegate: Item {
+                            id: itemGrade
                             required property var modelData
                             width: 96; height: 104
+                            Drag.dragType: Drag.Automatic
+                            Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
+                            Drag.proposedAction: Qt.CopyAction
+                            DragHandler { target: null; dragThreshold: 8; onActiveChanged: if (active) win.arrastarArquivo(itemGrade, itemGrade.modelData.uri) }
                             Image { x: 24; y: 6; width: 48; height: 48; visible: modelData.imagem; source: modelData.imagem ? modelData.url : ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(96, 96) }
                             Kirigami.Icon { x: 24; y: 6; width: 48; height: 48; visible: !modelData.imagem; source: modelData.icone; fallback: "text-x-generic" }
                             Text { x: 4; y: 60; width: 88; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; maximumLineCount: 2; wrapMode: Text.Wrap; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.subtitulo }
@@ -1049,6 +1058,21 @@ Window {
                 }
             }
         }
+    }
+
+    // ---- arrastar um arquivo da pilha para outro app (#1) --------------------------------------------
+    // como no Mac, o item da pilha é um arquivo de verdade: arrastar leva para o navegador, o Dolphin, a
+    // Mesa... A pilha fecha ao começar (senão a faixa dela, por cima das janelas, seria o destino) e o
+    // arrasto segue com a imagem do item.
+    function arrastarArquivo(item, uri) {
+        if (!uri) return
+        item.grabToImage(r => {
+            pilha.aberta = false
+            item.Drag.imageSource = r.url
+            item.Drag.hotSpot = Qt.point(item.width / 2, item.height / 2)
+            item.Drag.mimeData = { "text/uri-list": uri + "\r\n", "text/plain": decodeURIComponent(uri.replace("file://", "")) }
+            item.Drag.active = true          // o Qt segura aqui até soltar (e volta a false sozinho)
+        })
     }
 
     // clique fora (a janela perde o foco) fecha menus e pilha

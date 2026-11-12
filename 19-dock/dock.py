@@ -11,6 +11,7 @@ import json
 import locale
 import mimetypes
 import os
+import pathlib
 import shlex
 import subprocess
 import sys
@@ -90,7 +91,8 @@ def downloads():
     for n in itens:
         c = os.path.join(pasta, n)
         tipo, _ = mimetypes.guess_type(c)
-        saida.append({"nome": n, "url": "file://" + c, "icone": icone_do_tipo(c),
+        # uri: o endereço com os caracteres especiais codificados (arrastar para outro app, #1)
+        saida.append({"nome": n, "url": "file://" + c, "uri": pathlib.Path(c).as_uri(), "icone": icone_do_tipo(c),
                       "imagem": bool(tipo and tipo.startswith("image/"))})
     return saida
 
