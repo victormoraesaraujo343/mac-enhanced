@@ -1,6 +1,7 @@
 [Unit]
 Description=Histórico de notificações (para a Central de Notificações)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 
 [Service]
 ExecStart=/usr/bin/python3 @REPO@/26-notificacoes/registro.py

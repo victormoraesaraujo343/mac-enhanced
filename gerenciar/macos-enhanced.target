@@ -1,0 +1,8 @@
+[Unit]
+Description=macOS Enhanced (o tema inteiro: ilha, Dock, notificações, sessão)
+# os serviços do tema são PartOf deste grupo: parar ou reiniciar o grupo para ou reinicia todos
+PartOf=graphical-session.target
+After=plasma-plasmashell.service
+
+[Install]
+WantedBy=graphical-session.target

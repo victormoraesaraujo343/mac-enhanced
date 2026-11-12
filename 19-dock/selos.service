@@ -1,6 +1,7 @@
 [Unit]
 Description=Selos do Dock (contadores e progresso dos apps)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=dock.service
 
 [Service]

@@ -1,6 +1,7 @@
 [Unit]
 Description=Apps (janela de aplicativos, residente)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=graphical-session.target
 
 [Service]

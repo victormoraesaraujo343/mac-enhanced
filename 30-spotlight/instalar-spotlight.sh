@@ -19,7 +19,10 @@ mkdir -p ~/.local/bin ~/.local/share/applications ~/.config/systemd/user
 ln -sf "$HERE/spotlight" ~/.local/bin/spotlight
 sed "s|@SPOTLIGHT@|$HOME/.local/bin/spotlight|" "$HERE/spotlight.desktop" > ~/.local/share/applications/redrix-spotlight.desktop
 sed "s|@REPO@|$REPO|g" "$HERE/spotlight.service" > ~/.config/systemd/user/spotlight.service
-systemctl --user daemon-reload; systemctl --user enable spotlight.service; systemctl --user restart spotlight.service
+systemctl --user daemon-reload
+# com a sessão (32-sessao) o Spotlight roda dentro dela: o serviço separado fica desligado
+if [[ -f ~/.config/systemd/user/redrix-sessao.service ]]; then systemctl --user restart redrix-sessao.service
+else systemctl --user enable spotlight.service; systemctl --user restart spotlight.service; fi
 python3 - <<'PY'
 import dbus
 ga = dbus.Interface(dbus.SessionBus().get_object("org.kde.kglobalaccel", "/kglobalaccel"), "org.kde.KGlobalAccel")

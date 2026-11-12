@@ -1,6 +1,7 @@
 [Unit]
 Description=Ilha: downloads e agentes, sem consulta periódica (inotify)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=ilha.service
 
 [Service]

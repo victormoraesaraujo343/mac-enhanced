@@ -1,6 +1,7 @@
 [Unit]
 Description=Indicador de volume e brilho (estilo macOS)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=plasma-plasmashell.service
 
 [Service]

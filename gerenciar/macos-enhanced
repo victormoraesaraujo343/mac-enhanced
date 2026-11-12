@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# macos-enhanced: estado, reinício e conserto do tema instalado neste PC.
+#   macos-enhanced            mesmo que status
+#   macos-enhanced status     versão, serviços e o que está instalado diferente do repositório
+#   macos-enhanced reiniciar  barra de cima e tema inteiro, numa vez só (ou: reiniciar dock|ilha|barra|...)
+#   macos-enhanced consertar  reinstala os serviços e peças do repositório e liga só o que deve
+#   macos-enhanced versao
+# A lista das peças fica em unidades.conf, ao lado deste arquivo.
+set -uo pipefail
+EU=$(readlink -f "${BASH_SOURCE[0]}")
+REPO=$(cd "$(dirname "$EU")/.." && pwd)
+CONF="$REPO/gerenciar/unidades.conf"
+UD=~/.config/systemd/user
+PONTE=~/.local/share/redrix-ponte
+if [[ -t 1 ]]; then V=$'\e[32m'; A=$'\e[33m'; R=$'\e[31m'; C=$'\e[2m'; N=$'\e[0m'; else V='' A='' R='' C='' N=''; fi
+
+unidades() { grep -vE '^[[:space:]]*(#|$)' "$CONF"; }   # nome modelo papel rótulo
+instalada() { [[ -f $UD/$1.service ]]; }
+esperado() { sed "s|@REPO@|$REPO|g" "$REPO/$1"; }
+versao() { git -C "$REPO" describe --tags --always --dirty 2>/dev/null || echo "sem versão"; }
+
+# o que o "reiniciar" reinicia: residentes e opcionais instalados (sob demanda e ponte ficam de fora)
+alvos() {
+  local nome modelo papel resto
+  while read -r nome modelo papel resto; do
+    case $papel in residente|opcional) instalada "$nome" && echo "$nome.service";; esac
+  done < <(unidades)
+}
+
+# widgets, shell e scripts do KWin do repositório e onde o kpackagetool6 os instala: pasta|destino
+pacotes() {
+  local m d id tipo destino
+  while IFS= read -r m; do
+    d=$(dirname "$m")
+    read -r id tipo < <(python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j.get("KPlugin",{}).get("Id",""), j.get("KPackageStructure",""))' "$m")
+    case $tipo in
+      Plasma/Applet)       destino=~/.local/share/plasma/plasmoids/$id;;
+      Plasma/Shell)        destino=~/.local/share/plasma/shells/$id;;
+      KWin/Script)         destino=~/.local/share/kwin/scripts/$id;;
+      KWin/WindowSwitcher) destino=~/.local/share/kwin/tabbox/$id;;
+      *) continue;;
+    esac
+    echo "$d|$destino"
+  done < <(find "$REPO" -mindepth 3 -maxdepth 3 -name metadata.json -not -path '*/.git/*' -not -path '*/laboratorio/*' | sort)
+}
+# arquivos do repositório que faltam ou mudaram no instalado (arquivos a mais no instalado não contam)
+pacote_diferente() { [[ -n $(diff -rq -x __pycache__ "$1" "$2" 2>/dev/null | grep -v "^Only in $2") ]]; }
+
+diferencas() {
+  local nome modelo papel resto d destino f
+  [[ -f $UD/macos-enhanced.target ]] || echo "macos-enhanced.target(falta)"
+  [[ -f $UD/macos-enhanced.target ]] && ! cmp -s "$REPO/gerenciar/macos-enhanced.target" "$UD/macos-enhanced.target" && echo macos-enhanced.target
+  while read -r nome modelo papel resto; do
+    instalada "$nome" && [[ -f $REPO/$modelo ]] || continue
+    cmp -s <(esperado "$modelo") "$UD/$nome.service" || echo "$nome.service"
+  done < <(unidades)
+  while IFS='|' read -r d destino; do
+    [[ -d $destino ]] && pacote_diferente "$d" "$destino" && echo "$(basename "$d")"
+  done < <(pacotes)
+  if [[ -d $PONTE ]]; then
+    for f in ponte.py ponte.qml; do cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || echo "ponte/$f"; done
+  fi
+}
+
+# printf conta bytes, não letras (ã, õ desalinham): o preenchimento é feito à mão
+linha() { local pad=$((44 - ${#2})); ((pad < 1)) && pad=1; printf '  %s %s%*s%s\n' "$1" "$2" "$pad" '' "$3"; }
+
+cmd_status() {
+  local problemas=0 atras estado nome modelo papel rotulo dif
+  echo "macOS Enhanced $(versao)  ${C}$REPO${N}"
+  atras=$(git -C "$REPO" rev-list --count 'HEAD..@{u}' 2>/dev/null || true)
+  [[ -n $atras && $atras != 0 ]] && echo "  ${A}$atras commits atrás do GitHub${N} ${C}(na última busca)${N}"
+  echo
+  estado=$(systemctl --user is-active plasma-plasmashell.service)
+  if [[ $estado == active ]]; then linha "${V}●${N}" "Barra de cima" ""; else linha "${R}●${N}" "Barra de cima" "${R}$estado${N}"; problemas=$((problemas+1)); fi
+  while read -r nome modelo papel rotulo; do
+    if ! instalada "$nome"; then
+      [[ $papel == residente ]] && { linha "${R}●${N}" "$rotulo" "${R}não instalado${N}"; problemas=$((problemas+1)); }
+      continue
+    fi
+    estado=$(systemctl --user is-active "$nome.service")
+    case $papel in
+      residente|opcional|a-parte)
+        if [[ $estado == active ]]; then linha "${V}●${N}" "$rotulo" ""
+        else linha "${R}●${N}" "$rotulo" "${R}$estado${N}"; problemas=$((problemas+1)); fi;;
+      sob-demanda)
+        if [[ $estado == active ]]; then linha "${V}●${N}" "$rotulo" ""; else linha "${C}○${N}" "$rotulo" "${C}sobe quando pedir${N}"; fi;;
+      na-sessao)
+        if [[ $estado == active ]] && instalada redrix-sessao; then
+          linha "${A}●${N}" "$rotulo" "${A}rodando em dobro com a sessão${N}"; problemas=$((problemas+1)); fi;;
+    esac
+  done < <(unidades)
+  dif=$(diferencas | tr '\n' ' ')
+  if [[ -n $dif ]]; then
+    echo; echo "  ${A}Instalado diferente do repositório:${N} $dif"
+    echo "  ${C}macos-enhanced consertar${N}"
+    problemas=$((problemas+1))
+  fi
+  ((problemas == 0))
+}
+
+cmd_reiniciar() {
+  local alvo=${1:-} nome modelo papel rotulo achou=
+  if [[ -z $alvo ]]; then
+    # uma transação só: o systemd respeita a ordem (a ilha sobe depois da barra) e não reinicia nada duas vezes
+    systemctl --user restart plasma-plasmashell.service $(alvos)
+  else
+    case ${alvo,,} in barra|plasma|plasmashell) achou=plasma-plasmashell;; esac
+    if [[ -z $achou ]]; then
+      while read -r nome modelo papel rotulo; do
+        if [[ ${nome,,} == "${alvo,,}" || ${rotulo,,} == *"${alvo,,}"* ]] && instalada "$nome"; then achou=$nome; break; fi
+      done < <(unidades)
+    fi
+    [[ -n $achou ]] || { echo "não achei a peça \"$alvo\" (veja macos-enhanced status)"; return 2; }
+    systemctl --user restart "$achou.service"
+  fi
+  sleep 6
+  cmd_status
+}
+
+cmd_consertar() {
+  local mudou=() reiniciar=() desligou=() pacs=() nome modelo papel resto d destino top inst f
+  mkdir -p "$UD"
+  if ! cmp -s "$REPO/gerenciar/macos-enhanced.target" "$UD/macos-enhanced.target"; then
+    cp "$REPO/gerenciar/macos-enhanced.target" "$UD/"; mudou+=(macos-enhanced.target)
+  fi
+  while read -r nome modelo papel resto; do
+    [[ -f $REPO/$modelo ]] || continue
+    [[ $papel == residente ]] || instalada "$nome" || continue
+    if ! cmp -s <(esperado "$modelo") "$UD/$nome.service" 2>/dev/null; then
+      esperado "$modelo" > "$UD/$nome.service"; mudou+=("$nome.service")
+      [[ $papel == residente || $papel == opcional ]] && reiniciar+=("$nome.service")
+    fi
+  done < <(unidades)
+  systemctl --user daemon-reload
+  systemctl --user enable -q macos-enhanced.target
+  # shellcheck disable=SC2046
+  systemctl --user enable -q $(alvos)
+  if instalada redrix-sessao; then
+    while read -r nome modelo papel resto; do
+      [[ $papel == na-sessao ]] && instalada "$nome" || continue
+      if systemctl --user -q is-enabled "$nome.service" 2>/dev/null || systemctl --user -q is-active "$nome.service"; then
+        systemctl --user disable -q --now "$nome.service"; desligou+=("$nome.service")
+      fi
+    done < <(unidades)
+  fi
+  # peças do KDE diferentes: o instalador da própria pasta reinstala (cada pasta tem um instalar-*.sh)
+  while IFS='|' read -r d destino; do
+    [[ -d $destino ]] && pacote_diferente "$d" "$destino" || continue
+    top=$(dirname "$d"); [[ " ${pacs[*]} " == *" $top "* ]] || pacs+=("$top")
+  done < <(pacotes)
+  for top in "${pacs[@]}"; do
+    inst=$(ls "$top"/instalar-*.sh 2>/dev/null | head -1)
+    [[ -n $inst ]] && { echo "reinstalando $(basename "$top")"; bash "$inst" >/dev/null 2>&1 || echo "  ${R}falhou: bash $inst${N}"; }
+  done
+  # ponte: só os dois arquivos que rodam; o relé e a fenda reiniciam (a captura pode pedir de novo, #8)
+  if [[ -d $PONTE ]]; then
+    for f in ponte.py ponte.qml; do
+      cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || { cp "$REPO/33-ponte/$f" "$PONTE/"; mudou+=("ponte/$f"); reiniciar+=(redrix-ponte-rele.service redrix-ponte-membrana.service); }
+    done
+  fi
+  ((${#reiniciar[@]})) && systemctl --user restart $(printf '%s\n' "${reiniciar[@]}" | sort -u)
+  ((${#mudou[@]})) && echo "atualizado: ${mudou[*]}"
+  ((${#desligou[@]})) && echo "desligado (roda dentro da sessão): ${desligou[*]}"
+  ((${#mudou[@]} + ${#desligou[@]} + ${#pacs[@]})) || echo "nada a consertar"
+  echo
+  sleep 3
+  cmd_status
+}
+
+case ${1:-status} in
+  status)    cmd_status;;
+  reiniciar) shift; cmd_reiniciar "${1:-}";;
+  consertar) cmd_consertar;;
+  versao|--version|-v) versao;;
+  -h|--help|ajuda) sed -n '2,8p' "$EU" | sed 's/^# \{0,1\}//';;
+  *) echo "comando desconhecido: $1"; sed -n '2,8p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
+esac

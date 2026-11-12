@@ -1,6 +1,7 @@
 [Unit]
 Description=Dock (estilo macOS)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=plasma-plasmashell.service
 StartLimitIntervalSec=0
 

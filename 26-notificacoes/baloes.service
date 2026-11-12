@@ -1,6 +1,7 @@
 [Unit]
 Description=Notificações (servidor e balões no estilo do macOS)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=plasma-plasmashell.service
 # nunca desistir: é o servidor de notificações da sessão
 StartLimitIntervalSec=0

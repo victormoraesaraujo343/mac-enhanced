@@ -1,6 +1,7 @@
 [Unit]
 Description=Redrix: HUD, menu verde, Apps e Spotlight num processo só (desenho por software)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=plasma-plasmashell.service
 
 [Service]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tema do Mac (MacTahoe escuro), com os mesmos valores do notebook: tema global, cores, ícones,
-# cursor, fontes Inter, botões da janela à direita, tela de início e papel de parede. Sem sudo.
+# cursor, fontes Inter, botões da janela à direita, tela de início e papel de parede (pelo perfil da máquina). Sem sudo.
 # Os painéis não mudam aqui (a barra de cima é do 16-barra). Pede 00-dependencias.
 set -euo pipefail
 PACOTE=com.github.vinceliuice.MacTahoe-Dark
@@ -30,8 +30,29 @@ kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsO
 # o módulo do KDE que copia isso para os apps GTK (Firefox, Brave) só relê ao carregar
 qdbus6 org.kde.kded6 /kded org.kde.kded6.unloadModule gtkconfig >/dev/null 2>&1 || true
 qdbus6 org.kde.kded6 /kded org.kde.kded6.loadModule gtkconfig >/dev/null 2>&1 || true
-plasma-apply-wallpaperimage "$FUNDO" >/dev/null || true
-kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$FUNDO"
+# papel de parede é do perfil da máquina (~/.config/macos-enhanced/maquina.conf, que nada sobrescreve):
+# "tema" usa o do MacTahoe, "manter" não mexe, ou o caminho de uma imagem. Sem o arquivo, ele nasce
+# com "manter" num PC que já tinha o tema (o Dock já instalado) e com "tema" num PC novo (#22).
+PERFIL=~/.config/macos-enhanced/maquina.conf
+if [[ ! -f $PERFIL ]]; then
+  mkdir -p "$(dirname "$PERFIL")"
+  [[ -f ~/.config/systemd/user/dock.service ]] && PADRAO=manter || PADRAO=tema
+  cat > "$PERFIL" <<PERFIL_EOF
+# Perfil desta máquina: o que é só deste PC. Instaladores e atualizações leem e nunca sobrescrevem.
+# PAPEL_DE_PAREDE: tema (o do MacTahoe), manter (não mexe) ou o caminho de uma imagem
+PAPEL_DE_PAREDE=$PADRAO
+PERFIL_EOF
+fi
+PAPEL_DE_PAREDE=$(sed -n 's/^PAPEL_DE_PAREDE=//p' "$PERFIL" | tail -1)
+case ${PAPEL_DE_PAREDE:-manter} in
+  manter) ;;
+  tema) IMAGEM=$FUNDO;;
+  *) IMAGEM=${PAPEL_DE_PAREDE/#\~/$HOME};;
+esac
+if [[ -n ${IMAGEM:-} ]]; then
+  plasma-apply-wallpaperimage "$IMAGEM" >/dev/null || true
+  kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$IMAGEM"
+fi
 # o vidro precisa do desfoque e do contraste do próprio KWin
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true

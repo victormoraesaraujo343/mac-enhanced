@@ -1,6 +1,7 @@
 [Unit]
 Description=Menu do botão verde (estilo macOS)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=plasma-plasmashell.service
 
 [Service]

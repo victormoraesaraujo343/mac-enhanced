@@ -26,6 +26,7 @@ Cada peça foi estudada num Mac de verdade (prints, cliques, medidas), virou uma
 | `20-testes` | mouse/teclado/dedo reais, roteiros com PASSOU/FALHOU e medição de fluidez |
 | `22-finder` | Dolphin como o Finder |
 | `23-ajustes` | Configurações do Sistema como os Ajustes |
+| `gerenciar` | comando `macos-enhanced` e a lista das peças (`unidades.conf`) |
 
 ## Instalar
 ```bash
@@ -35,3 +36,13 @@ bash ~/Documents/Projetos/redrix-visual-mac/instalar-tudo.sh
 ```
 Pode ficar em qualquer pasta: os serviços apontam para onde o repo estiver. A configuração
 anterior do KDE fica em `~/.config/antes-dock` (só na primeira instalação).
+
+## Dia a dia
+```bash
+macos-enhanced              # versão, serviços e o que está instalado diferente do repositório
+macos-enhanced reiniciar    # barra de cima e tema inteiro, na ordem certa (ou: reiniciar dock)
+macos-enhanced consertar    # depois de um git pull: reinstala o que mudou e liga só o que deve
+```
+O que é só deste PC fica em `~/.config/macos-enhanced/maquina.conf` (por enquanto, o papel de
+parede); nenhum instalador sobrescreve. As versões estão em `CHANGELOG.md` e o rumo do projeto
+em `ROADMAP.md`.

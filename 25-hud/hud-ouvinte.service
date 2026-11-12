@@ -1,6 +1,7 @@
 [Unit]
 Description=Repassa o OSD do Plasma ao indicador
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=hud.service
 
 [Service]

@@ -1,6 +1,7 @@
 [Unit]
 Description=Gestos do Mac (pinça = Apps, abrir = Mesa)
 PartOf=graphical-session.target
+PartOf=macos-enhanced.target
 After=plasma-plasmashell.service
 
 [Service]

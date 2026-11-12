@@ -14,5 +14,7 @@ kwriteconfig6 --file kwinrc --group Plugins --key truely-maximizedEnabled false
 qdbus6 org.kde.KWin /KWin reconfigure
 REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/menu-verde.service" > ~/.config/systemd/user/menu-verde.service
-systemctl --user daemon-reload; systemctl --user enable --now menu-verde.service
+systemctl --user daemon-reload
+# com a sessão (32-sessao) o menu verde roda dentro dela: o serviço separado fica desligado
+[[ -f ~/.config/systemd/user/redrix-sessao.service ]] || systemctl --user enable --now menu-verde.service
 echo "atalhos: ⌘W ⌘Q ⌘M ⌘H ⌥⌘H; Mission Control: Ctrl+↑"

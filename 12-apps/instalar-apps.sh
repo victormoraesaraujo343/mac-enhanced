@@ -11,7 +11,10 @@ update-desktop-database ~/.local/share/applications 2>/dev/null || true
 # residente: abre na hora (o processo fica carregado e só mostra/esconde a janela)
 REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/apps.service" > ~/.config/systemd/user/apps.service
-systemctl --user daemon-reload; systemctl --user enable apps.service; systemctl --user restart apps.service
+systemctl --user daemon-reload
+# com a sessão (32-sessao) o Apps roda dentro dela: o serviço separado fica desligado
+if [[ -f ~/.config/systemd/user/redrix-sessao.service ]]; then systemctl --user restart redrix-sessao.service
+else systemctl --user enable apps.service; systemctl --user restart apps.service; fi
 # Super sozinha abre/fecha o Apps: no Chromebook o keyd transforma o toque na Pesquisa em F19
 # (maquina-chromebook-redrix/02-teclado-keyd), ligado aqui ao Apps; em teclado comum, F19 também
 # serve (F13 não: o xkb a traduz para "Tools"). Com o keyd, o "Meta sozinha" do KWin fica desligado para

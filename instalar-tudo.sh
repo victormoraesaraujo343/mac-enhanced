@@ -28,9 +28,10 @@ passo "Spotlight (⌘Espaço)"       bash "$R/30-spotlight/instalar-spotlight.sh
 passo "Sons do sistema"          bash "$R/31-sons/instalar-sons.sh"
 passo "Sessão (um processo para HUD, menu verde, Apps e Spotlight)" bash "$R/32-sessao/instalar-sessao.sh"
 passo "Tela de bloqueio"         bash "$R/28-bloqueio/instalar-bloqueio.sh"
+passo "Comando macos-enhanced e conferência final" bash "$R/gerenciar/instalar-gerenciar.sh"
 # gestos são do touchpad (a regra de udev pede sudo); sem touchpad, não há o que instalar
 if grep -qi touchpad /proc/bus/input/devices; then
   passo "Gestos (pede sudo 1x)"  bash "$R/24-gestos/instalar-gestos.sh"
 fi
 echo; echo "tela de login (pede sudo): bash $R/29-login/instalar-login.sh"
-echo "pronto. Para testar: bash $R/20-testes/central.sh (e dock.sh, barra.sh)"
+echo "pronto. Estado do tema: macos-enhanced status"
