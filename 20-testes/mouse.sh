@@ -94,9 +94,17 @@ devolver_janelas() {
 
 # ---- dedo (touchscreen virtual, dedo.py) ----
 iniciar_dedo() {
-  [[ -p /tmp/dedo.fifo ]] && return
+  # o dedo traduz px lógicos para o tamanho de tela em que nasceu: com a tela de outro tamanho, recomeça
+  if [[ -p /tmp/dedo.fifo ]]; then
+    [[ $(cat /tmp/dedo.tela 2>/dev/null) == "$TELA_L $TELA_A" ]] && return
+    # sem ninguém lendo (dedo morto), escrever na fila travaria: com limite, e a fila velha sai
+    timeout 2 bash -c 'echo sair > /tmp/dedo.fifo' 2>/dev/null
+    local j; for j in $(seq 30); do [[ -p /tmp/dedo.fifo ]] || break; sleep 0.1; done
+    [[ -p /tmp/dedo.fifo ]] && privilegio rm -f /tmp/dedo.fifo
+  fi
   privilegio setsid -f env TELA_L=$TELA_L TELA_A=$TELA_A python3 "$(dirname "${BASH_SOURCE[0]}")/dedo.py" /tmp/dedo.fifo "$(id -u)" >/tmp/dedo.log 2>&1
   local i; for i in $(seq 30); do [[ -p /tmp/dedo.fifo ]] && break; sleep 0.1; done; sleep 1
+  echo "$TELA_L $TELA_A" > /tmp/dedo.tela
   # o mouse virtual sem aceleração, como o do ydotool
   local d n tp_teste= natural=
   for d in $(qdbus6 org.kde.KWin | grep InputDevice/event); do

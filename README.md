@@ -38,11 +38,19 @@ Pode ficar em qualquer pasta: os serviços apontam para onde o repo estiver. A c
 anterior do KDE fica em `~/.config/antes-dock` (só na primeira instalação).
 
 ## Dia a dia
+O tema roda de uma versão instalada (`~/.local/share/macos-enhanced/atual`), não desta pasta.
 ```bash
-macos-enhanced              # versão, serviços e o que está instalado diferente do repositório
+macos-enhanced              # versão, canal, serviços e o que está diferente do esperado
+macos-enhanced atualizar    # versão nova do canal: aplica só o que mudou; se não subir, volta sozinho
+macos-enhanced voltar       # volta para a versão anterior
 macos-enhanced reiniciar    # barra de cima e tema inteiro, na ordem certa (ou: reiniciar dock)
-macos-enhanced consertar    # depois de um git pull: reinstala o que mudou e liga só o que deve
+macos-enhanced consertar    # reinstala o que está diferente e desliga serviços em dobro
+macos-enhanced conferir     # testes com mouse/dedo reais e prints comparados com a versão anterior
+macos-enhanced desenvolver  # roda direto desta pasta para editar e ver na hora (sair: atualizar)
 ```
-O que é só deste PC fica em `~/.config/macos-enhanced/maquina.conf` (por enquanto, o papel de
-parede); nenhum instalador sobrescreve. As versões estão em `CHANGELOG.md` e o rumo do projeto
+Num PC novo: clonar, `00-dependencias/instalar-dependencias.sh` e `gerenciar/macos-enhanced instalar`.
+
+O que é só deste PC fica em `~/.config/macos-enhanced/maquina.conf`: `CANAL=estavel` (versões
+marcadas) ou `teste` (o main) e `PAPEL_DE_PAREDE`. Nenhuma atualização sobrescreve. Publicar uma
+versão: commit no main, linha no `CHANGELOG.md` e `git tag -a vX.Y.Z`. O rumo do projeto está
 em `ROADMAP.md`.

@@ -9,6 +9,8 @@
 #   macos-enhanced desenvolver [pasta] roda direto de uma pasta do repositório (para editar e ver na hora)
 #   macos-enhanced instalar [versão]   passa este PC para as versões instaladas (a primeira vez)
 #   macos-enhanced versoes             versões disponíveis e instaladas
+#   macos-enhanced conferir            testes com mouse e dedo reais + prints de cada estado, comparados
+#                                      com os da versão anterior (mexe no mouse: rode com o PC livre)
 #   macos-enhanced diagnosticar        junta estado, logs e um print num arquivo para abrir issue
 #   macos-enhanced desinstalar         desliga o tema e devolve o KDE de antes
 # Versões instaladas em ~/.local/share/macos-enhanced/versoes; "atual" aponta para a que roda.
@@ -410,6 +412,34 @@ cmd_versoes() {
   return 0
 }
 
+cmd_conferir() {
+  local dir ant v r
+  v=$(versao); dir=$BASE/conferencias/$v
+  ant=$(ls -1dt "$BASE"/conferencias/*/ 2>/dev/null | sed 's|/$||' | grep -vx "$dir" | head -1)
+  mkdir -p "$dir"; rm -f "$dir"/*.png
+  echo "Lógica (geral.sh):"
+  r=$(SAIDA=$dir bash "$REPO/20-testes/geral.sh" 2>&1)
+  echo "$r" | grep -E "FALHOU" | sed 's/^/  /'; echo "  $(echo "$r" | grep -cE "^PASSOU") passaram, $(echo "$r" | grep -cE "^FALHOU") falharam"
+  echo "Prints (auditoria.sh) em $dir"
+  SAIDA=$dir bash "$REPO/20-testes/auditoria.sh" >/dev/null 2>&1
+  [[ -n $ant ]] || { echo "  $(ls "$dir"/a-*.png 2>/dev/null | wc -l) estados; sem versão anterior para comparar"; return 0; }
+  echo "Comparado com $(basename "$ant") (estados que mudaram mais de 2% dos pixels):"
+  python3 - "$ant" "$dir" <<'PY'
+import sys, os
+from PIL import Image, ImageChops
+a, b = sys.argv[1], sys.argv[2]
+mudou = 0
+for n in sorted(f for f in os.listdir(b) if f.startswith("a-") and f.endswith(".png")):
+    if not os.path.exists(os.path.join(a, n)): print(f"  novo: {n}"); continue
+    x, y = Image.open(os.path.join(a, n)).convert("RGB"), Image.open(os.path.join(b, n)).convert("RGB")
+    if x.size != y.size: print(f"  tamanho mudou: {n}"); mudou += 1; continue
+    d = ImageChops.difference(x, y).convert("L").point(lambda p: 255 if p > 24 else 0)
+    f = sum(d.histogram()[255:]) / (x.width * x.height)
+    if f > 0.02: print(f"  {f:5.1%}  {n}"); mudou += 1
+print(f"  {mudou} mudaram" if mudou else "  nenhum estado mudou")
+PY
+}
+
 cmd_diagnosticar() {
   local d arq; d=$(mktemp -d); arq=~/macos-enhanced-diagnostico-$(date +%Y%m%d-%H%M).tar.gz
   { cmd_status; echo; uname -r; plasmashell --version 2>/dev/null; } > "$d/status.txt" 2>&1
@@ -440,9 +470,10 @@ case ${1:-status} in
   desenvolver)  shift; cmd_desenvolver "${1:-}";;
   instalar)     shift; cmd_instalar "${1:-}";;
   versoes)      cmd_versoes;;
+  conferir)     cmd_conferir;;
   diagnosticar) cmd_diagnosticar;;
   desinstalar)  cmd_desinstalar;;
   versao|--version|-v) versao;;
-  -h|--help|ajuda) sed -n '2,16p' "$EU" | sed 's/^# \{0,1\}//';;
-  *) erro "comando desconhecido: $1"; sed -n '2,16p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
+  -h|--help|ajuda) sed -n '2,18p' "$EU" | sed 's/^# \{0,1\}//';;
+  *) erro "comando desconhecido: $1"; sed -n '2,18p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
 esac
