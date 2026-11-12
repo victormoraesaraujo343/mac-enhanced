@@ -32,7 +32,7 @@ js 'workspace.windowList().filter(w => w.resourceClass == "org.kde.dolphin").for
 # folha: "Criar nova pasta" (Ctrl+Shift+N) é um diálogo modal do Dolphin; tem que encostar no topo
 ativa_dolphin && { tecla 29:1 42:1 49:1 49:0 42:0 29:0; sleep 1.5; }
 f=$(js 'const d = workspace.activeWindow; const m = d && d.transientFor; print("R " + (m ? Math.round(d.frameGeometry.y - m.clientGeometry.y) + " " + Math.round((d.frameGeometry.x + d.frameGeometry.width/2) - (m.frameGeometry.x + m.frameGeometry.width/2)) : "sem"))')
-recorte folha 0 0 1556 800 >/dev/null
+recorte folha 0 0 $TELA_L 800 >/dev/null
 confere "folha encostada no topo e centralizada ($f)" '[[ $f != sem && ${f% *} -ge -2 && ${f% *} -le 2 && ${f#* } -ge -2 && ${f#* } -le 2 ]]'
 [[ $(janela_ativa) == org.kde.dolphin ]] && { tecla 1:1 1:0; sleep 0.6; }
 
@@ -47,11 +47,11 @@ verde() { read fx fy fw fh < <(geo); ir $((fx + fw - 50)) $((fy + 18)); sleep 1;
 verde; recorte menu-verde $((fx + fw - 400)) $fy 400 300 >/dev/null
 confere "parar no botão verde abre o menu" '[[ $(menu) == aberto ]]'
 ate -180 72; clicar; sleep 1; read fx fy fw fh < <(geo)
-confere "Mover e Redimensionar › Esquerda ($fx $fw)" '[[ $fx -le 2 && $fw -gt 700 && $fw -lt 800 ]]'
+confere "Mover e Redimensionar › Esquerda ($fx $fw)" '[[ $fx -le 2 && $fw -gt $((TELA_L / 2 - 78)) && $fw -lt $((TELA_L / 2 + 22)) ]]'
 verde; ate -168 168; clicar; sleep 1; read fx fy fw fh < <(geo)
-confere "Centralizar ($fx $fw)" '[[ $fx -gt 50 && $(( fx + fw / 2 )) -ge 770 && $(( fx + fw / 2 )) -le 786 ]]'
+confere "Centralizar ($fx $fw)" '[[ $fx -gt 50 && $(( fx + fw / 2 )) -ge $((TELA_L / 2 - 8)) && $(( fx + fw / 2 )) -le $((TELA_L / 2 + 8)) ]]'
 verde; ate -168 142; clicar; sleep 1; read fx fy fw fh < <(geo)
-confere "Preencher ($fw)" '[[ $fw -gt 1500 ]]'
+confere "Preencher ($fw)" '[[ $fw -gt $((TELA_L - 56)) ]]'
 verde; ate -168 142; clicar; sleep 1     # desfaz o Preencher
 ir 700 600; sleep 0.6; confere "o menu fecha quando o mouse sai" '[[ $(menu) == fechado ]]'
 n0=$(areas_ids | wc -l)
@@ -63,7 +63,7 @@ inv "Window Fullscreen"; confere "sair da Tela Cheia volta e apaga a área" '[[ 
 echo "== arrastar até o topo preenche (como no Mac)"
 read fx fy fw fh < <(geo); ir $((fx + fw / 2)) $((fy + 12)); ydotool click 0x40; sleep 0.2
 for k in $(seq 20); do passar 0 -$(( (fy + 12) / 20 + 1 )); sleep 0.02; done; sleep 0.6; ydotool click 0x80; sleep 1
-read fx fy fw fh < <(geo); confere "arrastar a janela até o topo preenche a tela ($fw)" '[[ $fw -gt 1500 ]]'
+read fx fy fw fh < <(geo); confere "arrastar a janela até o topo preenche a tela ($fw)" '[[ $fw -gt $((TELA_L - 56)) ]]'
 
 setsid -f dolphin --new-window ~/Pictures >/dev/null 2>&1; sleep 2.5
 cmd 16; confere "⌘Q encerra o app (todas as janelas)" '[[ $(dolphins) == 0 ]]'

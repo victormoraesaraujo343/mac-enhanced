@@ -1,25 +1,26 @@
 #!/usr/bin/env bash
 # Roteiro de teste do Dock (mouse e dedo reais). Prints em /tmp/testes/dock-*.png.
 cd "$(dirname "$0")"; source mouse.sh; iniciar; iniciar_dedo
+L=$TELA_L; A=$TELA_A; MX=$((L / 2 - 778)); DY=$((A - 1037))   # Dock: centro horizontal e base da tela
 ok=0; falhou=0
 confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
-foto() { recorte "dock-$1" 250 600 1056 437 >/dev/null; }
-Y=996   # meio dos ícones parados
+foto() { recorte "dock-$1" $((250 + MX)) $((600 + DY)) 1056 437 >/dev/null; }
+Y=$((996 + DY))   # meio dos ícones parados
 # posições dos ícones informadas pelo próprio Dock (mudam quando abre um app que não está fixado)
 FINDER=$(icone_x org.kde.dolphin.desktop); APPS=$(icone_x apps-mac.desktop); KONSOLE=$(icone_x org.kde.konsole.desktop)
 VLC=$(icone_x vlc.desktop); DL=$(icone_x Downloads); LIXO=$(icone_x Lixo)
 echo "(ícones: Dolphin $FINDER, Apps $APPS, VLC $VLC, Downloads $DL, Lixo $LIXO)"
-fora() { ir 778 400; sleep 0.4; }
+fora() { ir $((778 + MX)) 400; sleep 0.4; }
 liberar_dock   # o Dock à vista (ele desvia das janelas)
 
 echo "== hover e ampliação"
 fora; foto parado
 ir $KONSOLE $Y; sleep 0.6; foto hover
-ir 778 880; sleep 0.6; foto acima   # acima do Dock: sem ampliação, o clique passa para trás
+ir $((778 + MX)) $((880 + DY)); sleep 0.6; foto acima   # acima do Dock: sem ampliação, o clique passa para trás
 fora
 
 echo "== chacoalhar o mouse em cima (o cursor cresce) e entrar/sair rápido"
-ir 778 990
+ir $((778 + MX)) $((990 + DY))
 ( sleep 0.2; for k in 1 2 3 4 5 6; do print "dock-chacoalho$k" >/dev/null; done ) &
 for k in $(seq 60); do passar 300 -60; sleep 0.012; passar -300 60; sleep 0.012; passar 0 150; sleep 0.01; passar 0 -150; done
 wait; fora
@@ -54,7 +55,7 @@ ordem() { grep fixos "$C" | tr "," "\n" | sed "s/.*applications://" | tr '\n' ' 
 FF=$(icone_x firefox.desktop)
 fora; dedo arrastar $VLC $Y $FF $Y 700; sleep 1.5
 confere "arrastar muda a ordem e grava" '[[ $(ordem) == *"apps-mac.desktop vlc.desktop firefox"* ]]'
-VLC2=$(icone_x org.localsend.localsend_app.desktop); n0=$(ordem | wc -w); fora; ir $VLC2 1020; ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
+VLC2=$(icone_x org.localsend.localsend_app.desktop); n0=$(ordem | wc -w); fora; ir $VLC2 $((1020 + DY)); ydotool click 0x40; sleep 0.2; for k in $(seq 25); do passar 0 -10; sleep 0.02; done
 sleep 0.3; foto remover; ydotool click 0x80; sleep 1.5
 confere "arrastar para fora tira do Dock" '[[ $(ordem | wc -w) -eq $((n0 - 1)) ]]'
 fora; foto depois-remover

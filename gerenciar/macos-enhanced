@@ -299,7 +299,7 @@ cmd_reiniciar() {
 }
 
 cmd_consertar() {
-  local quieto=${1:-} mudou=() reiniciar=() desligou=() pacs=() nome modelo papel resto d destino top inst f
+  local quieto=${1:-} mudou=() reiniciar=() desligou=() pacs=() nome modelo papel resto d destino top inst f ponte_mudou=
   mkdir -p "$UD"
   if ! cmp -s "$REPO/gerenciar/macos-enhanced.target" "$UD/macos-enhanced.target"; then
     cp "$REPO/gerenciar/macos-enhanced.target" "$UD/"; mudou+=(macos-enhanced.target)
@@ -338,8 +338,10 @@ cmd_consertar() {
   # ponte: só os dois arquivos que rodam; relé e fenda reiniciam (a captura pode pedir de novo, #8)
   if [[ -d $PONTE ]]; then
     for f in ponte.py ponte.qml; do
-      cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || { cp "$REPO/33-ponte/$f" "$PONTE/"; mudou+=("ponte/$f"); reiniciar+=(redrix-ponte-rele.service redrix-ponte-membrana.service); }
+      cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || { cp "$REPO/33-ponte/$f" "$PONTE/"; mudou+=("ponte/$f"); ponte_mudou=1; }
     done
+    # try-restart: ponte desligada continua desligada
+    [[ -n ${ponte_mudou:-} ]] && systemctl --user try-restart redrix-ponte-rele.service redrix-ponte-membrana.service
   fi
   for f in $(desatualizados); do reiniciar+=("$f"); done
   ((${#reiniciar[@]})) && systemctl --user restart $(printf '%s\n' "${reiniciar[@]}" | sort -u)
@@ -380,7 +382,7 @@ cmd_desenvolver() {
 
 cmd_instalar() {
   local ref dir
-  [[ -L $ATUAL ]] && { echo "já usa versões instaladas ($(modo)): macos-enhanced atualizar"; return 0; }
+  [[ -L $ATUAL && -f $BASE/instalado ]] && { echo "já usa versões instaladas ($(modo)): macos-enhanced atualizar"; return 0; }
   buscar || return 1
   ref=${1:-$(alvo_do_canal)}
   dir=$(exportar "$ref") || return 1
@@ -388,10 +390,12 @@ cmd_instalar() {
   echo "instalando $(versao_de "$dir") em $VERSOES"
   apontar "$dir"
   # tudo de novo a partir de "atual": serviços, atalhos e widgets passam a apontar para lá
-  bash "$ATUAL/instalar-tudo.sh" >"$BASE/instalar.log" 2>&1 || { erro "o instalar-tudo.sh falhou (veja $BASE/instalar.log)"; return 1; }
+  # se falhar, o link fica (o que já foi reinstalado aponta para ele) e rodar de novo retoma
+  bash "$ATUAL/instalar-tudo.sh" >"$BASE/instalar.log" 2>&1 || { erro "o instalar-tudo.sh falhou (veja $BASE/instalar.log); conserte e rode de novo: macos-enhanced instalar"; return 1; }
   ln -sfn "$ATUAL/gerenciar/macos-enhanced" ~/.local/bin/macos-enhanced
   cmd_consertar -q
   systemctl --user restart plasma-plasmashell.service $(alvos)
+  touch "$BASE/instalado"
   saudavel && echo "${V}$(versao) no ar${N}; a pasta $AQUI agora é só para editar"
 }
 

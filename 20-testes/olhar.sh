@@ -22,13 +22,13 @@ echo "$js_win" > /tmp/x.js; id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scr
 ir 690 280; clicar; sleep 0.4      # seleciona a 2ª (b-foto)
 recorte dolphin-ql 300 150 900 600 >/dev/null
 tecla 57:1 57:0; confere "Espaço abre a prévia da imagem" 'espera_estado imagem'
-sleep 0.6; recorte olhar-imagem 0 0 1556 1037 >/dev/null
+sleep 0.6; recorte olhar-imagem 0 0 $TELA_L $TELA_A >/dev/null
 [[ $(janela_ativa) == org.qt-project.qml6 ]] && tecla 57:1 57:0; sleep 0.8
 confere "Espaço de novo fecha" '! aberto'
 setsid -f ~/.local/bin/olhar /tmp/ql/c-teste.pdf /tmp/ql/a-nota.txt >/dev/null 2>&1
-confere "PDF abre (todas as páginas)" 'espera_estado pdf'; sleep 0.8; recorte olhar-pdf 0 0 1556 1037 >/dev/null
+confere "PDF abre (todas as páginas)" 'espera_estado pdf'; sleep 0.8; recorte olhar-pdf 0 0 $TELA_L $TELA_A >/dev/null
 [[ $(janela_ativa) == org.qt-project.qml6 ]] && tecla 106:1 106:0
-confere "→ passa para o próximo item (texto)" 'espera_estado texto'; recorte olhar-texto 0 0 1556 1037 >/dev/null
+confere "→ passa para o próximo item (texto)" 'espera_estado texto'; recorte olhar-texto 0 0 $TELA_L $TELA_A >/dev/null
 [[ $(janela_ativa) == org.qt-project.qml6 ]] && tecla 1:1 1:0; sleep 0.8
 confere "Esc fecha" '! aberto'
 pkill -x dolphin; pkill -f olhar.qml
