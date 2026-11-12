@@ -31,9 +31,11 @@ BORDA = 0.97                    # dedo que encosta abaixo disto (fração da alt
 
 
 class Dock:
-    """Avisa o Dock pelo DBus (org.redrix.Dock /Hud mostrar): toque/toqueFim/toqueFora, sem esperar resposta."""
+    """Avisa o Dock pelo DBus (org.redrix.Dock /Hud mostrar): toque/toqueFim/toqueFora, sem esperar resposta.
+    A mensagem vai sempre para o nome conhecido: um proxy do dbus-python guardaria o endereço do processo
+    do Dock de quando foi criado, e depois de o Dock reiniciar os avisos iriam para ninguém, sem erro."""
     def __init__(self):
-        self.hud = None
+        self.bus = None
         self.ultimo = 0.0
 
     def mandar(self, tipo, valor, sempre=False):
@@ -42,12 +44,15 @@ class Dock:
             return
         self.ultimo = agora
         try:
-            if self.hud is None:
-                import dbus
-                self.hud = dbus.SessionBus().get_object("org.redrix.Dock", "/Hud")
-            self.hud.mostrar(tipo, int(valor), "", dbus_interface="org.redrix.Hud", ignore_reply=True)
-        except Exception:          # Dock reiniciando ou sem DBus: tenta de novo no próximo
-            self.hud = None
+            import dbus, dbus.lowlevel
+            if self.bus is None:
+                self.bus = dbus.SessionBus()
+            m = dbus.lowlevel.MethodCallMessage("org.redrix.Dock", "/Hud", "org.redrix.Hud", "mostrar")
+            m.append(tipo, int(valor), "", signature="sis")
+            m.set_no_reply(True)
+            self.bus.send_message(m)
+        except Exception:          # sem DBus: tenta de novo no próximo
+            self.bus = None
 
 
 DOCK = Dock()
