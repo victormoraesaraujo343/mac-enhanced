@@ -23,13 +23,16 @@ Item {
         connectedSources: ["python3 '" + pagina.script + "'"]
         onNewData: (f, d) => {
             try { const j = JSON.parse(d["stdout"]); if (f.includes(" ping ")) pagina.ms = j.ms; else { pagina.dados = j; pagina.lido = true } } catch (e) {}
-            if (f.includes(" ping ")) disconnectSource(f)
+            if (f.includes(" #")) disconnectSource(f)   // leituras avulsas (a primeira e os pings)
         }
+        // o intervalo só entrega a primeira leitura depois de 8 s: uma leitura avulsa logo ao abrir
+        Component.onCompleted: connectSource("python3 '" + pagina.script + "' #" + Date.now())
     }
     Timer { interval: 8000; running: !!pagina.servidor && pagina.servidor.online; repeat: true; triggeredOnStart: true
             onTriggered: exec.connectSource("python3 '" + pagina.script + "' ping " + pagina.servidor.ip + " #" + Date.now()) }
-    // sem Tailscale não há aparelhos a listar: a página fica só com a altura da rede
-    readonly property real altura: dados.tailscale.ligado ? 150 : 104
+    // sem Tailscale não há aparelhos a listar: a página fica só com a altura da rede; com ele, cresce
+    // com a lista de aparelhos (título 34 + linhas + 12), até 260
+    readonly property real altura: dados.tailscale.ligado ? Math.max(150, Math.min(260, 34 + fluxo.implicitHeight + 12)) : 104
 
     Row {
         anchors.fill: parent; spacing: 10
@@ -55,6 +58,7 @@ Item {
                 color: pagina.servidor && pagina.servidor.online ? Tema.verde : Tema.vermelho; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold
             }
             Flow {
+                id: fluxo
                 x: 12; y: 34; width: parent.width - 24; height: parent.height - 46; spacing: 6; clip: true
                 Repeater {
                     model: pagina.dados.tailscale.aparelhos
