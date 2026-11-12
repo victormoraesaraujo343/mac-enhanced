@@ -144,14 +144,14 @@ Window {
     // --perf: registra o intervalo entre quadros (ms) para medir a fluidez das animações
     readonly property bool perf: Qt.application.arguments.indexOf("--perf") >= 0
     property real ultimoQuadro: 0
-    onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1)); ultimoQuadro = t }
+    onFrameSwapped: if (perf) { const t = Date.now(); if (ultimoQuadro) console.warn("quadro", (t - ultimoQuadro).toFixed(1), desce.toFixed(1)); ultimoQuadro = t }
 
     // ---- selos (número vermelho e progresso) vindos de selos.py --------------------------------------
     property var selos: ({})          // "app.desktop" -> { n, p }
     ServicoDBus {
         nome: "org.redrix.Dock"
         // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
-        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio })
+        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio, ampliando: win.fator > 0, menu: menu.aberto, pilha: pilha.aberta })
         onChamada: (tipo, valor, texto) => {
             if (tipo === "tela") { win.irParaTela(texto); return }
             if (tipo === "toque" || tipo === "toqueFim" || tipo === "toqueFora") { win.toque(tipo, valor); return }
@@ -260,31 +260,73 @@ Window {
     property bool recolhido: false
     onDeveRecolherChanged: deveRecolher ? recolher.restart() : (recolher.stop(), recolhido = false)
     Timer { id: recolher; interval: 400; onTriggered: win.recolhido = win.deveRecolher }
-    property real desce: recolhido ? (fundoAltura + margemBaixo + 8) * (1 - puxado) : 0
-    Behavior on desce { enabled: !win.puxando; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    // quanto o Dock desce para sair da tela; desce = onde está agora (0 = à vista, caminho = escondido)
+    readonly property real caminho: fundoAltura + margemBaixo + 8
+    readonly property real desceAlvo: puxando ? caminho * (1 - elastico(puxado)) : (recolhido ? caminho : 0)
+    property real desce: 0
+    property real desceVel: 0               // px/s, para a mola continuar com o embalo do dedo
+    // com o dedo, o Dock segue o dedo sem atraso; solto (ou pelo mouse), uma mola leva ao lugar
+    onDesceAlvoChanged: if (puxando) { desce = desceAlvo; mola.running = false } else mola.running = true
+    // mola (resposta 0,36 s, amortecimento 0,88: como as do iOS, quase sem quicar); passos de até
+    // 4 ms para ficar estável mesmo num quadro atrasado
+    FrameAnimation {
+        id: mola
+        onTriggered: {
+            const dt = Math.min(frameTime, 0.05), resp = 0.36, amort = 0.88
+            const k = Math.pow(2 * Math.PI / resp, 2), c = 4 * Math.PI * amort / resp, alvo = win.desceAlvo
+            let x = win.desce, v = win.desceVel
+            const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n
+            for (let i = 0; i < n; i++) { v += (-k * (x - alvo) - c * v) * h; x += v * h }
+            if (Math.abs(x - alvo) < 0.25 && Math.abs(v) < 8) { x = alvo; v = 0; running = false }
+            win.desceVel = v; win.desce = x
+        }
+    }
 
-    // ---- chamar pelo toque (#27) -----------------------------------------------------------------------
-    // o 24-gestos/gestos.py lê o touchscreen sem capturar e avisa: "toque" enquanto o dedo sobe da borda
-    // de baixo (valor = quanto subiu, em milésimos da altura da tela), "toqueFim" ao soltar e "toqueFora"
-    // num toque longe da borda (valor = altura do toque em milésimos). O Dock acompanha o dedo; soltar
-    // depois da metade deixa aberto (sem hover), antes da metade volta a recolher.
-    property real puxado: 0                 // 0..1 do caminho de volta, enquanto o dedo sobe
+    // ---- chamar pelo toque (#27, #37) -------------------------------------------------------------------
+    // o 24-gestos/gestos.py lê o touchscreen sem capturar e avisa a cada evento do dedo: "toque" enquanto o
+    // dedo sobe da borda de baixo (valor = quanto subiu, em décimos de milésimo da altura da tela),
+    // "toqueFim" ao soltar (valor = velocidade para cima, na mesma unidade por segundo) e "toqueFora" num
+    // toque longe da borda (valor = altura do toque). O Dock segue o dedo; passando do fim, resiste como
+    // elástico. Ao soltar, conta também o embalo: um peteleco para cima abre mesmo antes da metade.
+    property real puxado: 0                 // 0..1 do caminho de volta, enquanto o dedo sobe (passa de 1)
     property bool puxando: false
     property bool chamadoPeloToque: false
+    // o dedo e a tela não batem no mesmo ritmo (o touchscreen manda ~80–120 eventos por segundo, a tela
+    // desenha 60): usar sempre o último evento dava passos desiguais (1,5 px, 3 px, 1,5 px...). A cada
+    // quadro o Dock desenha onde o dedo estava um intervalo de eventos atrás, interpolado: passos iguais.
+    property var amostras: []               // [ms, puxado] dos últimos eventos do dedo
+    FrameAnimation {
+        running: win.puxando
+        onTriggered: {
+            const a = win.amostras, n = a.length
+            if (n < 2) return
+            const intervalo = Math.max(8, Math.min(25, (a[n - 1][0] - a[0][0]) / (n - 1)))
+            const t = Date.now() - intervalo
+            let p = a[n - 1][1]
+            if (t <= a[0][0]) p = a[0][1]
+            else for (let i = n - 1; i > 0; i--)
+                if (a[i - 1][0] <= t) { const f = Math.min(1, (t - a[i - 1][0]) / Math.max(1, a[i][0] - a[i - 1][0])); p = a[i - 1][1] + (a[i][1] - a[i - 1][1]) * f; break }
+            win.puxado = p
+        }
+    }
+    function elastico(p) { return p <= 1 ? Math.max(0, p) : 1 + 0.15 * (1 - 1 / (1 + (p - 1) / 0.3)) }
     function toque(tipo, valor) {
-        const caminho = fundoAltura + margemBaixo + 8
+        const altura = valor / 10000 * Screen.height
         if (tipo === "toque") {
             if (!recolhido && !puxando) return          // só puxa o Dock que está recolhido
-            puxando = true
-            puxado = Math.max(0, Math.min(1, valor / 1000 * Screen.height / caminho))
+            amostras = amostras.slice(-7).concat([[Date.now(), altura / caminho]])
+            if (!puxando) { puxado = altura / caminho; puxando = true }
         } else if (tipo === "toqueFim") {
             if (!puxando) return
-            puxando = false
-            if (puxado >= 0.5) chamadoPeloToque = true  // fica aberto: recolhido volta a false
-            puxado = 0
+            const vel = Math.max(-4000, Math.min(4000, altura))   // px/s, para cima
+            const ultimo = amostras.length ? amostras[amostras.length - 1][1] : puxado
+            // onde o dedo pararia com o embalo (como o iOS projeta o gesto)
+            if (ultimo + vel * 0.15 / caminho >= 0.5) chamadoPeloToque = true   // fica aberto
+            desceVel = -vel
+            puxando = false; puxado = 0; amostras = []
         } else if (tipo === "toqueFora") {
             // toque acima do Dock fecha o que o toque abriu (como tocar fora no iPad)
-            if (chamadoPeloToque && valor / 1000 * Screen.height < Screen.height - caminho - 12) chamadoPeloToque = false
+            if (chamadoPeloToque && altura < Screen.height - caminho - 12) chamadoPeloToque = false
         }
     }
     // tocar num ícone do Dock aberto pelo toque abre o app e o Dock recolhe; com o menu (dedo segurado)
@@ -316,8 +358,10 @@ Window {
             acceptedDevices: PointerDevice.TouchScreen
             onActiveChanged: if (!active && win.chamadoPeloToque) soltarToque.restart()
         }
+        // ampliação e nomes só com mouse, touchpad ou caneta no ar: o dedo não tem "passar por cima" (#37)
         HoverHandler {
             id: hover
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
             onHoveredChanged: win.fator = hovered && !menu.aberto && !pilha.aberta ? 1 : 0
             onPointChanged: {
                 const esq = (win.width - win.larguraBase) / 2
@@ -416,7 +460,7 @@ Window {
                     readonly property bool iniciando: app.model.IsStartup === true
                     onIniciandoChanged: if (iniciando && !pulando.running) pulando.start()
 
-                    HoverHandler { id: hoverApp }
+                    HoverHandler { id: hoverApp; acceptedDevices: hover.acceptedDevices }
                     DragHandler {
                         id: arrasto
                         target: null
@@ -496,7 +540,7 @@ Window {
                     scale: downloads.s / win.ampliacao; transformOrigin: Item.Bottom; smooth: true
                     source: "folder-downloads"
                 }
-                HoverHandler { id: hoverDl; onHoveredChanged: if (hovered) nome.mostrar(downloads, "Downloads") }
+                HoverHandler { id: hoverDl; acceptedDevices: hover.acceptedDevices; onHoveredChanged: if (hovered) nome.mostrar(downloads, "Downloads") }
                 TapHandler { longPressThreshold: 0.5; onLongPressed: menu.abrirDownloads(downloads); onTapped: { menu.fechar(); pilha.alternar(downloads) } }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: menu.abrirDownloads(downloads) }
             }
@@ -511,7 +555,7 @@ Window {
                     scale: lixo.s / win.ampliacao * (soltar.containsDrag ? 1.12 : 1); transformOrigin: Item.Bottom; smooth: true
                     source: win.lixoCheio ? "user-trash-full" : "user-trash"
                 }
-                HoverHandler { id: hoverLx; onHoveredChanged: if (hovered) nome.mostrar(lixo, "Lixo") }
+                HoverHandler { id: hoverLx; acceptedDevices: hover.acceptedDevices; onHoveredChanged: if (hovered) nome.mostrar(lixo, "Lixo") }
                 TapHandler { longPressThreshold: 0.5; onLongPressed: menu.abrirLixo(lixo); onTapped: { menu.fechar(); win.rodar("dolphin trash:/") } }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: menu.abrirLixo(lixo) }
                 DropArea {   // arrastar arquivos para o Lixo

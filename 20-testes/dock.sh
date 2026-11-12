@@ -70,6 +70,23 @@ confere "toque no Apps abre a janela" '[[ $(apps_estado) != fechada ]]'
 tecla 1:1 1:0; sleep 0.8
 confere "Esc fecha o Apps" '[[ $(apps_estado) == fechada ]]'
 
+echo "== toque com o dedo não é mouse (#37): sem ampliação, toque curto abre, segurar abre o menu"
+est() { qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado; }
+tem() { est | grep -q "\"$1\":$2"; }
+fora; sleep 0.5
+fechar_dedo() { dedo toque $((L / 2)) $((A / 3)); sleep 0.7; }   # tocar fora fecha (o comando do dedo não espera)
+dedo toque $DL $Y; sleep 0.35
+confere "toque na pilha de Downloads não liga a ampliação" 'tem ampliando false'
+confere "toque curto abre a pilha (não o menu)" 'tem pilha true && tem menu false'
+fechar_dedo; confere "tocar fora fecha a pilha" 'tem pilha false'
+dedo arrastar $DL $Y $((DL + 4)) $((Y - 3)) 250; sleep 0.7
+confere "toque de 250 ms com o dedo tremendo abre a pilha" 'tem pilha true && tem menu false'
+fechar_dedo
+dedo segurar $DL $Y 800; sleep 1.2
+confere "segurar abre o menu, sem ampliar" 'tem menu true && tem ampliando false'
+fechar_dedo; fora
+confere "depois do dedo o Dock não fica ampliado" 'tem ampliando false'
+
 echo "== deslizar da borda de baixo chama o Dock recolhido (dedo, #27)"
 recolhido() { qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado | grep -q '"recolhido":true'; }
 antes=$(kwin_js 'print("R " + workspace.windowList().map(w => w.internalId.toString()).join(","))')

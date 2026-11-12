@@ -32,17 +32,15 @@ BORDA = 0.97                    # dedo que encosta abaixo disto (fração da alt
 
 class Dock:
     """Avisa o Dock pelo DBus (org.redrix.Dock /Hud mostrar): toque/toqueFim/toqueFora, sem esperar resposta.
+    Valores em décimos de milésimo da altura da tela (toqueFim: velocidade para cima, por segundo).
     A mensagem vai sempre para o nome conhecido: um proxy do dbus-python guardaria o endereço do processo
     do Dock de quando foi criado, e depois de o Dock reiniciar os avisos iriam para ninguém, sem erro."""
     def __init__(self):
         self.bus = None
-        self.ultimo = 0.0
 
-    def mandar(self, tipo, valor, sempre=False):
-        agora = time.monotonic()
-        if not sempre and agora - self.ultimo < 0.025:     # até 40 por segundo enquanto o dedo sobe
-            return
-        self.ultimo = agora
+    def mandar(self, tipo, valor):
+        # cada evento do dedo vai na hora (o touchscreen manda ~100 por segundo): com menos, o Dock andava
+        # aos saltos, sem acompanhar o dedo (#37)
         try:
             import dbus, dbus.lowlevel
             if self.bus is None:
@@ -115,6 +113,9 @@ class Aparelho:
         self.ymin, self.ymax = iy.min, iy.max
         self.novo = False         # um dedo acabou de encostar (vale até o próximo SYN_REPORT)
         self.puxa = None          # altura (0..1) em que o dedo encostou na borda de baixo
+        self.rastro = []          # (tempo, altura) do dedo que puxa o Dock, para a velocidade ao soltar
+        self.t = 0.0              # tempo do evento (do kernel) do quadro atual
+        self.puxou = False        # o dedo já saiu da borda (daí em diante cada movimento vai ao Dock)
 
     def espalhamento(self):
         p = list(self.pontos.values())
@@ -136,6 +137,7 @@ class Aparelho:
                 self.pontos[self.slot][i] = ev.value * (self.sx if i == 0 else self.sy)
                 self.ultima[self.slot] = list(self.pontos[self.slot])
         elif ev.type == e.EV_SYN and ev.code == e.SYN_REPORT:
+            self.t = ev.timestamp()
             completos = {k: v for k, v in self.pontos.items() if None not in v}
             if self.touchpad:
                 self.gesto3(completos)
@@ -153,17 +155,28 @@ class Aparelho:
     def altura(self, y):          # y guardado (escalado) -> fração 0..1 da altura do touchscreen
         return (y / self.sy - self.ymin) / max(1, self.ymax - self.ymin)
 
+    def velocidade(self):
+        """Altura por segundo (para cima) nos últimos ~60 ms do dedo; 0 se ele parou antes de soltar."""
+        r = [(t, y) for t, y in self.rastro if self.t - t <= 0.06]
+        if len(r) < 2 or self.t - r[-1][0] > 0.05:
+            return 0.0
+        (t0, y0), (t1, y1) = r[0], r[-1]
+        return (y0 - y1) / max(0.008, t1 - t0)
+
+    def soltar_dock(self):
+        if self.puxa is not None and self.puxa >= 0 and self.puxou:
+            DOCK.mandar("toqueFim", self.velocidade() * 10000)
+
     def puxar_dock(self):
         # só a altura importa: o X pode nem chegar (o kernel não repete um valor igual ao do toque anterior)
         n = len(self.pontos)
         if n == 0:
-            if self.puxa is not None:
-                DOCK.mandar("toqueFim", 0, sempre=True)
-            self.puxa = None; self.novo = False
+            self.soltar_dock()
+            self.puxa = None; self.novo = False; self.rastro = []; self.puxou = False
             return
         if n > 1:                 # outro dedo: não é o gesto do Dock (solta o que estava puxando)
             if self.puxa is not None:
-                DOCK.mandar("toqueFim", 0, sempre=True)
+                self.soltar_dock()
                 self.puxa = -1    # só recomeça quando todos soltarem
             return
         yy = next(iter(self.pontos.values()))[1]
@@ -173,11 +186,15 @@ class Aparelho:
         if self.novo and self.puxa is None:
             self.novo = False
             if y >= BORDA:
-                self.puxa = y
+                self.puxa = y; self.rastro = [(self.t, y)]
             else:
-                DOCK.mandar("toqueFora", y * 1000, sempre=True)
-        elif self.puxa is not None and self.puxa >= 0 and self.puxa - y > 0.003:
-            DOCK.mandar("toque", (self.puxa - y) * 1000)
+                DOCK.mandar("toqueFora", y * 10000)
+        elif self.puxa is not None and self.puxa >= 0:
+            if not self.rastro or self.rastro[-1][1] != y:
+                self.rastro = self.rastro[-12:] + [(self.t, y)]
+                if self.puxou or self.puxa - y > 0.003:   # depois de começar, segue o dedo até voltando
+                    self.puxou = True
+                    DOCK.mandar("toque", max(0.0, self.puxa - y) * 10000)
 
     def gesto3(self, completos):
         n = len(self.pontos)
