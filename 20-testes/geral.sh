@@ -14,13 +14,13 @@ longe() { ir $((L / 2)) $((A / 2)); sleep 0.3; }
 echo "== barra"
 longe; ir 25 14; clicar; sleep 1; confere "maçã abre o menu" 'aberto "menu-maca[.]qml"'; foto maca
 tecla 1:1 1:0; sleep 0.5; confere "Esc fecha o menu da maçã" '! aberto "menu-maca[.]qml"'
-longe; ir $((L - 60)) 14; clicar; sleep 1.2; confere "relógio abre as notificações" 'aberto "notificacoes[.]qml"'; foto notificacoes
-tecla 1:1 1:0; sleep 0.6; confere "Esc fecha as notificações" '! aberto "notificacoes[.]qml"'
+longe; ir $((L - 60)) 14; clicar; sleep 1.2; confere "relógio abre as notificações" 'painel_aberto Notificacoes'; foto notificacoes
+tecla 1:1 1:0; sleep 0.6; confere "Esc fecha as notificações" '! painel_aberto Notificacoes'
 
 echo "== Central"
-longe; ir $((L - 140)) 14; clicar; sleep 1.4; confere "ícone da barra abre a Central" 'aberto "central[.]qml"'; foto central
+longe; ir $((L - 140)) 14; clicar; sleep 1.4; confere "ícone da barra abre a Central" 'painel_aberto Central'; foto central
 ir $((1276 + DX)) 446; clicar; sleep 0.9; foto som
-tecla 1:1 1:0; sleep 0.5; confere "Esc volta do Som para a grade" 'aberto "central[.]qml"'
+tecla 1:1 1:0; sleep 0.5; confere "Esc volta do Som para a grade" 'painel_aberto Central'
 v0=$(vol); dedo arrastar $((1310 + DX)) 473 $((1400 + DX)) 473 300; sleep 0.8; v1=$(vol)
 confere "arrastar o Som muda o volume" '[[ $v1 != $v0 ]]' '"$v0 -> $v1"'; wpctl set-volume @DEFAULT_AUDIO_SINK@ "${v0}%"
 b0=$(bash ../13-central-controle/estado.sh | python3 -c 'import json,sys; print(json.load(sys.stdin)["brilho"])')
@@ -29,7 +29,7 @@ confere "arrastar a Tela muda o brilho" '[[ $b1 != $b0 ]]' '"$b0 -> $b1"'
 bash ../13-central-controle/estado.sh brilho "$b0" 2>/dev/null
 f0=$(systemctl --user is-active foco.service); ir $((1430 + DX)) 308; clicar; sleep 1.2; f1=$(systemctl --user is-active foco.service)
 confere "Foco liga pelo círculo" '[[ $f1 != $f0 ]]'; clicar; sleep 1
-tecla 1:1 1:0; sleep 0.6; confere "Esc fecha a Central" '! aberto "central[.]qml"'
+tecla 1:1 1:0; sleep 0.6; confere "Esc fecha a Central" '! painel_aberto Central'
 
 echo "== Dock"
 longe; liberar_dock; sleep 1; foto dock
@@ -65,4 +65,4 @@ timeout 4 /usr/lib/kscreenlocker_greet --testing >/tmp/bloqueio.log 2>&1 & sleep
 grep -iE "\.qml:|error|cannot" /tmp/bloqueio.log | head -5 | cut -c1-160
 
 encerrar
-echo "== $ok passaram, $falhou falharam"
+echo; echo "resultado: $ok passaram, $falhou falharam"

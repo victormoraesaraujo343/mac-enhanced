@@ -7,8 +7,8 @@ L=$TELA_L; A=$TELA_A; DX=$((L - 1556)); M=$((L / 2))   # a Central é ancorada �
 ok=0; falhou=0
 espera() { local i; for i in $(seq 30); do pgrep -x "$1" >/dev/null && return 0; sleep 0.2; done; return 1; }   # até 6 s
 confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
-abrir() { pkill -f central.qml; sleep 0.3; ir $((M - 78)) $((A / 2 - 18)); setsid -f central-controle >/dev/null 2>&1; sleep 1.4; }
-aberta() { pgrep -f central.qml >/dev/null; }
+abrir() { fechar_paineis; ir $((M - 78)) $((A / 2 - 18)); setsid -f central-controle >/dev/null 2>&1; sleep 1.4; }
+aberta() { painel_aberto Central; }
 foto() { recorte "central-$1" $((1156 + DX)) 0 400 650 >/dev/null; }
 bt() { bluetoothctl show | grep -q "Powered: yes" && echo on || echo off; }
 foco() { systemctl --user is-active -q foco.service && echo on || echo off; }
@@ -81,7 +81,7 @@ dedo toque $((1349 + DX)) 132; sleep 0.6   # Gravação de Tela
 confere "pôr de volta pela galeria" 'ate "grep -q gravar ~/.config/redrix-central.conf"'
 dedo toque $((1400 + DX)) 600; sleep 0.6; dedo toque $EDITAR; sleep 0.6; foto editar-fim
 rm -f ~/.config/redrix-central.conf; [[ -f /tmp/central-conf.bak ]] && cp /tmp/central-conf.bak ~/.config/redrix-central.conf
-pkill -f central.qml
+fechar_paineis
 
 restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

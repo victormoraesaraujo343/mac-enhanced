@@ -22,14 +22,14 @@ pactl set-sink-input-volume "$id" 100%; pactl set-sink-input-mute "$id" 1
 v0=$(vol); m0=$(mudo)
 
 # Central › Som: o app aparece embaixo das saídas (trilho 1298–1488 e mudo em 1509, y 236)
-pkill -f central.qml; sleep 0.3; ir $((M - 78)) $((A / 2 - 18)); setsid -f central-controle >/dev/null 2>&1; sleep 1.4
+fechar_paineis; ir $((M - 78)) $((A / 2 - 18)); setsid -f central-controle >/dev/null 2>&1; sleep 1.4
 dedo toque $((1506 + DX)) 473; sleep 1.2; recorte mixer-central $((1156 + DX)) 0 400 650 >/dev/null
 dedo toque $((1509 + DX)) 236; sleep 0.5
 confere "Central, dedo: mudo do app desliga" '[[ $(app) == *False ]]' "$(app)"
 dedo arrastar $((1300 + DX)) 240 $((1362 + DX)) 240 400; sleep 0.5
 r=($(app)); confere "Central, dedo: arrastar o app a 1/3 do trilho = ~50%" '(( r[0] >= 43 && r[0] <= 57 ))' "${r[0]}"
 ir $((1509 + DX)) 236; clicar; sleep 0.5; confere "Central, mouse: mudo do app" '[[ $(app) == *True ]]' "$(app)"
-pkill -f central.qml; sleep 0.3
+fechar_paineis
 
 # ilha › Som
 qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.mostrar abrir 0 som; sleep 1.5
@@ -59,4 +59,4 @@ qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.mostrar alternar 0 "" >/dev/null
 pkill -f "pw-play --volume 0 /tmp/tom.wav"; rm -f /tmp/tom.wav
 sleep 0.5; sed -i "/application.name:pw-play=/d" ~/.local/state/wireplumber/stream-properties
 confere "volume dos alto-falantes devolvido" '[[ $(vol) == $v0 ]]' "$(vol)"
-echo "== $ok passaram, $falhou falharam"
+echo; echo "resultado: $ok passaram, $falhou falharam"

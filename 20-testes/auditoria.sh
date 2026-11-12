@@ -12,7 +12,7 @@ tela() { print "a-$1" >/dev/null; }
 longe() { ir "$M" $((A / 2)); sleep 0.25; }
 esc() { ydotool key 1:1 1:0; sleep 0.45; }
 ilha() { qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.mostrar "$@" >/dev/null; }
-fecha_central() { pgrep -f "central[.]qml" | xargs -r kill; sleep 0.3; }
+fecha_central() { fechar_paineis; }
 direita=$((L - 460))
 
 echo "== janelas de teste"

@@ -16,7 +16,7 @@ echo "tela 1: $N1 ${L1}x$A1 em $X1,$Y1 · tela 2: $N2 ${L2}x$A2 em $X2,$Y2"
 tela_pid() { js "const w = workspace.stackingOrder.find(w => w.pid == ${1:-0} && !w.deleted); print(\"R \" + (w ? w.output.name : \"nenhuma\"))"; }
 pid_de() { case $1 in
   Dock) systemctl --user show -p MainPID --value dock.service;;
-  Central) pgrep -f "central[.]qml" | head -1;;
+  Central) p=$(pgrep -f "central[.]qml" | head -1); echo "${p:-$(systemctl --user show -p MainPID --value redrix-sessao.service)}";;   # menu da barra ou a Central (no redrix-sessao)
   Sessao) systemctl --user show -p MainPID --value redrix-sessao.service;;   # Spotlight e Apps
 esac; }
 x_pid() { js "const w = workspace.stackingOrder.find(w => w.pid == ${1:-0} && !w.deleted); print(\"R \" + (w ? Math.round(w.frameGeometry.x) : -1))"; }

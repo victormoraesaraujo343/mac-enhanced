@@ -121,6 +121,16 @@ iniciar_dedo() {
   [[ -n ${tp_teste:-} && -n ${natural:-} ]] && qdbus6 org.kde.KWin "$tp_teste" org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice naturalScroll "$natural"
   return 0
 }
+# Central de Controle e de Notificações ficam carregadas no redrix-sessao (estado pelo DBus); os menus
+# da barra e as versões avulsas são processos próprios
+painel_aberto() {   # painel_aberto Central|Notificacoes
+  [[ $(qdbus6 "org.redrix.$1" /Hud org.redrix.Hud.estado 2>/dev/null) == aberta ]] && return 0
+  case $1 in Central) pgrep -f "central[.]qml" >/dev/null;; Notificacoes) pgrep -f "notificacoes[.]qml" >/dev/null;; esac
+}
+fechar_paineis() {
+  for p in Central Notificacoes; do qdbus6 "org.redrix.$p" /Hud org.redrix.Hud.mostrar fechar 0 "" >/dev/null 2>&1; done
+  pkill -f "central[.]qml"; pkill -f "notificacoes[.]qml"; sleep 0.5
+}
 dedo() { echo "$*" > /tmp/dedo.fifo; }   # dedo toque X Y | segurar X Y MS | arrastar X1 Y1 X2 Y2 MS | pinca X Y D1 D2 MS | tp_varrer N DX DY MS | roda N [h]
 
 pos() {   # imprime "x y" do cursor

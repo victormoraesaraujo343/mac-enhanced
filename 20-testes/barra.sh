@@ -4,7 +4,7 @@ cd "$(dirname "$0")"; source mouse.sh; iniciar
 DX=$((TELA_L - 1556))   # Bateria, Wi-Fi, Central e relógio são ancorados à direita: medidas do notebook, deslocadas
 ok=0; falhou=0
 confere() { if eval "$2"; then echo "PASSOU  $1"; ok=$((ok+1)); else echo "FALHOU  $1"; falhou=$((falhou+1)); fi; }
-aberto() { pgrep -f "$1" >/dev/null; }
+aberto() { [[ $1 == modo=central ]] && { painel_aberto Central; return; }; pgrep -f "$1" >/dev/null; }   # a Central fica no redrix-sessao
 # posições (px lógicos): maçã no canto esquerdo; Bateria/Wi-Fi/Central antes do relógio
 MACA="20 12"; BAT="$((1338 + DX)) 12"; WIFI="$((1379 + DX)) 12"; CENTRAL="$((1417 + DX)) 12"
 fora() { ir 700 500; sleep 0.5; }

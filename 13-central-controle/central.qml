@@ -5,7 +5,9 @@
 // Regras das HIG: texto 13 pt (títulos semibold, subtítulo em rótulo secundário), cor só no
 // estado ligado (símbolo azul do sistema em círculo branco), formas concêntricas.
 // Superfície: vidro ESCURO (preferência do Victor), desfoque do KWin na forma exata do painel.
-// Rodar: central-controle (abre; se já estiver aberta, fecha)
+// Rodar: central-controle (abre; se já estiver aberta, fecha). Residente (--residente, dentro do
+// redrix-sessao): fica carregada e só mostra/esconde, para poder seguir o dedo que desce do canto de
+// cima à direita (#38); os menus da barra (--menu=) continuam abrindo à parte.
 import QtQuick
 import QtQuick.Window
 import QtCore
@@ -20,7 +22,8 @@ import "../11-ilha/apps/comum"
 
 Window {
     id: win
-    visible: true
+    readonly property bool residente: Qt.application.arguments.indexOf("--residente") >= 0
+    visible: !residente
     color: "transparent"
     flags: Qt.FramelessWindowHint
     title: "Central de Controle"
@@ -82,7 +85,8 @@ Window {
         id: exec
         engine: "executable"
         interval: 2000
-        connectedSources: ["bash '" + win.script + "'"]
+        // residente escondida não fica lendo o estado (ao mostrar, lê na hora)
+        connectedSources: win.visible ? ["bash '" + win.script + "'"] : []
         onNewData: (fonte, dados) => {
             if (fonte === "bash '" + win.script + "'") { try { win.e = JSON.parse(dados["stdout"]) } catch (err) {} return }
             const m = fonte.match(/cc\.py' (\w+)/)
@@ -152,10 +156,11 @@ Window {
 
     // ---- abrir / fechar --------------------------------------------------------------------------
     property bool podeFechar: false
-    Timer { interval: 400; running: true; onTriggered: win.podeFechar = true }
-    onActiveChanged: if (!active && podeFechar) sair()
+    Timer { id: liberarFechar; interval: 400; running: !win.residente; onTriggered: win.podeFechar = true }
+    onActiveChanged: if (!active && podeFechar && !pux.emMovimento) sair()
     Shortcut { sequence: "Escape"; onActivated: win.modoMenu ? win.sair() : painelDetalhe.aberto ? painelDetalhe.fechar() : win.editando ? (win.editando = false) : win.sair() }
     Component.onCompleted: {
+        if (residente) return
         requestActivate(); entrada.start(); cc("luz")
         if (modoMenu) painelDetalhe.abrir(modoMenu, null)
         for (const a of Qt.application.arguments) if (a.startsWith("--detalhe=")) { testeDetalhe.tipo = a.slice(10); testeDetalhe.start() }
@@ -170,7 +175,55 @@ Window {
             painelDetalhe.abrir(tipo, alvo)
         }
     }
-    function sair() { if (!saida.running) saida.start() }
+    function sair() { if (!saida.running && visible) saida.start() }
+    // residente: tudo como na primeira abertura (sem detalhe, sem edição, blocos fora do lugar)
+    function preparar() {
+        saida.stop(); entrada.stop(); pux.zerar(); deslizeToque.y = 0
+        painelDetalhe.fechar(); editando = false
+        grade.entrou = 0; grade.deslize = -56; raiz.opacity = 0
+        podeFechar = false; liberarFechar.restart()
+        visible = true
+    }
+    function mostrar() { preparar(); requestActivate(); entrada.start(); cc("luz") }
+    function esconder() { visible = false; pux.zerar(); deslizeToque.y = 0; fechouEm = Date.now(); releaseResources() }
+    // clicar no ícone da barra com a Central aberta: o clique fora já a fecha (perde o foco) antes de o
+    // pedido chegar; fechando ou recém-fechada, o pedido não a reabre
+    property real fechouEm: 0
+    function alternar() {
+        if (pux.emMovimento) return
+        if (visible) { if (!saida.running) sair() }
+        else if (Date.now() - fechouEm > 400) mostrar()
+    }
+    ServicoDBus {
+        nome: win.residente && !win.modoMenu ? "org.redrix.Central" : ""
+        estado: win.visible ? (pux.emMovimento ? "puxando" : "aberta") : "fechada"
+        onChamada: (tipo, valor, texto) => {
+            if (tipo === "alternar") win.alternar()
+            else if (tipo === "fechar") win.sair()
+            else if (tipo === "puxar") win.puxar(valor)
+            else if (tipo === "puxarFim") { if (pux.puxando) pux.soltar(valor / 10000 * Screen.height) }
+        }
+    }
+    // ---- deslizar do canto de cima à direita (#38) ---------------------------------------------------
+    // O 24-gestos/gestos.py avisa o dedo descendo da barra, à direita ("puxar": quanto desceu, em décimos
+    // de milésimo da altura da tela). O painel sai de baixo da barra acompanhando o dedo; soltando com
+    // embalo ou passando da metade, abre; senão volta para dentro da barra.
+    function puxar(valor) {
+        if (!pux.puxando) {
+            if (visible && !pux.emMovimento) return              // já aberta
+            preparar()
+            grade.entrou = 1; grade.deslize = 0; raiz.opacity = 1
+            deslizeToque.y = -raiz.height
+            requestActivate()
+        }
+        pux.puxar(valor / 10000 * Screen.height)
+    }
+    Puxador {
+        id: pux
+        distancia: win.alturaGrade * 0.8
+        onProgressoChanged: if (emMovimento) deslizeToque.y = -(win.alturaGrade + 8) * (1 - progresso)
+        onChegou: (aberto) => { if (aberto) { deslizeToque.y = 0; win.podeFechar = true } else win.esconder() }
+    }
 
     // --perf: registra o intervalo entre quadros (ms) para medir a fluidez das animações
     readonly property bool perf: Qt.application.arguments.indexOf("--perf") >= 0
@@ -292,6 +345,7 @@ Window {
         id: raiz
         anchors.fill: parent
         opacity: 0
+        transform: Translate { id: deslizeToque }
 
         // superfície escura com desfoque do KWin exatamente nesta forma. Com um bloco aberto, o
         // painel encolhe até o tamanho do cartão (no Mac o módulo aberto vira o painel inteiro).
@@ -941,7 +995,7 @@ Window {
                 NumberAnimation { target: grade; property: "deslize"; to: -24; duration: 110; easing.type: Easing.InQuad }
             }
             NumberAnimation { target: raiz; property: "opacity"; to: 0; duration: 60 }
-            ScriptAction { script: Qt.quit() }
+            ScriptAction { script: win.residente ? win.esconder() : Qt.quit() }
         }
     }
 }

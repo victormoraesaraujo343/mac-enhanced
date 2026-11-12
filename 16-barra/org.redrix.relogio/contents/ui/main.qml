@@ -22,7 +22,9 @@ PlasmoidItem {
 
     readonly property string lancador: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "") + "/.local/bin/central-notificacoes"
     property bool aberta: false
-    readonly property string sonda: "pgrep -f '26-notificacoes/notificacoes.qml'"
+    // avulsa (processo próprio) ou carregada no redrix-sessao (estado pelo DBus); [.] no padrão: a linha
+    // do próprio shell da sonda não pode casar com o pgrep
+    readonly property string sonda: "pgrep -f '26-notificacoes/notificacoes[.]qml'; qdbus6 org.redrix.Notificacoes /Hud org.redrix.Hud.estado 2>/dev/null | grep -E '^(aberta|puxando)'"
     P5S.DataSource {
         id: exec
         engine: "executable"

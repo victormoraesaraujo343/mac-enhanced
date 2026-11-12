@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
 # Abre a Central de Controle (sem argumentos) ou um menu da barra (--menu=wifi|bateria --x=ESQ --xd=DIR).
 # Clicar de novo no mesmo item fecha; clicar em outro item troca de menu (como na barra do Mac).
+# A Central fica carregada no redrix-sessao (para seguir o dedo, #38): aí só alterna pelo DBus.
 modo=central
 for a in "$@"; do [[ $a == --menu=* ]] && modo=${a#--menu=}; done
+fechar() { qdbus6 "org.redrix.$1" /Hud org.redrix.Hud.mostrar fechar 0 "" >/dev/null 2>&1; }   # painel residente
+pkill -f "qml6 .*16-barra/menu-maca.qml"; fechar Notificacoes   # um painel por vez
+if [[ $modo == central ]] && busctl --user status org.redrix.Central >/dev/null 2>&1; then
+  pkill -f "qml6 .*13-central-controle/central.qml"
+  exec qdbus6 org.redrix.Central /Hud org.redrix.Hud.alternar >/dev/null
+fi
 if pgrep -f "central.qml -- .*--modo=$modo( |$)" >/dev/null; then
   pkill -f "central.qml -- .*--modo=$modo( |$)"; exit 0
 fi
-pkill -f "qml6 .*13-central-controle/central.qml"
+pkill -f "qml6 .*13-central-controle/central.qml"; fechar Central
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec qml6 "$(dirname "$(readlink -f "$0")")/central.qml" -- --modo="$modo" "$@"

@@ -3,6 +3,8 @@
 // tocar na pilha abre o grupo; × limpa); embaixo, widgets (Calendário pequeno, Bateria e o mês).
 // Superfícies escuras (preferência do Victor), cartões de 22 pt de raio como os widgets do Mac.
 // Histórico: registro.py (o Plasma não expõe o dele). Rodar: central-notificacoes (abre/fecha).
+// Residente (--residente, dentro do redrix-sessao): fica carregada e só mostra/esconde, para poder
+// seguir o dedo que desce do topo da tela (#39).
 import QtQuick
 import QtQuick.Window
 import org.kde.layershell as LayerShell
@@ -12,7 +14,8 @@ import org.redrix.vidro
 
 Window {
     id: win
-    visible: true
+    readonly property bool residente: Qt.application.arguments.indexOf("--residente") >= 0
+    visible: !residente
     color: "transparent"
     flags: Qt.FramelessWindowHint
     title: "Central de Notificações"
@@ -45,8 +48,9 @@ Window {
         id: exec
         engine: "executable"
         interval: 2000
-        connectedSources: ["cat ~/.local/share/redrix-notificacoes.json 2>/dev/null || echo []",
-                           "python3 '" + win.pasta + "../13-central-controle/cc.py' bateria"]
+        // residente escondida não fica lendo (ao mostrar, lê na hora)
+        connectedSources: win.visible ? ["cat ~/.local/share/redrix-notificacoes.json 2>/dev/null || echo []",
+                                         "python3 '" + win.pasta + "../13-central-controle/cc.py' bateria"] : []
         onNewData: (fonte, dados) => {
             try {
                 const d = JSON.parse(dados["stdout"] || "[]")
@@ -82,11 +86,58 @@ Window {
 
     // ---- abrir / fechar ------------------------------------------------------------------------
     property bool podeFechar: false
-    Timer { interval: 400; running: true; onTriggered: win.podeFechar = true }
-    onActiveChanged: if (!active && podeFechar) sair()
+    Timer { id: liberarFechar; interval: 400; running: !win.residente; onTriggered: win.podeFechar = true }
+    onActiveChanged: if (!active && podeFechar && !pux.emMovimento) sair()
     Shortcut { sequence: "Escape"; onActivated: win.expandido !== "" ? (win.expandido = "") : win.sair() }
-    Component.onCompleted: requestActivate()
-    function sair() { if (!fecha.running) fecha.start() }
+    Component.onCompleted: if (!residente) requestActivate()
+    function sair() { if (!fecha.running && visible) fecha.start() }
+    // residente: tudo como na primeira abertura
+    function preparar() {
+        fecha.stop(); entra.stop(); pux.zerar(); deslizeToque.y = 0
+        expandido = ""; rolar.contentY = 0; rolar.opacity = 0; rolar.deslize = 40
+        podeFechar = false; liberarFechar.restart()
+        visible = true
+    }
+    function mostrar() { preparar(); requestActivate(); entra.restart() }
+    function esconder() { visible = false; pux.zerar(); deslizeToque.y = 0; fechouEm = Date.now(); releaseResources() }
+    // clicar na data com o painel aberto: o clique fora já o fecha antes de o pedido chegar
+    property real fechouEm: 0
+    function alternar() {
+        if (pux.emMovimento) return
+        if (visible) { if (!fecha.running) sair() }
+        else if (Date.now() - fechouEm > 400) mostrar()
+    }
+    ServicoDBus {
+        nome: win.residente ? "org.redrix.Notificacoes" : ""
+        estado: win.visible ? (pux.emMovimento ? "puxando" : "aberta") : "fechada"
+        onChamada: (tipo, valor, texto) => {
+            if (tipo === "alternar") win.alternar()
+            else if (tipo === "fechar") win.sair()
+            else if (tipo === "puxar") win.puxar(valor)
+            else if (tipo === "puxarFim") { if (pux.puxando) pux.soltar(valor / 10000 * Screen.height) }
+        }
+    }
+    // ---- deslizar do topo (#39) ------------------------------------------------------------------------
+    // O 24-gestos/gestos.py avisa o dedo descendo da barra (fora do canto direito, que é da Central de
+    // Controle). A coluna desce de baixo da barra acompanhando o dedo; soltando com embalo ou passando
+    // da metade, abre; senão volta.
+    readonly property real alturaVisivel: Math.min(rolar.height, coluna.height + 20)
+    function puxar(valor) {
+        if (!pux.puxando) {
+            if (visible && !pux.emMovimento) return              // já aberta
+            preparar()
+            rolar.opacity = 1; rolar.deslize = 0
+            deslizeToque.y = -alturaVisivel - 8
+            requestActivate()
+        }
+        pux.puxar(valor / 10000 * Screen.height)
+    }
+    Puxador {
+        id: pux
+        distancia: Math.min(win.alturaVisivel, Screen.height * 0.45)
+        onProgressoChanged: if (emMovimento) deslizeToque.y = -(win.alturaVisivel + 8) * (1 - progresso)
+        onChegou: (aberto) => { if (aberto) { deslizeToque.y = 0; win.podeFechar = true } else win.esconder() }
+    }
 
     // ---- peças ---------------------------------------------------------------------------------
     component Cartao: Item {
@@ -111,6 +162,7 @@ Window {
         boundsBehavior: Flickable.DragAndOvershootBounds
         property real deslize: 40
         opacity: 0
+        transform: Translate { id: deslizeToque }
 
         Column {
             id: coluna
@@ -298,7 +350,8 @@ Window {
 
     // entra deslizando da direita (Mac), sai mais rápido
     ParallelAnimation {
-        running: true
+        id: entra
+        running: !win.residente
         NumberAnimation { target: rolar; property: "opacity"; to: 1; duration: 200; easing.type: Easing.OutCubic }
         NumberAnimation { target: rolar; property: "deslize"; to: 0; duration: 280; easing.type: Easing.OutQuint }
     }
@@ -308,6 +361,6 @@ Window {
             NumberAnimation { target: rolar; property: "opacity"; to: 0; duration: 140; easing.type: Easing.InQuad }
             NumberAnimation { target: rolar; property: "deslize"; to: 30; duration: 140; easing.type: Easing.InQuad }
         }
-        ScriptAction { script: Qt.quit() }
+        ScriptAction { script: win.residente ? win.esconder() : Qt.quit() }
     }
 }

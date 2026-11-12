@@ -105,3 +105,35 @@ private:
     QString m_caminho = QStringLiteral("/Hud");
     bool m_registrado = false;
 };
+
+// ModoTablet: o aparelho dobrado como tablet (#41). Vem do KWin (TabletModeManager, que lê o sensor
+// SW_TABLET_MODE); sem o sensor, fica sempre false. Em QML: ModoTablet.ativo, ModoTablet.disponivel.
+// Para testar sem dobrar: dbus-send --session --type=signal / org.redrix.ModoTablet.simular int32:1
+// (0 = forçar desligado, -1 = voltar ao sensor); vale para todas as peças abertas.
+class ModoTablet : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+    Q_PROPERTY(bool ativo READ ativo NOTIFY mudou)
+    Q_PROPERTY(bool disponivel READ disponivel NOTIFY mudou)
+
+public:
+    explicit ModoTablet(QObject *parent = nullptr);
+    bool ativo() const { return m_simulado >= 0 ? m_simulado == 1 : m_kwin; }
+    bool disponivel() const { return m_disponivel || m_simulado >= 0; }
+
+Q_SIGNALS:
+    void mudou();
+
+private Q_SLOTS:
+    void kwinMudou(bool tablet);
+    void kwinDisponivel(bool disponivel);
+    void simular(int modo);
+
+private:
+    void lerKWin();
+    bool m_kwin = false;
+    bool m_disponivel = false;
+    int m_simulado = -1;
+};

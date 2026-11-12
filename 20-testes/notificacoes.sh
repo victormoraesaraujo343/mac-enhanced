@@ -13,8 +13,8 @@ cat > "$H" <<J
  {"app":"Calculadora","icone":"","titulo":"Primeira","corpo":"conta 1","desktop":"org.kde.kcalc","hora":$((agora-120))},
  {"app":"Calculadora","icone":"","titulo":"Segunda","corpo":"conta 2","desktop":"org.kde.kcalc","hora":$((agora-30))}]
 J
-DATA="1490 12"; aberta() { pgrep -f notificacoes.qml >/dev/null; }
-abrir() { pkill -f notificacoes.qml; sleep 0.3; ir 700 500; ir $DATA; clicar; sleep 1.5; }
+DATA="1490 12"; aberta() { painel_aberto Notificacoes; }
+abrir() { fechar_paineis; ir 700 500; ir $DATA; clicar; sleep 1.5; }
 
 abrir; confere "clique na data abre" aberta; recorte notif-aberta 1150 0 406 520 >/dev/null
 ir $DATA; clicar; sleep 0.8; confere "clique de novo na data fecha" '! aberta'
@@ -28,6 +28,6 @@ abrir; dedo toque 1499 50; sleep 1; confere "Mostrar Menos / Limpar Tudo" 'abert
 dedo toque 1499 50; sleep 1; confere "Limpar Tudo esvazia o histórico" '[[ $(python3 -c "import json; print(len(json.load(open(\"$H\"))))") == 0 ]]'
 recorte notif-vazia 1150 0 406 520 >/dev/null
 cp /tmp/notif-real.json "$H"
-pkill -f notificacoes.qml
+fechar_paineis
 restaurar_areas
 echo; echo "resultado: $ok passaram, $falhou falharam"

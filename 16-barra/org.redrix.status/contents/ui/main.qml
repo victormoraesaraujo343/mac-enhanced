@@ -12,6 +12,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5S
 import org.kde.kirigami as Kirigami
+import org.redrix.vidro
 
 PlasmoidItem {
     id: raiz
@@ -40,7 +41,9 @@ PlasmoidItem {
     property int sinal: -1          // -1 = sem rede
     property string aberto: ""      // menu aberto agora ("bateria", "wifi", "central")
     readonly property string lancador: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "") + "/.local/bin/central-controle"
-    readonly property string sondaMenu: "pgrep -af 'central.qml -- --modo='"
+    // menus da barra: processo próprio; a Central fica carregada no redrix-sessao (estado pelo DBus).
+    // [.] no padrão: a linha do próprio shell da sonda não pode casar com o pgrep
+    readonly property string sondaMenu: "pgrep -af 'central[.]qml -- --modo='; qdbus6 org.redrix.Central /Hud org.redrix.Hud.estado 2>/dev/null | grep -qE '^(aberta|puxando)' && echo --modo=central"
     readonly property string sondaWifi: "nmcli -t -f WIFI g; nmcli -t -f ACTIVE,SIGNAL dev wifi list --rescan no; nmcli -t -f TYPE dev | grep -qx wifi && echo temwifi"
     P5S.DataSource {
         id: exec
@@ -86,14 +89,15 @@ PlasmoidItem {
         property string qual
         default property alias conteudo: dentro.data
         readonly property bool ativo: raiz.aberto === qual
-        implicitWidth: dentro.childrenRect.width + 18
+        // modo tablet (#41): pílulas mais largas e altas, alvos do tamanho do dedo
+        implicitWidth: dentro.childrenRect.width + (ModoTablet.ativo ? 32 : 18)
         Layout.fillHeight: true
         Layout.preferredWidth: implicitWidth
         hoverEnabled: true
         onClicked: raiz.abrir(qual, pil)
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width; height: 22; radius: 11
+            width: parent.width; height: ModoTablet.ativo ? 28 : 22; radius: height / 2
             color: Qt.rgba(1, 1, 1, pil.ativo || pil.pressed ? 0.18 : pil.containsMouse ? 0.08 : 0)
             Behavior on color { ColorAnimation { duration: 120 } }
         }

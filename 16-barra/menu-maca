@@ -2,5 +2,6 @@
 # Abre o menu da maçã embaixo dela (--x=ESQ); se já estiver aberto, fecha.
 pkill -f "qml6 .*16-barra/menu-maca.qml" && exit 0
 pkill -f "qml6 .*13-central-controle/central.qml"   # um menu da barra por vez, como no Mac
+for p in Central Notificacoes; do qdbus6 "org.redrix.$p" /Hud org.redrix.Hud.mostrar fechar 0 "" >/dev/null 2>&1; done
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec qml6 "$(dirname "$(readlink -f "$0")")/menu-maca.qml" -- "$@"

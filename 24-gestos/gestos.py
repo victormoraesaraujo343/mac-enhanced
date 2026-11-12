@@ -6,6 +6,10 @@ o KWin e os apps continuam recebendo tudo):
   touchpad, 3 dedos para cima                           -> Mission Control (Visão Geral)
   touchpad, 3 dedos para baixo                          -> janelas do app ativo (App Exposé)
   touchscreen, 1 dedo subindo da borda de baixo         -> chama o Dock recolhido (como no iPad, #27)
+  touchscreen, 1 dedo descendo do topo, à direita       -> Central de Controle, seguindo o dedo (#38)
+  touchscreen, 1 dedo descendo do topo, no resto        -> Central de Notificações, seguindo o dedo (#39)
+  touchscreen, 1 dedo descendo no meio da tela          -> Spotlight, seguindo o dedo; o próprio Spotlight
+                                                           só aceita se o dedo começou na Mesa (#40)
 No touchscreen, os de 3 dedos o KWin já faz; no touchpad ele só usa 4 (o Mac usa 3). Acesso aos aparelhos: regra de udev
 (71-redrix-gestos.rules) que dá ao usuário logado leitura só de touchscreen e touchpad."""
 import array
@@ -28,32 +32,40 @@ ACOES["cima3"] = ["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.
 ACOES["baixo3"] = "expose"     # feito em Python (expose_app)
 FECHA, ABRE = 0.62, 1.55        # razão do espalhamento final/inicial para contar como pinça/abertura
 BORDA = 0.97                    # dedo que encosta abaixo disto (fração da altura) puxa o Dock
+TOPO = 0.03                     # ... acima disto (a barra de cima) puxa a Central ou as Notificações
+DIREITA = 0.72                  # no topo, à direita disto (fração da largura) é a Central de Controle
 
 
-class Dock:
-    """Avisa o Dock pelo DBus (org.redrix.Dock /Hud mostrar): toque/toqueFim/toqueFora, sem esperar resposta.
-    Valores em décimos de milésimo da altura da tela (toqueFim: velocidade para cima, por segundo).
+class Aviso:
+    """Avisa uma peça pelo DBus (<nome> /Hud org.redrix.Hud.mostrar(tipo, valor, texto)), sem esperar resposta.
+    Valores em décimos de milésimo da altura da tela (os de fim: velocidade, por segundo).
+    Dock: toque/toqueFim/toqueFora. Central, Notificações e Spotlight: puxar/puxarFim (texto = "x,y"
+    de onde o dedo começou, em fração da tela).
     A mensagem vai sempre para o nome conhecido: um proxy do dbus-python guardaria o endereço do processo
-    do Dock de quando foi criado, e depois de o Dock reiniciar os avisos iriam para ninguém, sem erro."""
-    def __init__(self):
-        self.bus = None
+    de quando foi criado, e depois de a peça reiniciar os avisos iriam para ninguém, sem erro."""
+    bus = None
 
-    def mandar(self, tipo, valor):
+    def __init__(self, nome):
+        self.nome = nome
+
+    def mandar(self, tipo, valor, texto=""):
         # cada evento do dedo vai na hora (o touchscreen manda ~100 por segundo): com menos, o Dock andava
         # aos saltos, sem acompanhar o dedo (#37)
         try:
             import dbus, dbus.lowlevel
-            if self.bus is None:
-                self.bus = dbus.SessionBus()
-            m = dbus.lowlevel.MethodCallMessage("org.redrix.Dock", "/Hud", "org.redrix.Hud", "mostrar")
-            m.append(tipo, int(valor), "", signature="sis")
+            if Aviso.bus is None:
+                Aviso.bus = dbus.SessionBus()
+            m = dbus.lowlevel.MethodCallMessage(self.nome, "/Hud", "org.redrix.Hud", "mostrar")
+            m.append(tipo, int(valor), texto, signature="sis")
             m.set_no_reply(True)
-            self.bus.send_message(m)
+            Aviso.bus.send_message(m)
         except Exception:          # sem DBus: tenta de novo no próximo
-            self.bus = None
+            Aviso.bus = None
 
 
-DOCK = Dock()
+DOCK = Aviso("org.redrix.Dock")
+PAINEIS = {"central": Aviso("org.redrix.Central"), "notificacoes": Aviso("org.redrix.Notificacoes"),
+           "meio": Aviso("org.redrix.Spotlight")}
 
 
 def expose_app():
@@ -111,11 +123,13 @@ class Aparelho:
         self.tres = None          # [centro inicial, centro atual] de um gesto de exatamente 3 dedos
         self.mais = False         # o gesto passou de 3 dedos (aí não é o de 3)
         self.ymin, self.ymax = iy.min, iy.max
+        self.xmin, self.xmax = ix.min, ix.max
         self.novo = False         # um dedo acabou de encostar (vale até o próximo SYN_REPORT)
-        self.puxa = None          # altura (0..1) em que o dedo encostou na borda de baixo
-        self.rastro = []          # (tempo, altura) do dedo que puxa o Dock, para a velocidade ao soltar
+        self.zona = None          # onde o dedo único encostou: dock | central | notificacoes | meio | - (nada)
+        self.ini = (0.0, 0.0)     # (x, y) em fração da tela, onde encostou
+        self.rastro = []          # (tempo, altura) do dedo, para a velocidade ao soltar
         self.t = 0.0              # tempo do evento (do kernel) do quadro atual
-        self.puxou = False        # o dedo já saiu da borda (daí em diante cada movimento vai ao Dock)
+        self.puxou = False        # o gesto começou de fato (daí em diante cada movimento vai à peça)
 
     def espalhamento(self):
         p = list(self.pontos.values())
@@ -143,7 +157,7 @@ class Aparelho:
                 self.gesto3(completos)
                 self.novo = False
             else:
-                self.puxar_dock()
+                self.um_dedo()
             if len(completos) >= 4 and len(completos) == len(self.pontos):
                 s, c = self.espalhamento()
                 if self.inicio is None:
@@ -155,46 +169,78 @@ class Aparelho:
     def altura(self, y):          # y guardado (escalado) -> fração 0..1 da altura do touchscreen
         return (y / self.sy - self.ymin) / max(1, self.ymax - self.ymin)
 
+    def largura(self, x):         # x guardado (escalado) -> fração 0..1 da largura
+        return (x / self.sx - self.xmin) / max(1, self.xmax - self.xmin)
+
     def velocidade(self):
-        """Altura por segundo (para cima) nos últimos ~60 ms do dedo; 0 se ele parou antes de soltar."""
+        """Altura por segundo (para baixo) nos últimos ~60 ms do dedo; 0 se ele parou antes de soltar."""
         r = [(t, y) for t, y in self.rastro if self.t - t <= 0.06]
         if len(r) < 2 or self.t - r[-1][0] > 0.05:
             return 0.0
         (t0, y0), (t1, y1) = r[0], r[-1]
-        return (y0 - y1) / max(0.008, t1 - t0)
+        return (y1 - y0) / max(0.008, t1 - t0)
 
-    def soltar_dock(self):
-        if self.puxa is not None and self.puxa >= 0 and self.puxou:
-            DOCK.mandar("toqueFim", self.velocidade() * 10000)
+    def soltar(self, parou=False):
+        """Fim do gesto: avisa a peça com a velocidade do dedo (0 se outro dedo encostou)."""
+        if not self.puxou:
+            return
+        v = 0.0 if parou else self.velocidade()
+        if self.zona == "dock":
+            DOCK.mandar("toqueFim", -v * 10000)
+        elif self.zona in PAINEIS:
+            PAINEIS[self.zona].mandar("puxarFim", v * 10000, "%.4f,%.4f" % self.ini)
 
-    def puxar_dock(self):
-        # só a altura importa: o X pode nem chegar (o kernel não repete um valor igual ao do toque anterior)
+    def um_dedo(self):
+        # a altura decide quase tudo: o X pode nem chegar (o kernel não repete um valor igual ao do toque
+        # anterior; ultima[] guarda o último de cada slot)
         n = len(self.pontos)
         if n == 0:
-            self.soltar_dock()
-            self.puxa = None; self.novo = False; self.rastro = []; self.puxou = False
+            self.soltar()
+            self.zona = None; self.novo = False; self.rastro = []; self.puxou = False
             return
-        if n > 1:                 # outro dedo: não é o gesto do Dock (solta o que estava puxando)
-            if self.puxa is not None:
-                self.soltar_dock()
-                self.puxa = -1    # só recomeça quando todos soltarem
+        if n > 1:                 # outro dedo: não é gesto de um dedo (solta o que estava puxando)
+            if self.zona not in (None, "-"):
+                self.soltar(parou=True)
+                self.zona = "-"   # só recomeça quando todos soltarem
             return
-        yy = next(iter(self.pontos.values()))[1]
+        xx, yy = next(iter(self.pontos.values()))
         if yy is None:            # o dedo novo fica pendente até a altura chegar
             return
         y = self.altura(yy)
-        if self.novo and self.puxa is None:
+        x = self.largura(xx) if xx is not None else None
+        if self.novo and self.zona is None:
             self.novo = False
             if y >= BORDA:
-                self.puxa = y; self.rastro = [(self.t, y)]
+                self.zona = "dock"
+            elif y <= TOPO:
+                self.zona = "central" if x is not None and x >= DIREITA else "notificacoes"
             else:
+                self.zona = "meio"
                 DOCK.mandar("toqueFora", y * 10000)
-        elif self.puxa is not None and self.puxa >= 0:
-            if not self.rastro or self.rastro[-1][1] != y:
-                self.rastro = self.rastro[-12:] + [(self.t, y)]
-                if self.puxou or self.puxa - y > 0.003:   # depois de começar, segue o dedo até voltando
+            self.ini = (x if x is not None else 0.5, y); self.rastro = [(self.t, y)]
+            return
+        if self.zona in (None, "-") or (self.rastro and self.rastro[-1][1] == y):
+            return
+        self.rastro = self.rastro[-12:] + [(self.t, y)]
+        d = y - self.ini[1]       # quanto desceu (negativo: subiu)
+        if self.zona == "dock":
+            if self.puxou or -d > 0.003:      # depois de começar, segue o dedo até voltando
+                self.puxou = True
+                DOCK.mandar("toque", max(0.0, -d) * 10000)
+        elif self.zona in ("central", "notificacoes"):
+            if self.puxou or d > 0.006:
+                self.puxou = True
+                PAINEIS[self.zona].mandar("puxar", max(0.0, d) * 10000, "%.4f,%.4f" % self.ini)
+        elif self.zona == "meio":
+            if not self.puxou:    # só um deslize claramente para baixo; para o lado ou para cima, desiste
+                dx = abs(x - self.ini[0]) if x is not None else 0.0
+                if d > 0.02 and dx < 0.6 * d:
                     self.puxou = True
-                    DOCK.mandar("toque", max(0.0, self.puxa - y) * 10000)
+                elif d < -0.02 or dx > 0.03:
+                    self.zona = "-"
+                    return
+            if self.puxou:
+                PAINEIS["meio"].mandar("puxar", max(0.0, d) * 10000, "%.4f,%.4f" % self.ini)
 
     def gesto3(self, completos):
         n = len(self.pontos)

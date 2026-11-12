@@ -27,12 +27,21 @@ Window {
     title: "Dock"
 
     // ---- medidas (pt) -----------------------------------------------------------------------------
-    readonly property real casa: 60          // largura de cada ícone no Dock
-    readonly property real icone: 54
-    readonly property real divisoria: 27
-    readonly property real fundoAltura: 70
-    readonly property real fundoRaio: 22
-    readonly property real margemBaixo: 6
+    // modo tablet (#41, aparelho dobrado): ícones do tamanho dos do Dock do iPad e sem ampliação; a troca
+    // é animada (o tamanho cresce junto com o fundo)
+    readonly property bool tablet: ModoTablet.ativo
+    property real casa: tablet ? 76 : 60     // largura de cada ícone no Dock
+    property real icone: tablet ? 68 : 54
+    property real divisoria: tablet ? 32 : 27
+    property real fundoAltura: tablet ? 88 : 70
+    property real fundoRaio: tablet ? 28 : 22
+    property real margemBaixo: tablet ? 8 : 6
+    Behavior on casa { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on icone { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on divisoria { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on fundoAltura { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on fundoRaio { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on margemBaixo { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
     readonly property real ampliacao: 1.45   // escala máxima sob o mouse
     readonly property real alcance: 3 * casa // até onde a ampliação chega nos vizinhos
 
@@ -151,7 +160,7 @@ Window {
     ServicoDBus {
         nome: "org.redrix.Dock"
         // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
-        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio, ampliando: win.fator > 0, menu: menu.aberto, pilha: pilha.aberta })
+        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio, ampliando: win.fator > 0 && !win.tablet, tablet: win.tablet, icone: win.icone, menu: menu.aberto, pilha: pilha.aberta })
         onChamada: (tipo, valor, texto) => {
             if (tipo === "tela") { win.irParaTela(texto); return }
             if (tipo === "toque" || tipo === "toqueFim" || tipo === "toqueFora") { win.toque(tipo, valor); return }
@@ -343,7 +352,7 @@ Window {
         return nApps * casa + divisoria + (k - nApps - 1) * casa + casa / 2
     }
     function escala(k) {
-        if (fator <= 0) return 1
+        if (fator <= 0 || tablet) return 1
         const d = Math.abs(mx - centroBase(k))
         if (d >= alcance) return 1
         return 1 + (ampliacao - 1) * fator * (Math.cos(Math.PI * d / alcance) + 1) / 2

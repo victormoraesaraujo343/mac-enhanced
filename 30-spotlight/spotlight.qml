@@ -8,6 +8,7 @@ import QtQuick.Window
 import org.kde.layershell as LayerShell
 import org.kde.kirigami as Kirigami
 import org.kde.milou as Milou
+import org.kde.taskmanager as TaskManager
 import org.redrix.vidro
 
 Window {
@@ -36,6 +37,7 @@ Window {
     readonly property bool temResultados: campo.text !== "" && lista.count > 0
 
     function mostrar() {
+        pux.zerar(); deslizeToque.y = 0
         saida.stop(); campo.text = ""; lista.currentIndex = 0
         raiz.opacity = 0; raiz.scale = 0.97
         visible = true; requestActivate(); campo.forceActiveFocus(); entrada.restart()
@@ -48,16 +50,80 @@ Window {
     }
     ServicoDBus {
         nome: "org.redrix.Spotlight"
-        estado: win.visible ? "aberto|" + lista.count : "fechado"
-        onChamada: (tipo) => { if (tipo === "alternar") win.visible && !saida.running ? win.sair() : win.mostrar() }
+        estado: win.visible ? (pux.emMovimento ? "puxando|" : "aberto|") + lista.count : "fechado"
+        onChamada: (tipo, valor, texto) => {
+            if (tipo === "alternar") { if (!pux.emMovimento) win.visible && !saida.running ? win.sair() : win.mostrar() }
+            else if (tipo === "puxar") win.puxar(valor, texto)
+            else if (tipo === "puxarFim") { if (pux.puxando) pux.soltar(valor / 10000 * Screen.height) }
+        }
     }
-    onActiveChanged: if (!active && visible) sair()
+    onActiveChanged: if (!active && visible && !pux.emMovimento) sair()
+
+    // ---- deslizar para baixo na Mesa (#40) -----------------------------------------------------------
+    // O 24-gestos/gestos.py avisa todo deslize de um dedo para baixo no meio da tela ("puxar": quanto
+    // desceu, em décimos de milésimo da altura; texto = "x,y" de onde começou). Só vale se o dedo
+    // começou na Mesa, fora de qualquer janela (em cima de uma janela é rolagem do app). A busca desce
+    // e aparece acompanhando o dedo; soltando com embalo ou passando da metade, abre com o teclado pronto.
+    TaskManager.VirtualDesktopInfo { id: areasDeTrabalho }
+    TaskManager.ActivityInfo { id: atividades }
+    TaskManager.TasksModel {
+        id: janelasVisiveis
+        groupMode: TaskManager.TasksModel.GroupDisabled
+        filterByVirtualDesktop: true
+        filterByActivity: true
+        filterMinimized: true
+        virtualDesktop: areasDeTrabalho.currentDesktop
+        activity: atividades.currentActivity
+    }
+    function naMesa(texto) {
+        const [fx, fy] = String(texto).split(",").map(Number)
+        if (isNaN(fx) || isNaN(fy)) return false
+        // o touchscreen é o da tela do próprio aparelho (eDP); sem ela, a primeira
+        const telas = Qt.application.screens
+        const t = telas.find(s => s.name.startsWith("eDP")) || telas[0]
+        if (!t) return false
+        const x = t.virtualX + fx * t.width, y = t.virtualY + fy * t.height
+        for (let i = 0; i < janelasVisiveis.count; i++) {
+            const ix = janelasVisiveis.index(i, 0)
+            if (janelasVisiveis.data(ix, TaskManager.AbstractTasksModel.IsMinimized)) continue
+            const g = janelasVisiveis.data(ix, TaskManager.AbstractTasksModel.Geometry)
+            if (g && g.width > 0 && x >= g.x && x < g.x + g.width && y >= g.y && y < g.y + g.height) return false
+        }
+        return true
+    }
+    function puxar(valor, texto) {
+        if (!pux.puxando) {
+            if (visible && !pux.emMovimento) return              // já aberto
+            if (!naMesa(texto)) return                           // começou numa janela: é do app
+            saida.stop(); entrada.stop()
+            campo.text = ""; lista.currentIndex = 0
+            raiz.opacity = 0; raiz.scale = 0.94; deslizeToque.y = -60
+            visible = true
+        }
+        pux.puxar(valor / 10000 * Screen.height)
+    }
+    Puxador {
+        id: pux
+        distancia: 160
+        onProgressoChanged: if (emMovimento) {
+            const q = Math.min(1, progresso)
+            raiz.opacity = Math.min(1, progresso * 1.6)
+            raiz.scale = 0.94 + 0.06 * q
+            deslizeToque.y = -60 * (1 - q) + 40 * Math.max(0, progresso - 1)
+        }
+        onChegou: (aberto) => {
+            deslizeToque.y = 0
+            if (aberto) { win.requestActivate(); campo.forceActiveFocus() }
+            else { win.visible = false; win.releaseResources() }
+        }
+    }
     Component.onCompleted: if (!residente) mostrar()
 
     Item {
         id: raiz
         anchors.fill: parent
         transformOrigin: Item.Top
+        transform: Translate { id: deslizeToque }
 
         ParallelAnimation {
             id: entrada

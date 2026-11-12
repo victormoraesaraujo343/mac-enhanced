@@ -1,6 +1,9 @@
 #include "vidro.h"
 
 #include <KWindowEffects>
+#include <QDBusPendingReply>
+#include <QDBusPendingCallWatcher>
+#include <QDBusMessage>
 #include <QHash>
 #include <QPainterPath>
 #include <QtMath>
@@ -90,7 +93,16 @@ QRegion AreaDeVidro::regiao() const
     const qreal escala = ret.width() / qMax<qreal>(1, width());
     qreal raio = m_raio < 0 ? qMin(ret.width(), ret.height()) / 2 : m_raio * escala;
     raio = qMin(raio, qMin(ret.width(), ret.height()) / 2);
-    return QRegion(squircle(ret, raio).toFillPolygon().toPolygon());
+    QRegion r(squircle(ret, raio).toFillPolygon().toPolygon());
+    // respeita o recorte (clip) de quem contém a área: um cartão rolado para fora de uma lista não
+    // pode deixar o desfoque do KWin desenhado ali, vazio (aparecia ao deslizar o painel, #39)
+    for (const QQuickItem *p = parentItem(); p && !r.isEmpty(); p = p->parentItem()) {
+        if (!p->clip())
+            continue;
+        const QRectF c(p->mapToScene(QPointF(0, 0)), p->mapToScene(QPointF(p->width(), p->height())));
+        r &= QRegion(c.toAlignedRect());
+    }
+    return r;
 }
 
 // Retângulo de cantos contínuos (squircle, como os da Apple): o mesmo cálculo do Squircle.qml
@@ -297,4 +309,52 @@ void ServicoDBus::setNome(const QString &n)
 void ServicoDBus::mostrar(const QString &tipo, int valor, const QString &texto)
 {
     Q_EMIT chamada(tipo, valor, texto);
+}
+
+// ---- ModoTablet -----------------------------------------------------------------------------------
+ModoTablet::ModoTablet(QObject *parent)
+    : QObject(parent)
+{
+    auto bus = QDBusConnection::sessionBus();
+    const QString kwin = QStringLiteral("org.kde.KWin"), obj = QStringLiteral("/org/kde/KWin"),
+                  iface = QStringLiteral("org.kde.KWin.TabletModeManager");
+    bus.connect(kwin, obj, iface, QStringLiteral("tabletModeChanged"), this, SLOT(kwinMudou(bool)));
+    bus.connect(kwin, obj, iface, QStringLiteral("tabletModeAvailableChanged"), this, SLOT(kwinDisponivel(bool)));
+    bus.connect(QString(), QString(), QStringLiteral("org.redrix.ModoTablet"), QStringLiteral("simular"), this, SLOT(simular(int)));
+    lerKWin();
+}
+
+void ModoTablet::lerKWin()
+{
+    auto m = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin"),
+                                            QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("GetAll"));
+    m << QStringLiteral("org.kde.KWin.TabletModeManager");
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        QDBusPendingReply<QVariantMap> r = *w;
+        w->deleteLater();
+        if (r.isError())
+            return;
+        m_kwin = r.value().value(QStringLiteral("tabletMode")).toBool();
+        m_disponivel = r.value().value(QStringLiteral("tabletModeAvailable")).toBool();
+        Q_EMIT mudou();
+    });
+}
+
+void ModoTablet::kwinMudou(bool tablet)
+{
+    m_kwin = tablet;
+    Q_EMIT mudou();
+}
+
+void ModoTablet::kwinDisponivel(bool disponivel)
+{
+    m_disponivel = disponivel;
+    Q_EMIT mudou();
+}
+
+void ModoTablet::simular(int modo)
+{
+    m_simulado = modo < 0 ? -1 : (modo ? 1 : 0);
+    Q_EMIT mudou();
 }

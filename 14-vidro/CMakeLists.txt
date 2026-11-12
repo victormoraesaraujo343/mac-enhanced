@@ -15,7 +15,7 @@ qt_add_qml_module(vidro
     VERSION 1.0
     PLUGIN_TARGET vidro
     SOURCES vidro.h vidro.cpp menudbus.h menudbus.cpp
-    QML_FILES Icone.qml Squircle.qml Borda.qml Tema.qml
+    QML_FILES Icone.qml Squircle.qml Borda.qml Tema.qml Puxador.qml
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/redrix/vidro
 )
 target_link_libraries(vidro PRIVATE Qt6::Quick Qt6::Gui Qt6::DBus KF6::WindowSystem)

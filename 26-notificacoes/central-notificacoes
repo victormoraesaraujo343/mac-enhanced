@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Abre a Central de Notificações (clique na data da barra); se já estiver aberta, fecha.
+# Fica carregada no redrix-sessao (para seguir o dedo que desce do topo, #39): aí só alterna pelo DBus.
+fechar() { qdbus6 "org.redrix.$1" /Hud org.redrix.Hud.mostrar fechar 0 "" >/dev/null 2>&1; }   # painel residente
+if busctl --user status org.redrix.Notificacoes >/dev/null 2>&1; then
+  pkill -f "qml6 .*13-central-controle/central.qml"; pkill -f "qml6 .*16-barra/menu-maca.qml"; fechar Central
+  exec qdbus6 org.redrix.Notificacoes /Hud org.redrix.Hud.alternar >/dev/null
+fi
 pkill -f "qml6 .*26-notificacoes/notificacoes.qml" && exit 0
-pkill -f "qml6 .*13-central-controle/central.qml"; pkill -f "qml6 .*16-barra/menu-maca.qml"   # um painel por vez
+pkill -f "qml6 .*13-central-controle/central.qml"; pkill -f "qml6 .*16-barra/menu-maca.qml"; fechar Central   # um painel por vez
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 exec qml6 "$(dirname "$(readlink -f "$0")")/notificacoes.qml"
