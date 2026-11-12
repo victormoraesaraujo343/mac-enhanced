@@ -34,6 +34,7 @@ pkill -f central.qml; sleep 0.3
 # ilha › Som
 qdbus6 org.redrix.Ilha /Hud org.redrix.Hud.mostrar abrir 0 som; sleep 1.5
 confere "ilha abre no Som" '[[ $(secao) == "true|som" ]]' "$(secao)"
+dedo toque $((M - 246)) 63; sleep 0.5   # aba Saídas: a ilha lembra a última aba (o roteiro termina em Entradas)
 recorte mixer-ilha $((M - 398)) 0 800 420 >/dev/null
 
 # ilha aberta (px lógicos): trilhos de 729 a 948; saída em y 105, o app embaixo em y 139; mudos em 1010

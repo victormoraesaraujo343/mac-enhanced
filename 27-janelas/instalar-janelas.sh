@@ -12,6 +12,10 @@ kwriteconfig6 --file kwinrc --group Plugins --key macsimize6Enabled false
 kwriteconfig6 --file kwinrc --group Plugins --key truely-maximizedEnabled false
 "$HERE/cantos.sh"
 qdbus6 org.kde.KWin /KWin reconfigure
+# o reconfigure não recarrega um script que já está rodando: sem isto o KWin segue com o código antigo
+# (o botão verde ficava sem menu depois de os botões irem para a direita)
+qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript redrix-janelas >/dev/null 2>&1 || true
+qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || true
 REPO=$(cd "$HERE/.." && pwd); mkdir -p ~/.config/systemd/user
 sed "s|@REPO@|$REPO|g" "$HERE/menu-verde.service" > ~/.config/systemd/user/menu-verde.service
 systemctl --user daemon-reload
