@@ -623,6 +623,22 @@ Window {
             property var linhas: []          // [{t, acao, sep, sub, marcado, desativado}]
             property var sublinhas: []
             property int subIndice: -1
+            // cresce até caber o item mais longo, com limite; depois corta com reticências, como no Mac
+            property real larguraMenu: 250
+            property real larguraSub: 230
+            TextMetrics { id: medidorTexto; font.family: win.fonte; font.pixelSize: Tema.corpo }
+            TextMetrics { id: medidorRotulo; font.family: win.fonte; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold }
+            function medir(ls, minimo, maximo) {
+                let m = 0
+                for (const l of ls) {
+                    if (l.sep) continue
+                    if (l.rotulo) { medidorRotulo.text = l.rotulo; m = Math.max(m, medidorRotulo.advanceWidth + 30) }
+                    else { medidorTexto.text = l.t; m = Math.max(m, medidorTexto.advanceWidth + (l.sub ? 60 : 46)) }
+                }
+                return Math.max(minimo, Math.min(maximo, Math.ceil(m)))
+            }
+            onLinhasChanged: larguraMenu = medir(linhas, 250, 380)
+            onSublinhasChanged: larguraSub = medir(sublinhas, 230, 340)
             property var acoesDoApp: []
             property var app: null
             onAcoesDoAppChanged: if (aberto && app) montarApp()
@@ -710,7 +726,7 @@ Window {
             transformOrigin: Item.Bottom
             Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            width: 250
+            width: larguraMenu
             height: cartaoMenu.height + 8
             x: alvo ? Math.max(8, Math.min(palco.width - width - 8, alvo.mapToItem(palco, alvo.width / 2, 0).x - width / 2)) : 0
             y: alvo ? alvo.mapToItem(palco, 0, 0).y - height - 8 : 0
@@ -756,7 +772,7 @@ Window {
             Item {
                 id: sub
                 visible: menu.subIndice >= 0
-                width: 230
+                width: menu.larguraSub
                 height: colSub.height + 10
                 x: menu.x + menu.width + 4 + width > palco.width ? -width - 4 : menu.width + 4
                 y: Math.max(0, (menu.subY ?? 0) - 5)
@@ -787,7 +803,7 @@ Window {
         }
         Component {
             id: cRotulo
-            Item { Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: dados.rotulo; color: win.texto2; font.family: win.fonte; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold } }
+            Item { Text { x: 10; width: parent.width - 20; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: dados.rotulo; color: win.texto2; font.family: win.fonte; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold } }
         }
         Component {
             id: cLinha
@@ -798,7 +814,8 @@ Window {
                 color: (hl.hovered && ativa) || (dados.sub && menu.subIndice === indice) ? Tema.azulSelecao : "transparent"
                 Text { x: 10; anchors.verticalCenter: parent.verticalCenter; visible: dados.marcado === true; text: "✓"; color: win.texto; font.pixelSize: Tema.chamada }
                 Text {
-                    x: 24; anchors.verticalCenter: parent.verticalCenter
+                    x: 24; width: ln.width - 24 - (dados.sub ? 26 : 12); elide: Text.ElideRight
+                    anchors.verticalCenter: parent.verticalCenter
                     text: dados.t; color: ln.ativa ? win.texto : win.texto2
                     font.family: win.fonte; font.pixelSize: Tema.corpo
                 }

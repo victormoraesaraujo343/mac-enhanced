@@ -56,6 +56,31 @@ Window {
     }
     readonly property var maisUsados: recentes.map(id => todos.find(a => a.id === id)).filter(a => a)
 
+    // ---- seleção pelo teclado (#31) ----
+    // índice único na ordem da tela: os mais usados (uma linha de 7) e depois a lista; -1 = nada
+    // selecionado. Ao buscar, o primeiro resultado já vem selecionado (o Enter segue abrindo ele).
+    property int sel: -1
+    readonly property int nTopo: !busca && !categoria && maisUsados.length > 0 ? Math.min(7, maisUsados.length) : 0
+    readonly property int nItens: nTopo + filtrados.length
+    function itemSel() { return sel < 0 ? null : sel < nTopo ? maisUsados[sel] : filtrados[sel - nTopo] }
+    onBuscaChanged: sel = busca && filtrados.length ? 0 : -1
+    onCategoriaChanged: sel = -1
+    // setas: esquerda/direita andam um; cima/baixo mudam de linha mantendo a coluna, inclusive entre
+    // os mais usados e a lista; nas bordas a seleção para (não dá a volta)
+    function mover(tecla) {
+        if (nItens === 0) return
+        if (sel < 0) { sel = 0; return }
+        const c = 7
+        if (tecla === Qt.Key_Left) sel = Math.max(0, sel - 1)
+        else if (tecla === Qt.Key_Right) sel = Math.min(nItens - 1, sel + 1)
+        else if (tecla === Qt.Key_Down) {
+            if (sel < nTopo) sel = Math.min(nItens - 1, nTopo + sel)
+            else { const j = sel - nTopo; if (Math.floor(j / c) < Math.floor((filtrados.length - 1) / c)) sel = nTopo + Math.min(filtrados.length - 1, j + c) }
+        } else if (tecla === Qt.Key_Up) {
+            if (sel >= nTopo) { const j = sel - nTopo; if (j >= c) sel = sel - c; else if (nTopo > 0) sel = Math.min(nTopo - 1, j) }
+        }
+    }
+
     readonly property string script: Qt.resolvedUrl("apps.py").toString().replace("file://", "")
     P5S.DataSource {
         id: exec
@@ -79,7 +104,7 @@ Window {
     function sair() { if (!saida.running && win.visible) saida.start() }
     function mostrar() {
         garantia.stop(); saida.stop()
-        busca = ""; categoria = ""; podeFechar = false; atrasoFechar.restart()
+        busca = ""; categoria = ""; sel = -1; podeFechar = false; atrasoFechar.restart()
         raiz.opacity = 0; raiz.scale = 0.96
         visible = true; requestActivate(); raiz.forceActiveFocus(); entrada.restart()
         // a lista mostrada é a da memória; atualiza em segundo plano (app instalado/removido)
@@ -87,7 +112,8 @@ Window {
     }
     ServicoDBus {
         nome: "org.redrix.Apps"
-        estado: win.visible ? "aberta" : "fechada"
+        // aberta|seleção|nome do app selecionado (os testes leem a seleção das setas)
+        estado: win.visible ? "aberta|" + win.sel + "|" + (win.itemSel() ? win.itemSel().nome : "") : "fechada"
         onChamada: (tipo) => { if (tipo === "alternar") win.visible && !saida.running ? win.sair() : win.mostrar() }
     }
 
@@ -131,7 +157,8 @@ Window {
         Keys.onPressed: (ev) => {
             if (ev.key === Qt.Key_Escape) { if (win.busca || win.categoria) { win.busca = ""; win.categoria = "" } else win.sair() }
             else if (ev.key === Qt.Key_Backspace) win.busca = win.busca.slice(0, -1)
-            else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) { if (win.filtrados.length) win.abrirApp(win.filtrados[0]) }
+            else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) { const a = win.itemSel() || win.filtrados[0]; if (a) win.abrirApp(a) }
+            else if (ev.key === Qt.Key_Left || ev.key === Qt.Key_Right || ev.key === Qt.Key_Up || ev.key === Qt.Key_Down) win.mover(ev.key)
             else if (ev.text && ev.text.trim() !== "" || (ev.text === " " && win.busca)) win.busca += ev.text
             else return
             ev.accepted = true
@@ -192,12 +219,23 @@ Window {
             clip: true
             boundsBehavior: Flickable.DragOverBounds
             QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
+            // a rolagem acompanha a seleção quando ela sai da área visível (linha de 108; divisória de 19)
+            Connections {
+                target: win
+                function onSelChanged() {
+                    if (win.sel < 0) return
+                    const y = win.sel < win.nTopo ? 0 : (win.nTopo > 0 ? 108 + 19 : 0) + Math.floor((win.sel - win.nTopo) / 7) * 108
+                    if (y < rolagem.contentY) rolagem.contentY = y
+                    else if (y + 108 > rolagem.contentY + rolagem.height) rolagem.contentY = y + 108 - rolagem.height + 12
+                }
+            }
 
             Column {
                 id: conteudo
                 x: (parent.width - 7 * 115) / 2; width: 7 * 115
                 spacing: 0
                 Grid {
+                    objectName: "topo"   // o ícone sabe em que parte está (a seleção conta as duas)
                     visible: !win.busca && !win.categoria && win.maisUsados.length > 0
                     columns: 7
                     Repeater { model: win.maisUsados.slice(0, 7); delegate: icone }
@@ -224,7 +262,14 @@ Window {
             Item {
                 id: cel
                 required property var modelData
+                required property int index
                 width: 115; height: 108
+                readonly property bool selecionado: parent && (parent.objectName === "topo" ? win.sel === index : win.sel === win.nTopo + index)
+                // destaque da seleção pelo teclado; Rectangle (não Squircle): o Apps é desenhado por software
+                Rectangle {
+                    anchors.fill: parent; anchors.margins: 4; radius: 14
+                    color: Tema.realceForte; visible: cel.selecionado
+                }
                 // ícones que não são "squircle" ganham a base cinza arredondada, como no macOS 26/27
                 Item {
                     id: img

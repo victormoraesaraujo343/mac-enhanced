@@ -56,6 +56,50 @@ fi
 # o vidro precisa do desfoque e do contraste do próprio KWin
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
+# cantos da tela desligados: com a barra em cima e o Dock embaixo, encostar o mouse disparava ações por acidente (#4)
+MUDOU=0
+for k in TopLeft Top TopRight Right BottomRight Bottom BottomLeft Left; do
+  [[ $(kreadconfig6 --file kwinrc --group ElectricBorders --key $k --default None) == None ]] || MUDOU=1
+  kwriteconfig6 --file kwinrc --group ElectricBorders --key $k None
+done
+[[ $(kreadconfig6 --file kwinrc --group Effect-overview --key BorderActivate --default 9) == 9 ]] || MUDOU=1
+kwriteconfig6 --file kwinrc --group Effect-overview --key BorderActivate 9
+if [[ $MUDOU == 1 ]]; then echo "limpo: cantos da tela desligados"; fi
+# sobras de outro tema (CrimsonGlass, #10): scripts do KWin que mexem na opacidade, desligados pelo Id do metadata.json
+for d in ~/.local/share/kwin/scripts/*/; do
+  [[ -d $d ]] || continue
+  n=$(basename "$d")
+  case ${n,,} in *opacity*|*crimson*) ;; *) continue;; esac
+  ID=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["KPlugin"]["Id"])' "$d/metadata.json" 2>/dev/null || true)
+  ID=${ID:-$n}
+  if [[ $(kreadconfig6 --file kwinrc --group Plugins --key ${ID}Enabled --default true) != false ]]; then
+    kwriteconfig6 --file kwinrc --group Plugins --key ${ID}Enabled false
+    # o reconfigure não descarrega um script que já está rodando
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "$ID" >/dev/null 2>&1 || true
+    echo "limpo: script do KWin $ID (a opacidade das janelas abertas só volta ao reabrir o KWin ou relogar)"
+  fi
+done
+# o efeito better_blur_dx brigava com o blur do KWin, que é o que o vidro usa
+if [[ $(kreadconfig6 --file kwinrc --group Plugins --key better_blur_dxEnabled) == true ]]; then
+  kwriteconfig6 --file kwinrc --group Plugins --key better_blur_dxEnabled false
+  echo "limpo: efeito better_blur_dx"
+fi
+# regras por app do Kvantum (fizeram o Dolphin ficar translúcido): tira só a seção [Applications]
+KV=~/.config/Kvantum/kvantum.kvconfig
+if [[ -f $KV ]] && grep -q '^\[Applications\]' "$KV"; then
+  awk '/^\[/{skip = ($0 == "[Applications]")} !skip' "$KV" > "$KV.tmp" && mv "$KV.tmp" "$KV"
+  echo "limpo: regras de app do Kvantum"
+fi
+# perfil do Konsole com o esquema do CrimsonGlass volta ao Breeze (escuro); só mexe nos perfis ligados ao Crimson
+for p in ~/.local/share/konsole/*.profile; do
+  [[ -f $p ]] || continue
+  cur=$(sed -n 's/^ColorScheme=//p' "$p" | head -1)
+  nome=$(basename "$p"); nome=${nome,,}
+  if [[ ${cur,,} == *crimson* || ( $nome == *crimson* && -n $cur && $cur != Breeze ) ]]; then
+    sed -i 's/^ColorScheme=.*/ColorScheme=Breeze/' "$p"
+    echo "limpo: esquema do Konsole em $(basename "$p")"
+  fi
+done
 # área de trabalho limpa, como a do Mac (o backup-kde.sh guarda os widgets que havia)
 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript 'desktops().forEach(function (d) { d.widgets().forEach(function (w) { w.remove(); }); });' >/dev/null || true
 # CachyOS Hello não abre no início da sessão (continua no menu)

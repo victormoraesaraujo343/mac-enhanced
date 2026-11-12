@@ -13,13 +13,16 @@ Item {
     property var ilha: null
     property var dados: ({ wifi: {}, tailscale: { ligado: false, aparelhos: [] } })
     property int ms: -2
+    // até a primeira leitura (o tailscale status leva 1–2 s) não afirma nada: sem isto a página abria
+    // mostrando "Sem rede" e "Tailscale desligado" num aparelho conectado
+    property bool lido: false
     readonly property string script: Qt.resolvedUrl("rede.py").toString().replace("file://", "")
     readonly property var servidor: dados.tailscale.aparelhos.find(a => a.nome === ilha.config.servidor)
     P5S.DataSource {
         id: exec; engine: "executable"; interval: 8000
         connectedSources: ["python3 '" + pagina.script + "'"]
         onNewData: (f, d) => {
-            try { const j = JSON.parse(d["stdout"]); if (f.includes(" ping ")) pagina.ms = j.ms; else pagina.dados = j } catch (e) {}
+            try { const j = JSON.parse(d["stdout"]); if (f.includes(" ping ")) pagina.ms = j.ms; else { pagina.dados = j; pagina.lido = true } } catch (e) {}
             if (f.includes(" ping ")) disconnectSource(f)
         }
     }
@@ -35,8 +38,8 @@ Item {
             Column {
                 x: 12; y: 12; width: parent.width - 24; spacing: 6
                 Row { spacing: 6
-                    Icone { width: 14; height: 14; nome: pagina.dados.wifi.nome ? "wifi-high" : pagina.dados.cabo ? "plugs-connected" : "wifi-slash"; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: pagina.dados.wifi.nome || (pagina.dados.cabo ? "Cabo" : "Sem rede"); color: "white"; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold } }
+                    Icone { visible: pagina.lido; width: 14; height: 14; nome: pagina.dados.wifi.nome ? "wifi-high" : pagina.dados.cabo ? "plugs-connected" : "wifi-slash"; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: !pagina.lido ? "" : pagina.dados.wifi.nome || (pagina.dados.cabo ? "Cabo" : "Sem rede"); color: "white"; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold } }
                 Text { visible: !!pagina.dados.wifi.sinal; text: "sinal " + pagina.dados.wifi.sinal + "%"; color: ilha.secundario; font.pixelSize: Tema.subtitulo }
                 Item { width: 1; height: 6 }
                 Text { text: "↓ " + ilha.bytes(ilha.sisTaxas.rx, true); color: "white"; font.pixelSize: Tema.titulo2; font.weight: Font.Medium; font.features: { "tnum": 1 } }
@@ -45,7 +48,7 @@ Item {
         }
         Squircle {   // Tailscale
             width: parent.width - 190; height: parent.height; radius: 16; color: Tema.realceSutil
-            Text { x: 12; y: 12; text: pagina.dados.tailscale.ligado ? "Tailscale" : "Tailscale desligado"; color: ilha.secundario; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold }
+            Text { x: 12; y: 12; text: !pagina.lido || pagina.dados.tailscale.ligado ? "Tailscale" : "Tailscale desligado"; color: ilha.secundario; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold }
             Text {
                 visible: !!pagina.servidor; anchors.right: parent.right; anchors.rightMargin: 12; y: 12
                 text: pagina.servidor && !pagina.servidor.online ? "servidor desligado" : pagina.ms >= 0 ? "servidor · " + pagina.ms + " ms" : "servidor · …"
