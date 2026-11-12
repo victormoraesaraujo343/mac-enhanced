@@ -9,9 +9,12 @@ jobs:
     steps:
       - run: pacman -Syu --noconfirm --needed git qt6-declarative shellcheck python
       - uses: actions/checkout@v4
+      # no contêiner o checkout é de outro dono: sem isto o git não lista os arquivos e nada é verificado
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: QML
         run: |
           falhas=0
+          echo "$(git ls-files '*.qml' | wc -l) arquivos QML"
           while IFS= read -r q; do /usr/lib/qt6/bin/qmllint --bare "$q" || { echo "::error file=$q::erro de QML"; falhas=1; }; done < <(git ls-files '*.qml')
           exit $falhas
       - name: Shell
