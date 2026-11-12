@@ -2,6 +2,19 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.0 (12/11/2026)
+Mais iPad no Mac: painéis que seguem o dedo.
+- Deslizar o dedo para baixo do canto de cima à direita abre a Central de Controle (#38); do resto
+  do topo, a Central de Notificações (#39); no meio da Mesa, o Spotlight (#40, nunca em cima de uma
+  janela). O painel segue o dedo, um peteleco abre, soltar cedo e devagar volta.
+- Dock pelo dedo segue o dedo a 60 quadros (antes ~25 puxado devagar), termina com o embalo do
+  dedo; com o dedo não liga mais a ampliação, toque curto sempre abre (#37).
+- Pilha de Downloads: arrastar o arquivo para o navegador, o Dolphin ou a Mesa, com mouse ou dedo (#1).
+- Modo tablet (#41): aparelho dobrado deixa o Dock com ícones maiores e sem ampliação, e as pílulas
+  da barra mais largas.
+- Central de Controle e de Notificações ficam carregadas no redrix-sessao (abrem na hora).
+- Vidro: o desfoque respeita o recorte de listas roladas.
+
 ## v0.4.0 (12/11/2026)
 - Apps com as setas do teclado (#31): seleção com destaque, Enter abre, a rolagem acompanha.
 - Deslizar o dedo da borda de baixo chama o Dock recolhido (#27); tocar fora recolhe de novo.
