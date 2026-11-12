@@ -196,6 +196,17 @@ atalhos_errados() {
   done
 }
 
+# serviços de pé que subiram antes do arquivo de serviço mudar (rodam a versão anterior)
+desatualizados() {
+  local u ini arq
+  for u in $(alvos); do
+    [[ $(systemctl --user is-active "$u") == active ]] || continue
+    ini=$(systemctl --user show -p ActiveEnterTimestamp --value "$u"); [[ -n $ini ]] || continue
+    arq=$(stat -c %Y "$UD/$u" 2>/dev/null) || continue
+    (( arq > $(date -d "$ini" +%s) )) && echo "$u"
+  done
+}
+
 diferencas() {
   local nome modelo papel resto d destino f
   [[ -f $UD/macos-enhanced.target ]] || echo "macos-enhanced.target(falta)"
@@ -211,6 +222,7 @@ diferencas() {
   if [[ -d $PONTE ]]; then
     for f in ponte.py ponte.qml; do cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || echo "ponte/$f"; done
   fi
+  for f in $(desatualizados); do echo "rodando-antigo:${f%.service}"; done
 }
 
 # printf conta bytes, não letras (ã, õ desalinham): o preenchimento é feito à mão
@@ -321,6 +333,7 @@ cmd_consertar() {
       cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || { cp "$REPO/33-ponte/$f" "$PONTE/"; mudou+=("ponte/$f"); reiniciar+=(redrix-ponte-rele.service redrix-ponte-membrana.service); }
     done
   fi
+  for f in $(desatualizados); do reiniciar+=("$f"); done
   ((${#reiniciar[@]})) && systemctl --user restart $(printf '%s\n' "${reiniciar[@]}" | sort -u)
   [[ -n $quieto ]] && return 0
   ((${#mudou[@]})) && echo "atualizado: ${mudou[*]}"
@@ -370,6 +383,7 @@ cmd_instalar() {
   bash "$ATUAL/instalar-tudo.sh" >"$BASE/instalar.log" 2>&1 || { erro "o instalar-tudo.sh falhou (veja $BASE/instalar.log)"; return 1; }
   ln -sfn "$ATUAL/gerenciar/macos-enhanced" ~/.local/bin/macos-enhanced
   cmd_consertar -q
+  systemctl --user restart plasma-plasmashell.service $(alvos)
   saudavel && echo "${V}$(versao) no ar${N}; a pasta $AQUI agora é só para editar"
 }
 
