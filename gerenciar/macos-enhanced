@@ -258,8 +258,10 @@ cmd_status() {
     fi
     estado=$(systemctl --user is-active "$nome.service")
     case $papel in
-      residente|opcional|a-parte)
-        if [[ $estado == active ]]; then linha "${V}●${N}" "$rotulo" ""
+      a-parte|residente|opcional)
+        if [[ $papel == a-parte && $estado != active ]] && ! systemctl --user -q is-enabled "$nome.service" 2>/dev/null; then
+          linha "${C}○${N}" "$rotulo" "${C}desligada${N}"
+        elif [[ $estado == active ]]; then linha "${V}●${N}" "$rotulo" ""
         else linha "${R}●${N}" "$rotulo" "${R}$estado${N}"; problemas=$((problemas+1)); fi;;
       sob-demanda)
         if [[ $estado == active ]]; then linha "${V}●${N}" "$rotulo" ""; else linha "${C}○${N}" "$rotulo" "${C}sobe quando pedir${N}"; fi;;
