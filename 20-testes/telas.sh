@@ -12,8 +12,14 @@ mapfile -t TELAS < <(js 'print("R " + workspace.screens.map(s => [s.name, s.geom
 (( ${#TELAS[@]} >= 2 )) || { echo "precisa de duas telas ligadas (há ${#TELAS[@]})"; exit 2; }
 read -r N1 X1 Y1 L1 A1 <<< "${TELAS[0]}"; read -r N2 X2 Y2 L2 A2 <<< "${TELAS[1]}"
 echo "tela 1: $N1 ${L1}x$A1 em $X1,$Y1 · tela 2: $N2 ${L2}x$A2 em $X2,$Y2"
-# em que tela está a janela com este título (as peças são superfícies de camada com título próprio)
-tela_de() { js "const w = workspace.windowList().find(w => w.caption == \"$1\" && !w.deleted); print(\"R \" + (w ? w.output.name : \"nenhuma\"))"; }
+# em que tela está a superfície de camada de um processo (no KWin elas não têm título: acha pelo pid)
+tela_pid() { js "const w = workspace.stackingOrder.find(w => w.pid == ${1:-0} && !w.deleted); print(\"R \" + (w ? w.output.name : \"nenhuma\"))"; }
+pid_de() { case $1 in
+  Dock) systemctl --user show -p MainPID --value dock.service;;
+  Central) pgrep -f "central[.]qml" | head -1;;
+  Sessao) systemctl --user show -p MainPID --value redrix-sessao.service;;   # Spotlight e Apps
+esac; }
+x_pid() { js "const w = workspace.stackingOrder.find(w => w.pid == ${1:-0} && !w.deleted); print(\"R \" + (w ? Math.round(w.frameGeometry.x) : -1))"; }
 no_meio() { ir $(( $2 + $4 / 2 )) $(( $3 + $5 / 2 )); sleep 0.4; }   # no_meio nome x y l a
 liberar_dock   # minimiza as janelas abertas (devolvidas no fim)
 
@@ -27,8 +33,8 @@ foco_em() {  # leva a janela de teste para a tela e ativa
   js "const w = workspace.windowList().find(w => w.resourceClass == \"org.kde.dolphin\" && w.normalWindow); const s = workspace.screens.find(s => s.name == \"$1\"); workspace.sendClientToScreen(w, s); workspace.activeWindow = w; print(\"R ok\")" >/dev/null
   sleep 1.5
 }
-foco_em "$N2"; t=$(tela_de Dock); confere "janela ativa na tela 2 leva o Dock junto" '[[ $t == "$N2" ]]' "$t"
-foco_em "$N1"; t=$(tela_de Dock); confere "voltar para a tela 1 traz o Dock de volta" '[[ $t == "$N1" ]]' "$t"
+foco_em "$N2"; t=$(tela_pid "$(pid_de Dock)"); confere "janela ativa na tela 2 leva o Dock junto" '[[ $t == "$N2" ]]' "$t"
+foco_em "$N1"; t=$(tela_pid "$(pid_de Dock)"); confere "voltar para a tela 1 traz o Dock de volta" '[[ $t == "$N1" ]]' "$t"
 js 'workspace.windowList().filter(w => w.resourceClass == "org.kde.dolphin" && w.normalWindow).forEach(w => w.closeWindow()); print("R ok")' >/dev/null
 
 echo "== Central, Spotlight e Apps na tela do mouse"
@@ -36,21 +42,21 @@ for n in 2 1; do
   eval "nome=\$N$n; x=\$X$n; y=\$Y$n; l=\$L$n; a=\$A$n"
   no_meio "$nome" "$x" "$y" "$l" "$a"
   setsid -f central-controle >/dev/null 2>&1; sleep 1.4
-  t=$(tela_de "Central de Controle"); confere "Central com o mouse na tela $n" '[[ $t == "$nome" ]]' "$t"
+  t=$(tela_pid "$(pid_de Central)"); confere "Central com o mouse na tela $n" '[[ $t == "$nome" ]]' "$t"
   pkill -f "central[.]qml"; sleep 0.4
   spotlight >/dev/null 2>&1; sleep 1
-  t=$(tela_de Spotlight); confere "Spotlight com o mouse na tela $n" '[[ $t == "$nome" ]]' "$t"
+  t=$(tela_pid "$(pid_de Sessao)"); confere "Spotlight com o mouse na tela $n" '[[ $t == "$nome" ]]' "$t"
   spotlight >/dev/null 2>&1; sleep 0.6
   apps-mac >/dev/null 2>&1; sleep 1
-  t=$(tela_de Apps); confere "Apps com o mouse na tela $n" '[[ $t == "$nome" ]]' "$t"
+  t=$(tela_pid "$(pid_de Sessao)"); confere "Apps com o mouse na tela $n" '[[ $t == "$nome" ]]' "$t"
   apps-mac >/dev/null 2>&1; sleep 0.6
 done
 
 echo "== menu da barra da tela 2"
 # Wi-Fi fica a 177 px da borda direita da barra (no notebook, em 1379 de 1556)
 ir $(( X2 + L2 - 177 )) $(( Y2 + 12 )); clicar; sleep 1.4
-t=$(tela_de "Central de Controle"); confere "Wi-Fi da barra da tela 2 abre o menu na tela 2" '[[ $t == "$N2" ]]' "$t"
-x=$(js "const w = workspace.windowList().find(w => w.caption == \"Central de Controle\"); print(\"R \" + (w ? Math.round(w.frameGeometry.x) : -1))")
+t=$(tela_pid "$(pid_de Central)"); confere "Wi-Fi da barra da tela 2 abre o menu na tela 2" '[[ $t == "$N2" ]]' "$t"
+x=$(x_pid "$(pid_de Central)")
 confere "o menu fica embaixo do ícone (x dentro da tela 2)" '(( x >= X2 && x <= X2 + L2 ))' "$x"
 tecla 1:1 1:0; sleep 0.6
 
