@@ -561,7 +561,7 @@ Window {
         }
         if (c === "clima") {
             const quente = clima.icone === "sun" || clima.icone === "cloud-sun"
-            return { icone: clima.icone ?? "cloud", cor: quente ? "#ffd60a" : Qt.rgba(1, 1, 1, 0.85),
+            return { icone: clima.icone ?? "cloud", cor: quente ? "#ffd60a" : Tema.rotulo,
                      partes: [{ r: "", v: (clima.temp ?? "") + "°" }, { r: clima.cidade ?? "", v: "" }] }
         }
         return { partes: [] }
@@ -620,7 +620,7 @@ Window {
     P5S.DataSource { id: execGeral; engine: "executable"; onNewData: (f) => disconnectSource(f) }
     function rodarComando(cmd) { execGeral.connectSource(cmd + " #" + Date.now()) }
 
-    readonly property color laranja: "#ff9f0a"
+    readonly property color laranja: Tema.laranja
     readonly property color secundario: Qt.rgba(1, 1, 1, 0.6)
 
     // ---- componentes ------------------------------------------------------------------------------
@@ -644,8 +644,8 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 leftPadding: index > 0 ? 5 : 0
-                Text { visible: text !== ""; text: modelData.r; color: Qt.rgba(1, 1, 1, 0.5); font.pixelSize: 12; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                Text { visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95); font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: text !== ""; text: modelData.r; color: Qt.rgba(1, 1, 1, 0.5); font.pixelSize: Tema.chamada; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95); font.pixelSize: Tema.corpo; font.weight: Font.DemiBold; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }
@@ -666,7 +666,7 @@ Window {
                 color: Qt.rgba(Qt.color(ba.app.cor).r, Qt.color(ba.app.cor).g, Qt.color(ba.app.cor).b, 0.18)
                 Icone { anchors.centerIn: parent; width: 20; height: 20; nome: ba.app.icone; cor: ba.app.cor }
             }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ba.app.nome; color: "white"; font.pixelSize: 11; font.weight: Font.Medium }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ba.app.nome; color: "white"; font.pixelSize: Tema.subtitulo; font.weight: Font.Medium }
         }
         HoverHandler { id: hba }
         TapHandler { id: tba; onTapped: win.secao = ba.app.id }
@@ -677,9 +677,9 @@ Window {
         property bool marcado: false
         signal clicado()
         width: parent ? parent.width : 0; height: 26; radius: 6
-        color: him.hovered ? "#0a64d6" : "transparent"
+        color: him.hovered ? Tema.azulSelecao : "transparent"
         Icone { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 11; nome: "check"; peso: "bold"; cor: "white"; visible: im.marcado }
-        Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: im.rotulo; color: "white"; font.pixelSize: 13 }
+        Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: im.rotulo; color: "white"; font.pixelSize: Tema.corpo }
         HoverHandler { id: him }
         TapHandler { onTapped: im.clicado() }
     }
@@ -693,7 +693,7 @@ Window {
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         text: texto; color: cor
-        font.pixelSize: 13; font.weight: Font.Medium
+        font.pixelSize: Tema.corpo; font.weight: Font.Medium
     }
     // botão de ícone do topo: 28×28, glifo 12, branco 0,55 (selecionado: branco com placa 0,12)
     component BotaoTopo: Rectangle {
@@ -702,10 +702,10 @@ Window {
         property bool ligado: false
         signal clicado()
         width: 28; height: 28; radius: 14   // círculo: folga de ~8 até a curva do canto (38)
-        color: ligado ? Qt.rgba(1, 1, 1, 0.12) : hbt.hovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
+        color: ligado ? Tema.realceMedio : hbt.hovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
         scale: tbt.pressed ? 0.965 : hbt.hovered ? 1.022 : 1
         Behavior on scale { SpringAnimation { spring: 4; damping: 0.7 } }
-        Icone { anchors.centerIn: parent; width: 14; height: 14; nome: bt.glifo; peso: "bold"; cor: bt.ligado ? "white" : Qt.rgba(1, 1, 1, 0.55) }
+        Icone { anchors.centerIn: parent; width: 14; height: 14; nome: bt.glifo; peso: "bold"; cor: bt.ligado ? "white" : Tema.textoSecundario }
         HoverHandler { id: hbt }
         TapHandler { id: tbt; onTapped: bt.clicado() }
     }
@@ -776,10 +776,10 @@ Window {
         Rectangle {   // o nome (tooltip)
             visible: rd.dica && rd.p > 0.9
             width: tdica.implicitWidth + 16; height: 24; radius: 7
-            color: Qt.rgba(0.12, 0.12, 0.14, 0.96); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Qt.rgba(0.12, 0.12, 0.14, 0.96); border.width: 1; border.color: Tema.contorno
             x: rd.lado === "esq" ? -width - 6 : rd.lado === "dir" ? rd.width + 6 : (rd.width - width) / 2
             y: rd.lado === "baixo" ? rd.height + 6 : (rd.height - height) / 2
-            Text { id: tdica; anchors.centerIn: parent; text: rd.rotulo; color: "white"; font.pixelSize: 12; font.weight: Font.Medium }
+            Text { id: tdica; anchors.centerIn: parent; text: rd.rotulo; color: "white"; font.pixelSize: Tema.chamada; font.weight: Font.Medium }
         }
     }
 
@@ -851,7 +851,7 @@ Window {
                 radius: win.raio(height)
                 color: Qt.rgba(0.06, 0.06, 0.07, win.aberta || win.arrastando ? 0.92 : 0.78)
                 Behavior on color { ColorAnimation { duration: 200 } }
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                border.width: 1; border.color: Tema.contorno
             }
 
             // ---- compacta: [asa esquerda | câmera | asa direita] ----
@@ -893,12 +893,12 @@ Window {
                                 leftPadding: index > 0 ? 5 : 0
                                 Text {
                                     visible: text !== ""; text: modelData.r; color: Qt.rgba(1, 1, 1, 0.5)
-                                    font.pixelSize: 12; font.weight: Font.Medium
+                                    font.pixelSize: Tema.chamada; font.weight: Font.Medium
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
                                     visible: text !== ""; text: modelData.v; color: Qt.rgba(1, 1, 1, 0.95)
-                                    font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                                    font.pixelSize: Tema.corpo; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -956,7 +956,7 @@ Window {
                 Item {
                     anchors.fill: parent
                     visible: win.atividade === "foco"
-                    readonly property color cor: pomodoro.fase === "foco" ? "#bf5af2" : "#30d158"
+                    readonly property color cor: pomodoro.fase === "foco" ? "#bf5af2" : Tema.verde
                     Icone { x: compacta.recuo + 4; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; nome: pomodoro.fase === "foco" ? "brain" : "coffee"; cor: parent.cor }
                     MeioCompacto { esquerda: 30; direita: 60; texto: pomodoro.fase === "foco" ? "Foco" : "Pausa"; cor: parent.cor }
                     Text {
@@ -972,7 +972,7 @@ Window {
                     visible: win.atividade === "download"
                     Icone {
                         x: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14; nome: "download-simple"; cor: "#0a84ff"
+                        width: 14; height: 14; nome: "download-simple"; cor: Tema.azul
                         SequentialAnimation on y { loops: Animation.Infinite; running: dlCompacto.visible
                             NumberAnimation { from: -2; to: 2; duration: 600; easing.type: Easing.InOutSine }
                             NumberAnimation { from: 2; to: -2; duration: 600; easing.type: Easing.InOutSine } }
@@ -980,7 +980,7 @@ Window {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
                         text: { let t = 0; for (const k in win.dlTaxa) t += win.dlTaxa[k]; return win.bytes(t, true) }
-                        color: "#0a84ff"; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                        color: Tema.azul; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                     }
                     MeioCompacto { esquerda: 30; direita: 78; texto: win.dl.andamento[0]?.nome ?? "" }
                 }
@@ -999,7 +999,7 @@ Window {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
                         text: agenteCompacto.quem === "claude" ? "Claude" : "Codex"; color: win.tintas[agenteCompacto.quem]
-                        font.pixelSize: 11; font.weight: Font.DemiBold
+                        font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold
                     }
                     MeioCompacto { esquerda: 26; direita: 64; texto: "trabalhando" + (win.agentes[agenteCompacto.quem]?.projeto ? "  ·  " + win.agentes[agenteCompacto.quem].projeto : "") }
                 }
@@ -1012,7 +1012,7 @@ Window {
                     Text {
                         id: textoAviso
                         text: win.aviso?.texto ?? ""; color: "white"
-                        font.pixelSize: 11; font.weight: Font.DemiBold
+                        font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold
                         width: Math.min(implicitWidth, compacta.width - 40); elide: Text.ElideRight
                     }
                 }
@@ -1042,7 +1042,7 @@ Window {
                         x: capaPrevia.x + capaPrevia.width + 12; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - x - 50; spacing: 2
                         Text { width: parent.width; elide: Text.ElideRight; text: win.player?.track ?? ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: win.player?.artist ?? ""; color: win.secundario; font.pixelSize: 12 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: win.player?.artist ?? ""; color: win.secundario; font.pixelSize: Tema.chamada }
                     }
                     Equalizador { ilha: win; anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; height: 16; cor: win.tom; ativo: win.tocando }
                 }
@@ -1055,7 +1055,7 @@ Window {
                     Text {
                         visible: win.atividade !== ""
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: win.resumoAtividade; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold
+                        text: win.resumoAtividade; color: "white"; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold
                     }
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -1066,7 +1066,7 @@ Window {
                         }
                         Text {
                             visible: !win.cartoesProntos.length
-                            text: "Clique direito para escolher o que aparece aqui"; color: win.secundario; font.pixelSize: 12
+                            text: "Clique direito para escolher o que aparece aqui"; color: win.secundario; font.pixelSize: Tema.chamada
                         }
                     }
                 }

@@ -14,11 +14,11 @@ Item {
         anchors.fill: parent; spacing: 10
         Repeater {
             model: [ { id: "agua", t: "Água", g: "drop", cor: "#64d2ff", chave: "lembreteAgua", opcoes: [0, 30, 45, 60] },
-                     { id: "postura", t: "Postura", g: "person-simple", cor: "#ff9f0a", chave: "lembretePostura", opcoes: [0, 20, 30, 45] } ]
+                     { id: "postura", t: "Postura", g: "person-simple", cor: Tema.laranja, chave: "lembretePostura", opcoes: [0, 20, 30, 45] } ]
             delegate: Squircle {
                 id: cartao
                 required property var modelData
-                width: (parent.width - 10) / 2; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                width: (parent.width - 10) / 2; height: parent.height; radius: 16; color: Tema.realceSutil
                 Column {
                     x: 12; y: 12; width: parent.width - 24; spacing: 10
                     Row { spacing: 8
@@ -35,7 +35,7 @@ Item {
                     Row {
                         visible: modelData.id === "agua"; spacing: 10
                         Pilula { texto: "Bebi água"; corTexto: "white"; fundo: Qt.rgba(100 / 255, 210 / 255, 1, 0.3); onClicado: ilha.bebiAgua() }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: ilha.coposHoje + (ilha.coposHoje === 1 ? " copo hoje" : " copos hoje"); color: ilha.secundario; font.pixelSize: 12 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: ilha.coposHoje + (ilha.coposHoje === 1 ? " copo hoje" : " copos hoje"); color: ilha.secundario; font.pixelSize: Tema.chamada }
                     }
                 }
             }

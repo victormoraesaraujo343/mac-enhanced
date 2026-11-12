@@ -18,7 +18,7 @@ Rectangle {
     signal clicado()
     height: 28; width: tpl.implicitWidth + 24; radius: 14
     color: hpl.hovered ? Qt.lighter(fundo, 1.4) : fundo
-    Text { id: tpl; anchors.centerIn: parent; text: pl.texto; color: pl.corTexto; font.pixelSize: 12; font.weight: Font.Medium }
+    Text { id: tpl; anchors.centerIn: parent; text: pl.texto; color: pl.corTexto; font.pixelSize: Tema.chamada; font.weight: Font.Medium }
     HoverHandler { id: hpl }
     TapHandler { onTapped: pl.clicado() }
 }

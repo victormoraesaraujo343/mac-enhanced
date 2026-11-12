@@ -89,7 +89,7 @@ PlasmoidItem {
                     id: nomeApp
                     anchors.centerIn: parent
                     text: raiz.ativa ? (raiz.ativa.AppName || raiz.ativa.display || "") : ""
-                    color: raiz.cor; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Bold
+                    color: raiz.cor; font.family: Tema.fonte; font.pixelSize: Tema.corpo; font.weight: Font.Bold
                 }
             }
             Repeater {
@@ -117,7 +117,7 @@ PlasmoidItem {
                         anchors.centerIn: parent
                         text: titulo.modelData.rotulo
                         color: raiz.cor
-                        font.family: "Inter"; font.pixelSize: 13
+                        font.family: Tema.fonte; font.pixelSize: Tema.corpo
                     }
                 }
             }
@@ -176,7 +176,7 @@ PlasmoidItem {
         height: lista.height + 10
         onHeightChanged: { const a = raiz.alturas.slice(); a[nivel] = height; raiz.alturas = a }
         AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-        Squircle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.84); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.84); border.width: 1; border.color: Tema.contorno }
         Column {
             id: lista
             x: 5; y: 5; width: parent.width - 10
@@ -189,7 +189,7 @@ PlasmoidItem {
                     sourceComponent: modelData.separador ? separador : linhaMenu
                     Component {
                         id: separador
-                        Item { Rectangle { anchors.centerIn: parent; width: parent.width - 18; height: 1; color: Qt.rgba(1, 1, 1, 0.12) } }
+                        Item { Rectangle { anchors.centerIn: parent; width: parent.width - 18; height: 1; color: Tema.realceMedio } }
                     }
                     Component {
                         id: linhaMenu
@@ -198,18 +198,18 @@ PlasmoidItem {
                             radius: 7
                             readonly property bool ativo: modelData.ativo
                             readonly property bool destacado: hl.hovered && ativo
-                            color: destacado || (col.nivel === 0 && modelData.temSubmenu && raiz.subId === modelData.id && raiz.sub.length > 0) ? "#0a64d6" : "transparent"
+                            color: destacado || (col.nivel === 0 && modelData.temSubmenu && raiz.subId === modelData.id && raiz.sub.length > 0) ? Tema.azulSelecao : "transparent"
                             Text {
                                 x: 6; anchors.verticalCenter: parent.verticalCenter
                                 visible: modelData.marcado; text: modelData.tipoMarca === "radio" ? "•" : "✓"
-                                color: "white"; font.pixelSize: 12
+                                color: "white"; font.pixelSize: Tema.chamada
                             }
                             Text {
                                 x: 22; anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - x - (at.visible ? at.implicitWidth + 16 : 24); elide: Text.ElideRight
                                 text: modelData.rotulo
-                                color: ln.ativo ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, 0.35)
-                                font.family: "Inter"; font.pixelSize: 13
+                                color: ln.ativo ? Tema.texto : Qt.rgba(1, 1, 1, 0.35)
+                                font.family: Tema.fonte; font.pixelSize: Tema.corpo
                             }
                             Text {
                                 id: at
@@ -217,7 +217,7 @@ PlasmoidItem {
                                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                                 text: raiz.simbolos(modelData.atalho)
                                 color: ln.destacado ? Qt.rgba(1, 1, 1, 0.8) : Qt.rgba(1, 1, 1, 0.4)
-                                font.family: "Inter"; font.pixelSize: 13
+                                font.family: Tema.fonte; font.pixelSize: Tema.corpo
                             }
                             Icone {
                                 visible: modelData.temSubmenu

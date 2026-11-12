@@ -30,7 +30,7 @@ Window {
     // a janela só pega clique onde há balão
     AreaDeEntrada { visible: false }
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color texto: Tema.texto
     readonly property color texto2: Qt.rgba(1, 1, 1, 0.6)
 
     // Não Perturbe: a mesma conta que o applet do Plasma fazia (Globals.qml), agora aqui:
@@ -125,7 +125,7 @@ Window {
                     Squircle {
                         anchors.fill: parent; radius: 18
                         color: Qt.rgba(0.11, 0.11, 0.13, hb.hovered ? 0.88 : 0.80)
-                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                        border.width: 1; border.color: Tema.separador
                     }
                     Kirigami.Icon {
                         id: ic
@@ -142,12 +142,12 @@ Window {
                             Text {
                                 width: parent.width - 52; elide: Text.ElideRight
                                 text: balao.titulo; color: win.texto
-                                font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                                font.family: Tema.fonte; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold
                             }
                             Text {
                                 anchors.right: parent.right
                                 text: balao.trabalho ? (balao.model.percentage + "%") : "agora"
-                                color: win.texto2; font.family: "Inter"; font.pixelSize: 11
+                                color: win.texto2; font.family: Tema.fonte; font.pixelSize: Tema.subtitulo
                             }
                         }
                         Text {
@@ -155,12 +155,12 @@ Window {
                             width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                             textFormat: Text.StyledText
                             text: balao.model.body || ""
-                            color: Qt.rgba(1, 1, 1, 0.80); font.family: "Inter"; font.pixelSize: 13
+                            color: Qt.rgba(1, 1, 1, 0.80); font.family: Tema.fonte; font.pixelSize: Tema.corpo
                         }
                         Rectangle {   // trabalho (cópia, download): barra de progresso
                             visible: balao.trabalho
-                            width: parent.width; height: 5; radius: 2.5; color: Qt.rgba(1, 1, 1, 0.16)
-                            Rectangle { height: parent.height; radius: 2.5; color: "#0a84ff"; width: parent.width * (balao.model.percentage || 0) / 100 }
+                            width: parent.width; height: 5; radius: 2.5; color: Tema.realceForte
+                            Rectangle { height: parent.height; radius: 2.5; color: Tema.azul; width: parent.width * (balao.model.percentage || 0) / 100 }
                         }
                         // ações (no hover, como os botões que o Mac mostra ao passar o mouse)
                         Row {
@@ -172,7 +172,7 @@ Window {
                                     required property var modelData
                                     height: 26; width: tb.implicitWidth + 22; radius: 13
                                     color: Qt.rgba(1, 1, 1, hbt.hovered ? 0.22 : 0.13)
-                                    Text { id: tb; anchors.centerIn: parent; text: modelData.t; color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                    Text { id: tb; anchors.centerIn: parent; text: modelData.t; color: "white"; font.family: Tema.fonte; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
                                     HoverHandler { id: hbt }
                                     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: noti.invokeAction(balao.idx(), modelData.n, NM.Notifications.Close) }
                                 }

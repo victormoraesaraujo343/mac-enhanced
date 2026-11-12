@@ -20,11 +20,11 @@ Item {
         Icone { anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 28; nome: "puzzle-piece"; cor: "white" }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "App de modelo"; color: "white"; font.pixelSize: 15; font.weight: Font.DemiBold
+            text: "App de modelo"; color: "white"; font.pixelSize: Tema.titulo3; font.weight: Font.DemiBold
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Copie apps/_modelo para começar um app novo"; color: ilha ? ilha.secundario : "gray"; font.pixelSize: 12
+            text: "Copie apps/_modelo para começar um app novo"; color: ilha ? ilha.secundario : "gray"; font.pixelSize: Tema.chamada
         }
     }
 }

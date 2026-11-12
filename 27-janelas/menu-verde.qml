@@ -56,7 +56,7 @@ Window {
         exec.connectSource("sh -c \"" + k + "'Redrix: ativar janela do botão verde'; " + k + "'" + nome + "'\" #" + Date.now())
     }
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color texto: Tema.texto
     readonly property color texto2: Qt.rgba(1, 1, 1, 0.5)
 
     Item {
@@ -71,12 +71,12 @@ Window {
         visible: opacity > 0.01
         HoverHandler { id: hcartao; onHoveredChanged: if (!hovered) fechar.restart() }
         AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-        Squircle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.82); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 12; color: Qt.rgba(0.11, 0.11, 0.13, 0.82); border.width: 1; border.color: Tema.contorno }
 
         Column {
             id: col
             x: 6; y: 6; width: parent.width - 12
-            Text { x: 8; height: 22; verticalAlignment: Text.AlignVCenter; text: "Mover e Redimensionar"; color: win.texto2; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.DemiBold }
+            Text { x: 8; height: 22; verticalAlignment: Text.AlignVCenter; text: "Mover e Redimensionar"; color: win.texto2; font.family: Tema.fonte; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold }
             // metades e quartos: miniaturas da tela com a parte ocupada acesa
             Grid {
                 x: 4; columns: 4; spacing: 6
@@ -92,10 +92,10 @@ Window {
                     Rectangle {
                         required property var modelData
                         width: 46; height: 34; radius: 7
-                        color: hq.hovered ? "#0a64d6" : Qt.rgba(1, 1, 1, 0.07)
+                        color: hq.hovered ? Tema.azulSelecao : Qt.rgba(1, 1, 1, 0.07)
                         Rectangle {
                             x: 7; y: 6; width: 32; height: 22; radius: 3; color: "transparent"
-                            border.width: 1.2; border.color: Qt.rgba(1, 1, 1, 0.55)
+                            border.width: 1.2; border.color: Tema.textoSecundario
                             Rectangle {
                                 x: 2 + (parent.width - 4) * modelData.r[0]; y: 2 + (parent.height - 4) * modelData.r[1]
                                 width: (parent.width - 4) * modelData.r[2] - 1; height: (parent.height - 4) * modelData.r[3] - 1
@@ -108,7 +108,7 @@ Window {
                 }
             }
             Item { width: 1; height: 6 }
-            Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.12) }
+            Rectangle { width: parent.width; height: 1; color: Tema.realceMedio }
             Item { width: 1; height: 4 }
             Repeater {
                 model: [ { t: "Preencher", a: "Window Maximize" },
@@ -119,12 +119,12 @@ Window {
                     required property var modelData
                     width: col.width; height: modelData.sep ? 9 : 26
                     sourceComponent: modelData.sep ? sep : linha
-                    Component { id: sep; Item { Rectangle { anchors.centerIn: parent; width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.12) } } }
+                    Component { id: sep; Item { Rectangle { anchors.centerIn: parent; width: parent.width; height: 1; color: Tema.realceMedio } } }
                     Component {
                         id: linha
                         Rectangle {
-                            radius: 6; color: hl.hovered ? "#0a64d6" : "transparent"
-                            Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: win.texto; font.family: "Inter"; font.pixelSize: 13 }
+                            radius: 6; color: hl.hovered ? Tema.azulSelecao : "transparent"
+                            Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.t; color: win.texto; font.family: Tema.fonte; font.pixelSize: Tema.corpo }
                             HoverHandler { id: hl }
                             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: win.acao(modelData.a) }
                         }

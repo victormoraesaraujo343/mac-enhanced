@@ -174,7 +174,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16
                 source: /note|lap/i.test(win.outro) ? "computer-laptop" : "computer"
             }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: win.outro; color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: win.outro; color: "white"; font.family: Tema.fonte; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
         }
     }
 }

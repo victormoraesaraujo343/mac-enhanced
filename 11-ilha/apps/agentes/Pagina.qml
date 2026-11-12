@@ -30,7 +30,7 @@ Item {
                 readonly property bool ativo: d?.estado === "trabalhando"
                 readonly property color tinta: ilha.tintas[modelData]
                 width: (parent.width - 10) / 2; height: parent.height
-                radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                radius: 16; color: Tema.realceSutil
                 readonly property real precisa: col.implicitHeight + 24
                 Column {
                     id: col
@@ -43,19 +43,19 @@ Item {
                             SequentialAnimation on opacity { running: card.ativo; loops: Animation.Infinite
                                 NumberAnimation { to: 0.3; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
                         }
-                        Text { text: card.modelData === "claude" ? "Claude" : "Codex"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: card.modelData === "claude" ? "Claude" : "Codex"; color: "white"; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold }
                         Rectangle {
                             height: 16; width: chip.implicitWidth + 12; radius: 8; color: Qt.alpha(card.tinta, 0.14)
                             anchors.verticalCenter: parent.verticalCenter
                             Text { id: chip; anchors.centerIn: parent; text: card.d ? (card.ativo ? "trabalhando" : "parado") : "sem uso"; color: card.tinta; font.pixelSize: 9; font.weight: Font.DemiBold }
                         }
                     }
-                    Text { width: parent.width; elide: Text.ElideRight; text: card.d?.projeto || "—"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 12 }
+                    Text { width: parent.width; elide: Text.ElideRight; text: card.d?.projeto || "—"; color: Tema.rotulo; font.pixelSize: Tema.chamada }
                     // Claude: tokens de hoje
                     Column {
                         visible: card.modelData === "claude"; spacing: 0
                         Text { text: ilha.milhares(card.d?.tokensHoje); color: "white"; font.pixelSize: ilha.limitesClaude.length ? 17 : 22; font.weight: Font.Medium }
-                        Text { text: "tokens de saída hoje"; color: ilha.secundario; font.pixelSize: 10 }
+                        Text { text: "tokens de saída hoje"; color: ilha.secundario; font.pixelSize: Tema.nota }
                     }
                     // limites (sessão de 5 h e semana): Codex pelos logs, Claude pelo /usage
                     Repeater {
@@ -65,17 +65,17 @@ Item {
                             width: parent.width; spacing: 3
                             Item {
                                 width: parent.width; height: 14
-                                Text { text: modelData.rotulo === "5 h" ? "Sessão" : "Semana"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 10; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: modelData.rotulo === "5 h" ? "Sessão" : "Semana"; color: Tema.rotulo; font.pixelSize: Tema.nota; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                                 Text {
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     text: (modelData.reset ? "volta " + modelData.reset + "   " : "") + modelData.usado + "%"
-                                    color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+                                    color: "white"; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
                                 }
                             }
                             Rectangle {
-                                width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+                                width: parent.width; height: 4; radius: 2; color: Tema.realceMedio
                                 Rectangle { height: 4; radius: 2; width: parent.width * modelData.usado / 100
-                                            color: modelData.usado >= 95 ? "#ff453a" : modelData.usado >= 80 ? ilha.laranja : card.tinta }
+                                            color: modelData.usado >= 95 ? Tema.vermelho : modelData.usado >= 80 ? ilha.laranja : card.tinta }
                             }
                         }
                     }

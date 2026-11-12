@@ -24,7 +24,7 @@ Item {
 
     Text {
         visible: !pagina.itens.length; anchors.centerIn: parent
-        text: "Nenhum aparelho ao alcance"; color: ilha.secundario; font.pixelSize: 13
+        text: "Nenhum aparelho ao alcance"; color: ilha.secundario; font.pixelSize: Tema.corpo
     }
     Row {
         id: linha
@@ -33,7 +33,7 @@ Item {
             model: pagina.itens
             delegate: Squircle {
                 required property var modelData
-                width: 112; height: 88; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                width: 112; height: 88; radius: 16; color: Tema.realceSutil
                 readonly property int pct: modelData.bateria ?? -1
                 Item {
                     x: 12; y: 12; width: 36; height: 36
@@ -42,15 +42,15 @@ Item {
                         property real p: Math.max(0, parent.parent.pct) / 100
                         onPChanged: requestPaint()
                         onPaint: { const c = getContext("2d"); c.reset(); c.lineWidth = 3.5; c.lineCap = "round"
-                            c.strokeStyle = Qt.rgba(1, 1, 1, 0.12); c.beginPath(); c.arc(18, 18, 15, 0, 2 * Math.PI); c.stroke()
-                            c.strokeStyle = parent.parent.modelData.carregando ? "#30d158" : (p < 0.2 ? "#ff453a" : "white")
+                            c.strokeStyle = Tema.realceMedio; c.beginPath(); c.arc(18, 18, 15, 0, 2 * Math.PI); c.stroke()
+                            c.strokeStyle = parent.parent.modelData.carregando ? Tema.verde : (p < 0.2 ? Tema.vermelho : "white")
                             c.beginPath(); c.arc(18, 18, 15, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); c.stroke() }
                     }
                     Icone { anchors.centerIn: parent; width: 16; height: 16; cor: "white"
                             nome: ({ phone: "device-mobile", tablet: "device-mobile", fone: "headphones", mouse: "mouse", teclado: "keyboard", caneta: "pen" })[parent.parent.modelData.tipo] ?? "computer-tower" }
                 }
-                Text { x: 56; y: 18; text: parent.pct >= 0 ? parent.pct + "%" : "–"; color: "white"; font.pixelSize: 15; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                Text { x: 12; y: 56; width: parent.width - 24; elide: Text.ElideRight; text: parent.modelData.nome; color: ilha.secundario; font.pixelSize: 11 }
+                Text { x: 56; y: 18; text: parent.pct >= 0 ? parent.pct + "%" : "–"; color: "white"; font.pixelSize: Tema.titulo3; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+                Text { x: 12; y: 56; width: parent.width - 24; elide: Text.ElideRight; text: parent.modelData.nome; color: ilha.secundario; font.pixelSize: Tema.subtitulo }
                 Rectangle {   // fazer tocar
                     visible: parent.modelData.podeTocar === true
                     anchors.right: parent.right; anchors.rightMargin: 8; y: 8; width: 24; height: 24; radius: 12
@@ -65,13 +65,13 @@ Item {
     Column {
         visible: pagina.notificacoes.length > 0
         anchors.top: linha.bottom; anchors.topMargin: 12; width: parent.width; spacing: 4
-        Text { text: "Notificações"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold }
+        Text { text: "Notificações"; color: ilha.secundario; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold }
         Repeater {
             model: pagina.notificacoes
             delegate: Text {
                 required property var modelData
                 width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText
-                text: modelData.app + "  ·  " + (modelData.titulo || modelData.texto); color: "white"; font.pixelSize: 12
+                text: modelData.app + "  ·  " + (modelData.titulo || modelData.texto); color: "white"; font.pixelSize: Tema.chamada
             }
         }
     }

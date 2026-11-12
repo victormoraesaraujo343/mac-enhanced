@@ -29,7 +29,7 @@ Item {
             Column {
                 width: parent.width - 56 - 14 - 40; anchors.bottom: parent.bottom; spacing: 1
                 Text { width: parent.width; elide: Text.ElideRight; text: ilha.temMusica ? ilha.player.track : "Nada tocando"; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Text { width: parent.width; elide: Text.ElideRight; text: ilha.player?.artist || ilha.player?.identity || ""; color: ilha.secundario; font.pixelSize: 13 }
+                Text { width: parent.width; elide: Text.ElideRight; text: ilha.player?.artist || ilha.player?.identity || ""; color: ilha.secundario; font.pixelSize: Tema.corpo }
             }
             Equalizador { ilha: pagina.ilha; barras: 4; larg: 2.5; height: 15; cor: Qt.rgba(1, 1, 1, 0.5); ativo: ilha.tocando; anchors.bottom: parent.bottom; anchors.bottomMargin: 4 }
         }
@@ -40,8 +40,8 @@ Item {
             readonly property real dur: (ilha.player?.length ?? 0) / 1e6
             readonly property real pos: (ilha.player?.position ?? 0) / 1e6
             Timer { interval: 1000; repeat: true; running: ilha.aberta && ilha.tocando; onTriggered: ilha.player.updatePosition() }
-            Text { id: tDec; anchors.verticalCenter: parent.verticalCenter; width: 34; text: ilha.mmss(tempo.pos); color: ilha.secundario; font.pixelSize: 10; font.weight: Font.Medium; font.features: { "tnum": 1 } }
-            Text { id: tRes; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 38; horizontalAlignment: Text.AlignRight; text: "−" + ilha.mmss(tempo.dur - tempo.pos); color: ilha.secundario; font.pixelSize: 10; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+            Text { id: tDec; anchors.verticalCenter: parent.verticalCenter; width: 34; text: ilha.mmss(tempo.pos); color: ilha.secundario; font.pixelSize: Tema.nota; font.weight: Font.Medium; font.features: { "tnum": 1 } }
+            Text { id: tRes; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 38; horizontalAlignment: Text.AlignRight; text: "−" + ilha.mmss(tempo.dur - tempo.pos); color: ilha.secundario; font.pixelSize: Tema.nota; font.weight: Font.Medium; font.features: { "tnum": 1 } }
             Rectangle {
                 id: trilho
                 anchors { left: tDec.right; right: tRes.left; leftMargin: 6; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -60,9 +60,9 @@ Item {
                 width: parent.width / 5; height: 44
                 Rectangle {
                     anchors.centerIn: parent; width: 32; height: 32; radius: 16
-                    color: (ilha.player?.shuffle ?? 0) === Mpris.ShuffleStatus.On ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                    color: (ilha.player?.shuffle ?? 0) === Mpris.ShuffleStatus.On ? Tema.realceMedio : "transparent"
                     Icone { anchors.centerIn: parent; width: 16; height: 16; nome: "shuffle"
-                            cor: (ilha.player?.shuffle ?? 0) === Mpris.ShuffleStatus.On ? ilha.tom : Qt.rgba(1, 1, 1, 0.55) }
+                            cor: (ilha.player?.shuffle ?? 0) === Mpris.ShuffleStatus.On ? ilha.tom : Tema.textoSecundario }
                 }
                 TapHandler { onTapped: if (ilha.player) ilha.player.shuffle = (ilha.player.shuffle === Mpris.ShuffleStatus.On ? Mpris.ShuffleStatus.Off : Mpris.ShuffleStatus.On) }
             }
@@ -71,7 +71,7 @@ Item {
             Item { width: parent.width / 5; height: 44; Transporte { anchors.centerIn: parent; tipo: "next"; glifo: 20; onClicado: ilha.player?.Next() } }
             Item {
                 width: parent.width / 5; height: 44
-                Icone { anchors.centerIn: parent; width: 16; height: 16; nome: "speaker-high"; cor: Qt.rgba(1, 1, 1, 0.55) }
+                Icone { anchors.centerIn: parent; width: 16; height: 16; nome: "speaker-high"; cor: Tema.textoSecundario }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: (ev) => { if (ilha.player) ilha.player.volume = Math.max(0, Math.min(1, ilha.player.volume + (ev.angleDelta.y > 0 ? 0.05 : -0.05))) } }
             }
         }
@@ -91,19 +91,19 @@ Item {
             Column {   // pedido de permissão (o Vorssaint também pergunta antes de ir à internet)
                 visible: !ilha.letrasLiberadas
                 anchors.centerIn: parent; width: parent.width - 20; spacing: 10
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: ilha.secundario; font.pixelSize: 12
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: ilha.secundario; font.pixelSize: Tema.chamada
                        text: "As letras vêm do LRCLIB, na internet: o nome da música e do artista é enviado para lá." }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter; width: 150; height: 28; radius: 14
                     color: Qt.rgba(1, 1, 1, hperm.hovered ? 0.2 : 0.12)
-                    Text { anchors.centerIn: parent; text: "Mostrar letras"; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { anchors.centerIn: parent; text: "Mostrar letras"; color: "white"; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
                     HoverHandler { id: hperm }
                     TapHandler { onTapped: { ilha.config.letrasOnline = true; ilha.letraDe = ""; ilha.buscarLetra() } }
                 }
             }
             Text {
                 visible: ilha.letrasLiberadas && ilha.letra.estado !== "ok"
-                anchors.centerIn: parent; color: ilha.secundario; font.pixelSize: 12
+                anchors.centerIn: parent; color: ilha.secundario; font.pixelSize: Tema.chamada
                 text: ilha.letra.estado === "carregando" ? "Buscando a letra…" : "Letra não encontrada"
             }
             Column {   // sincronizada

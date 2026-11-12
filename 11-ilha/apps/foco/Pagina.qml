@@ -13,7 +13,7 @@ Item {
     id: pagina
     property var ilha: null
     readonly property var p: ilha.pomodoro
-    readonly property color cor: p.fase === "pausa" ? "#30d158" : "#bf5af2"
+    readonly property color cor: p.fase === "pausa" ? Tema.verde : "#bf5af2"
     readonly property real total: (p.fase === "pausa" ? p.minPausa : p.minFoco) * 60
     Row {
         anchors.centerIn: parent; spacing: 22
@@ -29,8 +29,8 @@ Item {
             }
             Column {
                 anchors.centerIn: parent
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: ilha.mmss(pagina.p.fase === "" ? pagina.p.minFoco * 60 : pagina.p.restante); color: "white"; font.pixelSize: 26; font.weight: Font.Light; font.features: { "tnum": 1 } }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pagina.p.fase === "foco" ? "foco" : pagina.p.fase === "pausa" ? "pausa" : "pronto"; color: pagina.cor; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: ilha.mmss(pagina.p.fase === "" ? pagina.p.minFoco * 60 : pagina.p.restante); color: "white"; font.pixelSize: Tema.tituloGrande; font.weight: Font.Light; font.features: { "tnum": 1 } }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pagina.p.fase === "foco" ? "foco" : pagina.p.fase === "pausa" ? "pausa" : "pronto"; color: pagina.cor; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold }
             }
         }
         Column {
@@ -40,16 +40,16 @@ Item {
                 Pilula { visible: pagina.p.fase !== ""; texto: "Pular"; corTexto: "white"; fundo: Qt.rgba(1, 1, 1, 0.08); onClicado: pagina.p.proxima() }
             }
             Row { spacing: 6
-                Text { text: "Foco"; color: ilha.secundario; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter; width: 40 }
+                Text { text: "Foco"; color: ilha.secundario; font.pixelSize: Tema.chamada; anchors.verticalCenter: parent.verticalCenter; width: 40 }
                 Repeater { model: [25, 50]; Pilula { required property int modelData; texto: modelData + " min"; corTexto: ilha.config.pomodoroFoco === modelData ? pagina.cor : "white"
                            fundo: ilha.config.pomodoroFoco === modelData ? Qt.alpha(pagina.cor, 0.18) : Qt.rgba(1, 1, 1, 0.08); onClicado: ilha.config.pomodoroFoco = modelData } }
             }
             Row { spacing: 6
-                Text { text: "Pausa"; color: ilha.secundario; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter; width: 40 }
-                Repeater { model: [5, 10]; Pilula { required property int modelData; texto: modelData + " min"; corTexto: ilha.config.pomodoroPausa === modelData ? "#30d158" : "white"
+                Text { text: "Pausa"; color: ilha.secundario; font.pixelSize: Tema.chamada; anchors.verticalCenter: parent.verticalCenter; width: 40 }
+                Repeater { model: [5, 10]; Pilula { required property int modelData; texto: modelData + " min"; corTexto: ilha.config.pomodoroPausa === modelData ? Tema.verde : "white"
                            fundo: ilha.config.pomodoroPausa === modelData ? Qt.rgba(48 / 255, 209 / 255, 88 / 255, 0.18) : Qt.rgba(1, 1, 1, 0.08); onClicado: ilha.config.pomodoroPausa = modelData } }
             }
-            Text { text: pagina.p.ciclos + (pagina.p.ciclos === 1 ? " bloco hoje" : " blocos hoje"); color: ilha.secundario; font.pixelSize: 11 }
+            Text { text: pagina.p.ciclos + (pagina.p.ciclos === 1 ? " bloco hoje" : " blocos hoje"); color: ilha.secundario; font.pixelSize: Tema.subtitulo }
         }
     }
 }

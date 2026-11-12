@@ -30,9 +30,9 @@ Window {
     LayerShell.Window.margins.left: Math.max(0, parseFloat(arg("--x=") || "4") - folga)
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color texto: Tema.texto
     readonly property color texto2: Qt.rgba(1, 1, 1, 0.45)
-    readonly property color azul: "#0a64d6"
+    readonly property color azul: Tema.azulSelecao
     readonly property color fundo: Qt.rgba(0.11, 0.11, 0.13, 0.80)
 
     // ---- comandos ------------------------------------------------------------------------------
@@ -119,7 +119,7 @@ Window {
         width: win.largura
         height: col.height + 10
         AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-        Squircle { anchors.fill: parent; radius: 12; color: win.fundo; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 12; color: win.fundo; border.width: 1; border.color: Tema.contorno }
         MouseArea { anchors.fill: parent }   // não fecha ao tocar no cartão
         Column { id: col; x: 5; y: 5; width: parent.width - 10 }
     }
@@ -131,7 +131,7 @@ Window {
         signal entrou()
         width: parent ? parent.width : 0
         height: dados.sep ? 11 : 24
-        Rectangle { visible: !!ln.dados.sep; anchors.centerIn: parent; width: parent.width - 18; height: 1; color: Qt.rgba(1, 1, 1, 0.12) }
+        Rectangle { visible: !!ln.dados.sep; anchors.centerIn: parent; width: parent.width - 18; height: 1; color: Tema.realceMedio }
         Squircle {   // concêntrico: menu de 12 com 5 de margem
             visible: !ln.dados.sep
             anchors.fill: parent; radius: 7
@@ -145,14 +145,14 @@ Window {
                 x: ln.dados.i ? 34 : 10; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - (atalho.visible ? atalho.width + 18 : 24); elide: Text.ElideRight
                 text: ln.dados.t || ""; color: ln.dados.desativado ? win.texto2 : win.texto
-                font.family: "Inter"; font.pixelSize: 13
+                font.family: Tema.fonte; font.pixelSize: Tema.corpo
             }
             Text {
                 id: atalho
                 visible: !!ln.dados.a
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                 text: ln.dados.a || ""; color: ln.marcada ? Qt.rgba(1, 1, 1, 0.75) : win.texto2
-                font.family: "Inter"; font.pixelSize: 13
+                font.family: Tema.fonte; font.pixelSize: Tema.corpo
             }
             Icone {
                 visible: !!ln.dados.sub

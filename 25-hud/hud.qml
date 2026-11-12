@@ -68,30 +68,30 @@ Window {
         Squircle {
             anchors.fill: parent; radius: 26
             color: Qt.rgba(0.10, 0.10, 0.12, 0.72)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1; border.color: Tema.separador
         }
         Icone {
             id: ic
             visible: win.tipo !== "texto"
             x: 18; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20
-            nome: win.simbolo; cor: Qt.rgba(1, 1, 1, 0.92)
+            nome: win.simbolo; cor: Tema.texto
         }
         Kirigami.Icon {
             id: iconeTexto
             visible: win.tipo === "texto" && valid   // ícone que não existe: só o texto
             x: 16; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22
-            source: win.iconeTexto; isMask: true; color: Qt.rgba(1, 1, 1, 0.92)
+            source: win.iconeTexto; isMask: true; color: Tema.texto
         }
         // barra de nível (some quando é só texto)
         Item {
             visible: win.tipo !== "texto"
             anchors { left: ic.right; leftMargin: 14; right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
             height: 6
-            Rectangle { anchors.fill: parent; radius: 3; color: Qt.rgba(1, 1, 1, 0.16) }
+            Rectangle { anchors.fill: parent; radius: 3; color: Tema.realceForte }
             Rectangle {
                 height: parent.height; radius: 3
                 width: Math.max(win.nivel > 0 ? 6 : 0, parent.width * Math.min(1, win.nivel))
-                color: win.nivel > 1 ? "#ff9f0a" : Qt.rgba(1, 1, 1, 0.92)
+                color: win.nivel > 1 ? Tema.laranja : Tema.texto
                 Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             }
         }
@@ -99,7 +99,7 @@ Window {
             visible: win.tipo === "texto"
             anchors { left: parent.left; leftMargin: iconeTexto.visible ? 50 : 20; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
             elide: Text.ElideRight; text: win.texto
-            color: Qt.rgba(1, 1, 1, 0.92); font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+            color: Tema.texto; font.family: Tema.fonte; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold
         }
     }
 }

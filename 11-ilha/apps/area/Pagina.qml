@@ -20,7 +20,7 @@ Item {
         onNewData: (f, d) => { if (f.includes(" copiar ")) { disconnectSource(f); return } try { pagina.itens = JSON.parse(d["stdout"]) } catch (e) {} }
     }
     readonly property real altura: 186
-    Text { visible: !pagina.itens.length; anchors.centerIn: parent; text: "Nada copiado ainda"; color: ilha.secundario; font.pixelSize: 13 }
+    Text { visible: !pagina.itens.length; anchors.centerIn: parent; text: "Nada copiado ainda"; color: ilha.secundario; font.pixelSize: Tema.corpo }
     ListView {
         anchors.fill: parent; clip: true; spacing: 2
         model: pagina.itens
@@ -33,12 +33,12 @@ Item {
                 x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: parent.modelData.segredo && !hl.hovered ? "••••••••••" : parent.modelData.texto.replace(/\s+/g, " ")
-                color: index === 0 ? "white" : Qt.rgba(1, 1, 1, 0.82); font.pixelSize: 13
+                color: index === 0 ? "white" : Qt.rgba(1, 1, 1, 0.82); font.pixelSize: Tema.corpo
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                 text: pagina.copiado === parent.modelData.i ? "copiado" : index === 0 ? "atual" : ""
-                color: pagina.copiado === parent.modelData.i ? "#30d158" : ilha.secundario; font.pixelSize: 11
+                color: pagina.copiado === parent.modelData.i ? Tema.verde : ilha.secundario; font.pixelSize: Tema.subtitulo
             }
             HoverHandler { id: hl }
             TapHandler { onTapped: { exec.connectSource("python3 '" + pagina.script + "' copiar " + parent.modelData.i + " #" + Date.now()); pagina.copiado = parent.modelData.i } }

@@ -30,21 +30,21 @@ Item {
                   s: "saúde · " + (ilha.sis.bat_ciclos || 0) + " ciclos" + (ilha.sis.potencia ? "  ·  " + String(ilha.sis.potencia).replace(".", ",") + " W" : ""), g: "battery-full" } ]
             Squircle {
                 required property var modelData
-                width: (parent.width - 30) / 4; height: parent.height; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                width: (parent.width - 30) / 4; height: parent.height; radius: 16; color: Tema.realceSutil
                 Column {
                     anchors { fill: parent; margins: 12 } spacing: 6
                     Row { spacing: 6
                         Icone { width: 14; height: 14; nome: modelData.g; cor: Qt.rgba(1, 1, 1, 0.7); anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: modelData.t; color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: 11; font.weight: Font.DemiBold } }
-                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.v; color: "white"; font.pixelSize: 17; font.weight: Font.Medium }
+                        Text { text: modelData.t; color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold } }
+                    Text { width: parent.width; elide: Text.ElideRight; text: modelData.v; color: "white"; font.pixelSize: Tema.titulo2; font.weight: Font.Medium }
                     Rectangle {
                         visible: modelData.p >= 0
-                        width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.12)
+                        width: parent.width; height: 4; radius: 2; color: Tema.realceMedio
                         Rectangle { height: 4; radius: 2; width: parent.width * Math.min(1, modelData.p)
-                                    color: modelData.p > 0.85 ? "#ff453a" : modelData.p > 0.6 ? ilha.laranja : "#30d158"
+                                    color: modelData.p > 0.85 ? Tema.vermelho : modelData.p > 0.6 ? ilha.laranja : Tema.verde
                                     Behavior on width { NumberAnimation { duration: 300 } } }
                     }
-                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: modelData.s; color: Qt.rgba(1, 1, 1, 0.55); font.pixelSize: 10 }
+                    Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: modelData.s; color: Tema.textoSecundario; font.pixelSize: Tema.nota }
                 }
             }
         }

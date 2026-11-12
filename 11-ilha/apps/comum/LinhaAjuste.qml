@@ -16,11 +16,11 @@ Item {
     property bool ligado: false
     signal alternado()
     width: parent ? parent.width : 0; height: 24
-    Text { anchors.verticalCenter: parent.verticalCenter; text: la.rotulo; color: "white"; font.pixelSize: 12 }
+    Text { anchors.verticalCenter: parent.verticalCenter; text: la.rotulo; color: "white"; font.pixelSize: Tema.chamada }
     Rectangle {   // interruptor do Mac
         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         width: 30; height: 18; radius: 9
-        color: la.ligado ? "#30d158" : Qt.rgba(1, 1, 1, 0.18)
+        color: la.ligado ? Tema.verde : Qt.rgba(1, 1, 1, 0.18)
         Behavior on color { ColorAnimation { duration: 150 } }
         Rectangle {
             width: 14; height: 14; radius: 7; color: "white"; y: 2

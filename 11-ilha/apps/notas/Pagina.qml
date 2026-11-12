@@ -25,9 +25,9 @@ Item {
                     required property var modelData
                     required property int index
                     height: 26; width: Math.min(130, ta.implicitWidth + 24); radius: 13
-                    color: ilha.notaAtual === index ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, hab.hovered ? 0.08 : 0.04)
+                    color: ilha.notaAtual === index ? Tema.realceForte : Qt.rgba(1, 1, 1, hab.hovered ? 0.08 : 0.04)
                     Text { id: ta; anchors.centerIn: parent; width: Math.min(110, implicitWidth); elide: Text.ElideRight
-                           text: (modelData.texto.split("\n")[0].replace(/^#+\s*/, "") || "Nota " + modelData.n); color: "white"; font.pixelSize: 11 }
+                           text: (modelData.texto.split("\n")[0].replace(/^#+\s*/, "") || "Nota " + modelData.n); color: "white"; font.pixelSize: Tema.subtitulo }
                     HoverHandler { id: hab }
                     TapHandler { onTapped: ilha.notaAtual = index; onDoubleTapped: ilha.apagarNota(index) }
                 }
@@ -41,8 +41,8 @@ Item {
         }
         Rectangle {   // Markdown: editar | ver
             anchors.right: parent.right; height: 26; width: tmd.implicitWidth + 20; radius: 13
-            color: ilha.notaPrevia ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06)
-            Text { id: tmd; anchors.centerIn: parent; text: ilha.notaPrevia ? "Editar" : "Ver Markdown"; color: "white"; font.pixelSize: 11 }
+            color: ilha.notaPrevia ? Tema.realceForte : Qt.rgba(1, 1, 1, 0.06)
+            Text { id: tmd; anchors.centerIn: parent; text: ilha.notaPrevia ? "Editar" : "Ver Markdown"; color: "white"; font.pixelSize: Tema.subtitulo }
             TapHandler { onTapped: ilha.notaPrevia = !ilha.notaPrevia }
         }
         Squircle {
@@ -56,8 +56,8 @@ Item {
                     id: editor
                     visible: !ilha.notaPrevia
                     width: rolarNota.width; height: Math.max(rolarNota.height, implicitHeight)
-                    wrapMode: TextEdit.Wrap; color: "white"; selectionColor: "#0a64d6"
-                    font.family: "Inter"; font.pixelSize: 13
+                    wrapMode: TextEdit.Wrap; color: "white"; selectionColor: Tema.azulSelecao
+                    font.family: Tema.fonte; font.pixelSize: Tema.corpo
                     text: (ilha.notas[ilha.notaAtual] || {}).texto || ""
                     onTextChanged: if (activeFocus) salvarAtraso.restart()
                     Timer { id: salvarAtraso; interval: 700; onTriggered: ilha.salvarNota(ilha.notaAtual, editor.text) }
@@ -67,7 +67,7 @@ Item {
                     id: previa
                     visible: ilha.notaPrevia
                     width: rolarNota.width; wrapMode: Text.Wrap; textFormat: Text.MarkdownText
-                    text: (ilha.notas[ilha.notaAtual] || {}).texto || ""; color: "white"; font.pixelSize: 13
+                    text: (ilha.notas[ilha.notaAtual] || {}).texto || ""; color: "white"; font.pixelSize: Tema.corpo
                 }
             }
             // a ilha precisa do teclado para escrever

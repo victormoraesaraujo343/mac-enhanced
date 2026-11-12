@@ -62,16 +62,16 @@ Item {
             visible: pagina.envio !== "escolher" && pagina.envio !== ""
             text: pagina.envio === "procurando" ? "Procurando aparelhos…" : pagina.envio === "enviando" ? "Esperando " + pagina.detalhe + " aceitar…"
                   : pagina.envio === "ok" ? "Enviado" : pagina.detalhe
-            color: pagina.envio === "erro" ? "#ff453a" : pagina.envio === "ok" ? "#30d158" : ilha.secundario; font.pixelSize: 12
+            color: pagina.envio === "erro" ? Tema.vermelho : pagina.envio === "ok" ? Tema.verde : ilha.secundario; font.pixelSize: Tema.chamada
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             visible: pagina.envio === "escolher" && !pagina.aparelhos.length
-            text: "Nenhum LocalSend aberto na rede"; color: ilha.secundario; font.pixelSize: 12
+            text: "Nenhum LocalSend aberto na rede"; color: ilha.secundario; font.pixelSize: Tema.chamada
         }
         Repeater {
             model: pagina.envio === "escolher" ? pagina.aparelhos : []
-            Pilula { required property var modelData; texto: modelData.nome; corTexto: "white"; fundo: Qt.rgba(1, 1, 1, 0.12); onClicado: pagina.enviar(modelData) }
+            Pilula { required property var modelData; texto: modelData.nome; corTexto: "white"; fundo: Tema.realceMedio; onClicado: pagina.enviar(modelData) }
         }
     }
 
@@ -90,7 +90,7 @@ Item {
             anchors.centerIn: parent; spacing: 8
             visible: ilha.modeloPrateleira.count === 0 || ilha.arrastando
             Icone { anchors.horizontalCenter: parent.horizontalCenter; width: 26; height: 26; nome: "arrow-down"; peso: "regular"; cor: Qt.rgba(1, 1, 1, 0.5) }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ilha.arrastando ? "Solte para guardar na prateleira" : "Arraste arquivos até o topo da tela"; color: ilha.secundario; font.pixelSize: 12 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: ilha.arrastando ? "Solte para guardar na prateleira" : "Arraste arquivos até o topo da tela"; color: ilha.secundario; font.pixelSize: Tema.chamada }
         }
         ListView {
             anchors.fill: parent
@@ -114,7 +114,7 @@ Item {
                         Capa { anchors.fill: parent; raio: 10; url: arq.imagem ? arq.url : ""; visible: arq.imagem; fundo: "transparent" }
                         Kirigami.Icon { anchors.fill: parent; visible: !arq.imagem; source: "text-x-generic" }
                     }
-                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: arq.nome; color: "white"; font.pixelSize: 11 }
+                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: arq.nome; color: "white"; font.pixelSize: Tema.subtitulo }
                 }
                 Item {
                     anchors.fill: parent

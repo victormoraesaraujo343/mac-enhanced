@@ -27,7 +27,7 @@ Item {
         }
         Text {
             visible: dispositivos.videoInputs.length === 0 || camera.error !== Camera.NoError
-            anchors.centerIn: parent; color: ilha.secundario; font.pixelSize: 13
+            anchors.centerIn: parent; color: ilha.secundario; font.pixelSize: Tema.corpo
             text: dispositivos.videoInputs.length === 0 ? "Nenhuma câmera" : camera.errorString
         }
     }

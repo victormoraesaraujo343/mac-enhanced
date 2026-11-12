@@ -29,8 +29,8 @@ Item {
             delegate: Rectangle {
                 required property var modelData
                 width: ta.implicitWidth + 24; height: 24; radius: 7
-                color: pagina.aba === modelData.id ? Qt.rgba(1, 1, 1, 0.16) : hta.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
-                Text { id: ta; anchors.centerIn: parent; text: modelData.t; color: "white"; font.pixelSize: 12; font.weight: pagina.aba === modelData.id ? Font.DemiBold : Font.Normal }
+                color: pagina.aba === modelData.id ? Tema.realceForte : hta.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                Text { id: ta; anchors.centerIn: parent; text: modelData.t; color: "white"; font.pixelSize: Tema.chamada; font.weight: pagina.aba === modelData.id ? Font.DemiBold : Font.Normal }
                 HoverHandler { id: hta }
                 TapHandler { onTapped: pagina.aba = modelData.id }
             }
@@ -48,7 +48,7 @@ Item {
                 spacing: 16
                 Column {   // pílula e música
                     width: (parent.width - 16) / 2; spacing: 2
-                    Text { text: "Na pílula"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                    Text { text: "Na pílula"; color: ilha.secundario; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold; bottomPadding: 4 }
                     Repeater {
                         model: ["claude", "sistema", "clima"]
                         delegate: LinhaAjuste {
@@ -71,25 +71,25 @@ Item {
                 }
                 Column {
                     width: (parent.width - 16) / 2; spacing: 2
-                    Text { text: "Cidade do clima"; color: ilha.secundario; font.pixelSize: 11; font.weight: Font.DemiBold; bottomPadding: 4 }
+                    Text { text: "Cidade do clima"; color: ilha.secundario; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold; bottomPadding: 4 }
                     Rectangle {
                         width: parent.width; height: 26; radius: 7
-                        color: Qt.rgba(1, 1, 1, 0.08); border.width: campoCidade.activeFocus ? 1 : 0; border.color: "#0a84ff"
+                        color: Qt.rgba(1, 1, 1, 0.08); border.width: campoCidade.activeFocus ? 1 : 0; border.color: Tema.azul
                         TextInput {
                             id: campoCidade
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter; clip: true
-                            color: "white"; font.pixelSize: 12; selectByMouse: true
+                            color: "white"; font.pixelSize: Tema.chamada; selectByMouse: true
                             text: ilha.config.cidade
                             onAccepted: { ilha.config.cidade = text.trim(); ilha.clima = ({}); if (text.trim()) ilha.ligarCartao("clima", true); focus = false }
-                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 12 }
+                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "ex.: São Paulo (Enter)"; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: Tema.chamada }
                         }
                     }
                     Text {
                         visible: ilha.clima.ok === false && ilha.config.cidade !== ""
                         width: parent.width; topPadding: 3; wrapMode: Text.WordWrap
                         text: "Cidade não encontrada ou sem internet."
-                        color: "#ff9f0a"; font.pixelSize: 10
+                        color: Tema.laranja; font.pixelSize: Tema.nota
                     }
                 }
             }
@@ -110,7 +110,7 @@ Item {
                         readonly property int posAtalho: ilha.atalhos.indexOf(modelData.id)
                         width: (parent.width - 16) / 2; height: 26
                         Icone { id: ic; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; nome: modelData.icone; cor: modelData.cor; opacity: parent.oculto ? 0.35 : 1 }
-                        Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.nome; color: "white"; font.pixelSize: 12; opacity: parent.oculto ? 0.45 : 1 }
+                        Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.nome; color: "white"; font.pixelSize: Tema.chamada; opacity: parent.oculto ? 0.45 : 1 }
                         Row {
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                             BotaoIcone { visible: modelData.naGrade !== false; glifo: parent.parent.oculto ? "eye-slash" : "eye"; ligado: !parent.parent.oculto; onClicado: ilha.alternarOculto(modelData.id) }
@@ -141,8 +141,8 @@ Item {
                     delegate: Item {
                         required property var modelData
                         width: (parent.width - 20) / 2; height: 20
-                        Text { text: modelData[0]; color: "white"; font.pixelSize: 11; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                        Text { anchors.right: parent.right; text: modelData[1]; color: ilha.secundario; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: modelData[0]; color: "white"; font.pixelSize: Tema.subtitulo; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                        Text { anchors.right: parent.right; text: modelData[1]; color: ilha.secundario; font.pixelSize: Tema.subtitulo; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
             }
@@ -185,11 +185,11 @@ Item {
         property string rotulo
         signal clicado()
         width: rotulo ? 34 : 24; height: 22; radius: 6
-        color: hbi.hovered ? Qt.rgba(1, 1, 1, 0.12) : (ligado ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+        color: hbi.hovered ? Tema.realceMedio : (ligado ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
         Row {
             anchors.centerIn: parent; spacing: 3
             Icone { anchors.verticalCenter: parent.verticalCenter; width: 13; height: 13; nome: bi.glifo; cor: bi.ligado ? "white" : Qt.rgba(1, 1, 1, 0.4) }
-            Text { visible: bi.rotulo !== ""; anchors.verticalCenter: parent.verticalCenter; text: bi.rotulo; color: "white"; font.pixelSize: 10; font.weight: Font.DemiBold }
+            Text { visible: bi.rotulo !== ""; anchors.verticalCenter: parent.verticalCenter; text: bi.rotulo; color: "white"; font.pixelSize: Tema.nota; font.weight: Font.DemiBold }
         }
         HoverHandler { id: hbi }
         TapHandler { onTapped: bi.clicado() }

@@ -63,8 +63,8 @@ Window {
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
     // ---- cores (HIG: rótulos e cores do sistema, modo escuro) -------------------------------------
-    readonly property color rotulo: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color rotulo2: Qt.rgba(1, 1, 1, 0.55)      // secondaryLabel
+    readonly property color rotulo: Tema.texto
+    readonly property color rotulo2: Tema.textoSecundario      // secondaryLabel
     readonly property color azul: Qt.rgba(0 / 255, 145 / 255, 255 / 255, 1)    // systemBlue (escuro)
     readonly property color indigo: Qt.rgba(109 / 255, 124 / 255, 255 / 255, 1) // Foco
     readonly property color painel: Qt.rgba(0.08, 0.08, 0.10, 0.80)
@@ -177,7 +177,7 @@ Window {
 
     // ---- componentes -----------------------------------------------------------------------------
     component Texto: Text {
-        font.family: win.fonte; font.pixelSize: 13; color: win.rotulo
+        font.family: win.fonte; font.pixelSize: Tema.corpo; color: win.rotulo
     }
     component Bloco: Squircle {
         radius: win.raioBloco
@@ -274,7 +274,7 @@ Window {
             property real local: rg.valor / 100
             readonly property bool mexendo: arr.active || tq.pressed
             readonly property real p: mexendo ? local : rg.valor / 100
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Tema.realceForte }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2; color: win.rotulo
                 width: Math.max(4, parent.width * parent.p)
@@ -356,7 +356,7 @@ Window {
                 radius: 28
                 TapHandler { onTapped: { if (win.player && win.player.canRaise) { win.player.Raise(); win.sair() } } }
                 // capa concêntrica com o bloco: 28 − 14 de folga
-                Capa { x: 14; y: 14; width: 40; height: 40; raio: 14; url: win.player?.artUrl ?? ""; fundo: Qt.rgba(1, 1, 1, 0.10) }
+                Capa { x: 14; y: 14; width: 40; height: 40; raio: 14; url: win.player?.artUrl ?? ""; fundo: Tema.realce }
                 Texto {
                     x: 12; y: 70; width: parent.width - 24; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                     text: win.player?.track || "Não Reproduzindo"; font.weight: Font.DemiBold
@@ -486,7 +486,7 @@ Window {
             Squircle {
                 anchors.fill: parent; radius: 15
                 color: win.editando ? win.azul : Qt.rgba(0.10, 0.10, 0.12, hEditar.hovered ? 0.90 : 0.80)
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                border.width: 1; border.color: Tema.contorno
                 Behavior on color { ColorAnimation { duration: 160 } }
             }
             Texto { id: tEditar; anchors.centerIn: parent; text: win.editando ? "Concluído" : "Editar Controles" }
@@ -578,8 +578,8 @@ Window {
                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: cab.alternar() }
             }
         }
-        component Secao: Texto { x: 4; height: 24; verticalAlignment: Text.AlignVCenter; font.pixelSize: 11; font.weight: Font.DemiBold; color: win.rotulo2 }
-        component Divisor: Item { width: parent ? parent.width : 0; height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 8; height: 1; color: Qt.rgba(1, 1, 1, 0.10) } }
+        component Secao: Texto { x: 4; height: 24; verticalAlignment: Text.AlignVCenter; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold; color: win.rotulo2 }
+        component Divisor: Item { width: parent ? parent.width : 0; height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 8; height: 1; color: Tema.realce } }
         // concêntrica com o cartão: 28 de canto com 12 de margem (menus da barra: 14 com 12 -> 6)
         component LinhaMenu: Squircle {
             id: lm
@@ -590,7 +590,7 @@ Window {
             property string extra          // ícone à direita (cadeado, check)
             signal clicado()
             width: parent ? parent.width : 0; height: 34; radius: win.modoMenu ? 6 : 16
-            color: hlm.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+            color: hlm.hovered ? Tema.realce : "transparent"
             Rectangle {
                 visible: lm.icone !== ""
                 x: 4; anchors.verticalCenter: parent.verticalCenter
@@ -602,7 +602,7 @@ Window {
                 x: lm.icone !== "" ? 40 : 6; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - 30
                 Texto { width: parent.width; elide: Text.ElideRight; text: lm.texto }
-                Texto { visible: lm.detalheTexto !== ""; width: parent.width; elide: Text.ElideRight; text: lm.detalheTexto; font.pixelSize: 11; color: win.rotulo2 }
+                Texto { visible: lm.detalheTexto !== ""; width: parent.width; elide: Text.ElideRight; text: lm.detalheTexto; font.pixelSize: Tema.subtitulo; color: win.rotulo2 }
             }
             Simbolo { visible: lm.extra !== ""; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; nome: lm.extra; cor: win.rotulo2
                       peso: lm.extra === "check" || lm.extra === "plus" ? "bold" : "fill" }   // no fill, check/plus viram quadrados
@@ -693,8 +693,8 @@ Window {
                             required property var modelData
                             spacing: 4
                             Circulo { anchors.horizontalCenter: parent.horizontalCenter; lado: 36; icone: modelData.i; ligado: modelData.on; corLigado: "black"; onClicado: modelData.f() }
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.pixelSize: 11 }
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.on ? "Ativado" : "Desativado"; font.pixelSize: 10; color: win.rotulo2 }
+                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.pixelSize: Tema.subtitulo }
+                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.on ? "Ativado" : "Desativado"; font.pixelSize: Tema.nota; color: win.rotulo2 }
                         }
                     }
                 }
@@ -784,7 +784,7 @@ Window {
                                 x: 40; y: 4; height: 18; width: pctApp.x - x - 6
                                 Texto {
                                     id: tnApp
-                                    width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; font.pixelSize: 12
+                                    width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; font.pixelSize: Tema.chamada
                                     text: (app.modelData.properties["application.name"] || app.modelData.name)
                                           + (linhaApp.podeMover && linhaApp.destino ? "  ·  " + Aparelhos.nome(linhaApp.destino) : "")
                                     color: app.modelData.muted ? win.rotulo2 : win.rotulo
@@ -794,8 +794,8 @@ Window {
                             Texto {
                                 id: pctApp
                                 anchors.right: mudoApp.left; anchors.rightMargin: 8; y: 5
-                                text: linhaApp.mostrado + "%"; font.pixelSize: 11; font.features: { "tnum": 1 }
-                                color: linhaApp.mostrado > 100 ? "#ff9f0a" : win.rotulo2
+                                text: linhaApp.mostrado + "%"; font.pixelSize: Tema.subtitulo; font.features: { "tnum": 1 }
+                                color: linhaApp.mostrado > 100 ? Tema.laranja : win.rotulo2
                             }
                             Item {   // trilho 0–150%; acima de 100% fica laranja (reforço)
                                 id: trilhoApp
@@ -803,11 +803,11 @@ Window {
                                 readonly property bool mexendo: arrApp.active || tqApp.pressed
                                 readonly property real p: linhaApp.mostrado / 150
                                 opacity: app.modelData.muted ? 0.4 : 1
-                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Tema.realceForte }
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2
                                     width: Math.max(4, parent.width * parent.p)
-                                    color: linhaApp.mostrado > 100 ? "#ff9f0a" : win.rotulo
+                                    color: linhaApp.mostrado > 100 ? Tema.laranja : win.rotulo
                                 }
                                 Rectangle { x: parent.width * 100 / 150 - 0.5; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 8; color: Qt.rgba(1, 1, 1, 0.35) }
                                 function em(x) {
@@ -840,7 +840,7 @@ Window {
                                     readonly property bool atual: linhaApp.destino === modelData
                                     height: 24; radius: 12; width: tdApp.implicitWidth + 20
                                     color: atual ? win.azul : Qt.rgba(1, 1, 1, hdApp.hovered ? 0.18 : 0.10)
-                                    Texto { id: tdApp; anchors.centerIn: parent; font.pixelSize: 11; text: Aparelhos.nome(modelData) }
+                                    Texto { id: tdApp; anchors.centerIn: parent; font.pixelSize: Tema.subtitulo; text: Aparelhos.nome(modelData) }
                                     HoverHandler { id: hdApp }
                                     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { app.modelData.deviceIndex = modelData.index; som.movendo = null } }
                                 }

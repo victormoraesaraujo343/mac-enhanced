@@ -34,9 +34,9 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorNone
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
 
-    readonly property color rotulo: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color rotulo2: Qt.rgba(1, 1, 1, 0.55)
-    readonly property color separador: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color rotulo: Tema.texto
+    readonly property color rotulo2: Tema.textoSecundario
+    readonly property color separador: Tema.separador
     readonly property string fonte: "Inter"
 
     property var todos: []
@@ -153,13 +153,13 @@ Window {
             x: 61; anchors.verticalCenter: voltar.verticalCenter
             width: parent.width - x - 160; elide: Text.ElideRight
             text: win.busca ? win.busca : (win.categoria || "Aplicativos")
-            font.pixelSize: 26; font.weight: Font.Normal
-            color: win.busca ? win.rotulo : Qt.rgba(1, 1, 1, 0.85)
+            font.pixelSize: Tema.tituloGrande; font.weight: Font.Normal
+            color: win.busca ? win.rotulo : Tema.rotulo
         }
         Texto {
             anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: voltar.verticalCenter
             visible: !win.busca
-            text: "Digite para buscar"; font.pixelSize: 12; color: win.rotulo2
+            text: "Digite para buscar"; font.pixelSize: Tema.chamada; color: win.rotulo2
         }
         Rectangle { id: linha1; x: 19; y: 56; width: parent.width - 38; height: 1; color: win.separador }
 
@@ -175,7 +175,7 @@ Window {
                 height: 25; width: tp.implicitWidth + 16; radius: 8
                 color: win.categoria === modelData ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, hp.hovered ? 0.14 : 0.08)
                 Behavior on color { ColorAnimation { duration: 120 } }
-                Texto { id: tp; anchors.centerIn: parent; text: modelData; font.pixelSize: 15; color: Qt.rgba(1, 1, 1, 0.80) }
+                Texto { id: tp; anchors.centerIn: parent; text: modelData; font.pixelSize: Tema.titulo3; color: Qt.rgba(1, 1, 1, 0.80) }
                 HoverHandler { id: hp }
                 TapHandler { onTapped: win.categoria = (win.categoria === modelData ? "" : modelData) }
             }
@@ -212,7 +212,7 @@ Window {
                 Texto {
                     visible: win.carregado && win.filtrados.length === 0
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 60
-                    text: "Nenhum app encontrado"; font.pixelSize: 15; color: win.rotulo2
+                    text: "Nenhum app encontrado"; font.pixelSize: Tema.titulo3; color: win.rotulo2
                 }
             }
         }

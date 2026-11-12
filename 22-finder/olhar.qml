@@ -60,7 +60,7 @@ Window {
         opacity: 0; scale: 0.96
 
         AreaDeVidro { anchors.fill: parent; raio: 16; contraste: true }
-        Squircle { anchors.fill: parent; radius: 16; color: Qt.rgba(0.10, 0.10, 0.12, 0.86); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 16; color: Qt.rgba(0.10, 0.10, 0.12, 0.86); border.width: 1; border.color: Tema.contorno }
 
         // barra de cima: arrastar move a janela (como a barra do Quick Look)
         Item {
@@ -77,14 +77,14 @@ Window {
             Text {
                 anchors.centerIn: parent; width: parent.width - 360; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle
                 text: (win.info.nome ?? "") + (win.arquivos.length > 1 ? "   " + (win.atual + 1) + " de " + win.arquivos.length : "")
-                color: Qt.rgba(1, 1, 1, 0.92); font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                color: Tema.texto; font.family: Tema.fonte; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold
             }
             Rectangle {   // "Abrir com …"
                 visible: (win.info.app ?? "") !== ""
                 anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                 width: ta.implicitWidth + 24; height: 28; radius: 14
                 color: Qt.rgba(1, 1, 1, ha.hovered ? 0.18 : 0.10)
-                Text { id: ta; anchors.centerIn: parent; text: "Abrir com " + (win.info.app ?? ""); color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                Text { id: ta; anchors.centerIn: parent; text: "Abrir com " + (win.info.app ?? ""); color: "white"; font.family: Tema.fonte; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
                 HoverHandler { id: ha }
                 TapHandler { onTapped: win.abrirNoApp() }
             }
@@ -134,7 +134,7 @@ Window {
                 anchors.fill: parent; visible: win.info.tipo === "texto"
                 TextArea {
                     readOnly: true; text: win.info.texto ?? ""; wrapMode: TextEdit.Wrap
-                    color: Qt.rgba(1, 1, 1, 0.9); font.family: "monospace"; font.pixelSize: 13
+                    color: Qt.rgba(1, 1, 1, 0.9); font.family: "monospace"; font.pixelSize: Tema.corpo
                     background: null
                 }
             }
@@ -142,8 +142,8 @@ Window {
                 anchors.centerIn: parent; spacing: 10
                 visible: win.info.tipo === "outro" || win.info.tipo === "pasta"
                 Kirigami.Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 200; height: 200; source: win.info.tipo === "pasta" ? "folder" : (win.info.icone ?? ""); fallback: "text-x-generic" }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.info.nome ?? ""; color: "white"; font.family: "Inter"; font.pixelSize: 17; font.weight: Font.DemiBold }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: [win.info.tamanho, "Modificado em " + (win.info.data ?? "")].filter(x => x).join("  ·  "); color: Qt.rgba(1, 1, 1, 0.6); font.family: "Inter"; font.pixelSize: 13 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.info.nome ?? ""; color: "white"; font.family: Tema.fonte; font.pixelSize: Tema.titulo2; font.weight: Font.DemiBold }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: [win.info.tamanho, "Modificado em " + (win.info.data ?? "")].filter(x => x).join("  ·  "); color: Qt.rgba(1, 1, 1, 0.6); font.family: Tema.fonte; font.pixelSize: Tema.corpo }
             }
         }
     }

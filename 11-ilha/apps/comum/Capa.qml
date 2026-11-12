@@ -23,7 +23,7 @@ Item {
     readonly property bool pronta: img.status === Image.Ready
     Squircle {
         anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta
-        Icone { visible: cp.iconeVazio !== ""; anchors.centerIn: parent; width: parent.width * 0.5; height: width; nome: cp.iconeVazio; cor: Qt.rgba(1, 1, 1, 0.55) }
+        Icone { visible: cp.iconeVazio !== ""; anchors.centerIn: parent; width: parent.width * 0.5; height: width; nome: cp.iconeVazio; cor: Tema.textoSecundario }
     }
     // a máscara só existe com a imagem carregada: trocar de capa (o KDE Connect troca o arquivo a
     // cada vídeo) não deixa o efeito ler uma textura vazia ("No QSGTexture…", que derrubava a ilha)

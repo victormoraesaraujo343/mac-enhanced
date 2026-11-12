@@ -20,8 +20,8 @@ Window {
     title: "Forçar Encerrar Aplicativos"
     width: 420; height: 440
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color texto2: Qt.rgba(1, 1, 1, 0.55)
+    readonly property color texto: Tema.texto
+    readonly property color texto2: Tema.textoSecundario
 
     TaskManager.TasksModel {
         id: tarefas
@@ -63,14 +63,14 @@ Window {
     Item {
         anchors.fill: parent
         AreaDeVidro { anchors.fill: parent; raio: 14; contraste: true }
-        Squircle { anchors.fill: parent; radius: 14; color: Qt.rgba(0.11, 0.11, 0.13, 0.9); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        Squircle { anchors.fill: parent; radius: 14; color: Qt.rgba(0.11, 0.11, 0.13, 0.9); border.width: 1; border.color: Tema.contorno }
         DragHandler { target: null; onActiveChanged: if (active) win.startSystemMove() }
 
-        Text { x: 20; y: 16; text: "Forçar Encerrar Aplicativos"; color: win.texto; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.Bold }
+        Text { x: 20; y: 16; text: "Forçar Encerrar Aplicativos"; color: win.texto; font.family: Tema.fonte; font.pixelSize: Tema.titulo3; font.weight: Font.Bold }
         Text {
             x: 20; y: 40; width: parent.width - 40; wrapMode: Text.WordWrap
             text: "Se um app não estiver respondendo, selecione-o e clique em Forçar Encerrar."
-            color: win.texto2; font.family: "Inter"; font.pixelSize: 12
+            color: win.texto2; font.family: Tema.fonte; font.pixelSize: Tema.chamada
         }
         Rectangle {
             x: 16; y: 76; width: parent.width - 32; height: parent.height - 76 - 96; radius: 8
@@ -83,13 +83,13 @@ Window {
                     required property int index
                     required property var model
                     width: lista.width; height: 32; radius: 6
-                    color: win.escolhido === index ? "#0a64d6" : "transparent"
+                    color: win.escolhido === index ? Tema.azulSelecao : "transparent"
                     Kirigami.Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; source: model.decoration }
                     Text {
                         x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 46; elide: Text.ElideRight
                         text: (model.AppName || model.display) + (model.IsDemandingAttention ? "  (não está respondendo)" : "")
-                        color: model.IsDemandingAttention && win.escolhido !== index ? "#ff453a" : win.texto
-                        font.family: "Inter"; font.pixelSize: 13
+                        color: model.IsDemandingAttention && win.escolhido !== index ? Tema.vermelho : win.texto
+                        font.family: Tema.fonte; font.pixelSize: Tema.corpo
                     }
                     TapHandler { onTapped: win.escolhido = index; onDoubleTapped: { win.escolhido = index; win.pedirForcar() } }
                 }
@@ -120,11 +120,11 @@ Window {
         MouseArea { anchors.fill: parent }
         Squircle {
             anchors.centerIn: parent; width: 300; height: 170; radius: 14
-            color: Qt.rgba(0.16, 0.16, 0.18, 1); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Qt.rgba(0.16, 0.16, 0.18, 1); border.width: 1; border.color: Tema.contorno
             Column {
                 x: 18; y: 18; width: parent.width - 36; spacing: 8
-                Text { width: parent.width; wrapMode: Text.WordWrap; text: "Deseja forçar o encerramento de “" + (win.confirmar?.nome ?? "") + "”?"; color: win.texto; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Bold }
-                Text { width: parent.width; wrapMode: Text.WordWrap; text: "Você perderá todas as alterações não salvas."; color: win.texto2; font.family: "Inter"; font.pixelSize: 12 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; text: "Deseja forçar o encerramento de “" + (win.confirmar?.nome ?? "") + "”?"; color: win.texto; font.family: Tema.fonte; font.pixelSize: Tema.corpo; font.weight: Font.Bold }
+                Text { width: parent.width; wrapMode: Text.WordWrap; text: "Você perderá todas as alterações não salvas."; color: win.texto2; font.family: Tema.fonte; font.pixelSize: Tema.chamada }
             }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; spacing: 8
@@ -142,8 +142,8 @@ Window {
         signal clicado()
         width: tb.implicitWidth + 24; height: 28; radius: 7
         opacity: ativo ? 1 : 0.4
-        color: azul ? (hb.hovered ? "#1a74e6" : "#0a64d6") : Qt.rgba(1, 1, 1, hb.hovered ? 0.18 : 0.11)
-        Text { id: tb; anchors.centerIn: parent; text: b.texto; color: "white"; font.family: "Inter"; font.pixelSize: 13 }
+        color: azul ? (hb.hovered ? "#1a74e6" : Tema.azulSelecao) : Qt.rgba(1, 1, 1, hb.hovered ? 0.18 : 0.11)
+        Text { id: tb; anchors.centerIn: parent; text: b.texto; color: "white"; font.family: Tema.fonte; font.pixelSize: Tema.corpo }
         HoverHandler { id: hb }
         TapHandler { enabled: b.ativo; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: b.clicado() }
     }

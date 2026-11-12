@@ -36,8 +36,8 @@ Window {
     readonly property real ampliacao: 1.45   // escala máxima sob o mouse
     readonly property real alcance: 3 * casa // até onde a ampliação chega nos vizinhos
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color texto2: Qt.rgba(1, 1, 1, 0.55)
+    readonly property color texto: Tema.texto
+    readonly property color texto2: Tema.textoSecundario
     readonly property color cartao: Qt.rgba(0.11, 0.11, 0.13, 0.82)
     readonly property string fonte: "Inter"
 
@@ -303,7 +303,7 @@ Window {
             Squircle {
                 anchors.fill: parent; radius: win.fundoRaio
                 color: Qt.rgba(0.10, 0.10, 0.12, 0.55)
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                border.width: 1; border.color: Tema.contorno
             }
         }
 
@@ -349,13 +349,13 @@ Window {
                         height: 20; width: Math.max(20, tsel.implicitWidth + 10); radius: 10
                         color: "#ff3b30"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.15)
                         Text { id: tsel; anchors.centerIn: parent; text: (app.selo?.n ?? 0) > 99 ? "99+" : String(app.selo?.n ?? 0)
-                               color: "white"; font.family: win.fonte; font.pixelSize: 12; font.weight: Font.DemiBold }
+                               color: "white"; font.family: win.fonte; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
                     }
                     Rectangle {
                         visible: (app.selo?.p ?? -1) >= 0
                         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
                         width: win.icone * app.s * 0.8; height: 6; radius: 3; color: Qt.rgba(0, 0, 0, 0.5)
-                        Rectangle { height: parent.height; radius: 3; color: "#0a84ff"; width: parent.width * Math.max(0, Math.min(1, app.selo?.p ?? 0)) }
+                        Rectangle { height: parent.height; radius: 3; color: Tema.azul; width: parent.width * Math.max(0, Math.min(1, app.selo?.p ?? 0)) }
                     }
                     Rectangle {   // ponto de app aberto
                         visible: app.aberto
@@ -493,7 +493,7 @@ Window {
                 visible: win.removendo
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.top; anchors.bottomMargin: 6
                 width: tr.implicitWidth + 20; height: 24; radius: 12; color: Qt.rgba(0.14, 0.14, 0.16, 0.92)
-                Text { id: tr; anchors.centerIn: parent; text: "Remover"; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
+                Text { id: tr; anchors.centerIn: parent; text: "Remover"; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.corpo }
             }
         }
         // durante o arrasto a janela inteira recebe o ponteiro (o ícone pode sair do Dock)
@@ -520,7 +520,7 @@ Window {
             HoverHandler { id: hprev; onHoveredChanged: if (!hovered) previa.sair(); else fechar.stop() }
             AreaDeEntrada { anchors.fill: parent; visible: previa.visible }
             AreaDeVidro { anchors.fill: parent; raio: 16; contraste: true }
-            Squircle { anchors.fill: parent; radius: 16; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            Squircle { anchors.fill: parent; radius: 16; color: win.cartao; border.width: 1; border.color: Tema.contorno }
             Column {   // uma janela por linha
                 id: linhaPrev
                 x: 10; y: 10; spacing: 6
@@ -558,7 +558,7 @@ Window {
                         Text {
                             visible: !miniatura.aoVivo
                             x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42 - 34; elide: Text.ElideRight
-                            text: miniatura.titulo; color: win.texto; font.family: win.fonte; font.pixelSize: 13
+                            text: miniatura.titulo; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.corpo
                         }
                         HoverHandler { id: hmin }
                         TapHandler {
@@ -599,10 +599,10 @@ Window {
             Behavior on opacity { NumberAnimation { duration: 120 } }
             height: 24; radius: 12; width: tn.implicitWidth + 22
             color: Qt.rgba(0.14, 0.14, 0.16, 0.92)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+            border.width: 1; border.color: Tema.separador
             x: alvo ? alvo.mapToItem(palco, alvo.width / 2, 0).x - width / 2 : 0
             y: alvo ? alvo.mapToItem(palco, 0, 0).y + win.icone - win.icone * (alvo.s ?? 1) - height - 12 : 0
-            Text { id: tn; anchors.centerIn: parent; text: nome.rotulo; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
+            Text { id: tn; anchors.centerIn: parent; text: nome.rotulo; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.corpo }
         }
 
         // ---- menu de contexto (cartão escuro com seta para o ícone) ----------------------------------
@@ -716,7 +716,7 @@ Window {
                 width: parent.width
                 height: colMenu.height + 10
                 AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Tema.contorno }
                 Column {
                     id: colMenu
                     x: 5; y: 5; width: parent.width - 10
@@ -752,7 +752,7 @@ Window {
                 y: Math.max(0, (menu.subY ?? 0) - 5)
                 AreaDeEntrada { anchors.fill: parent }
                 AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Tema.contorno }
                 Column {
                     id: colSub
                     x: 5; y: 5; width: parent.width - 10
@@ -773,11 +773,11 @@ Window {
         }
         Component {
             id: cSep
-            Item { Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Qt.rgba(1, 1, 1, 0.12) } }
+            Item { Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Tema.realceMedio } }
         }
         Component {
             id: cRotulo
-            Item { Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: dados.rotulo; color: win.texto2; font.family: win.fonte; font.pixelSize: 11; font.weight: Font.DemiBold } }
+            Item { Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: dados.rotulo; color: win.texto2; font.family: win.fonte; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold } }
         }
         Component {
             id: cLinha
@@ -785,12 +785,12 @@ Window {
                 id: ln
                 radius: 7   // concêntrica: menu de 12 com 5 de margem
                 readonly property bool ativa: !dados.desativado
-                color: (hl.hovered && ativa) || (dados.sub && menu.subIndice === indice) ? "#0a64d6" : "transparent"
-                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; visible: dados.marcado === true; text: "✓"; color: win.texto; font.pixelSize: 12 }
+                color: (hl.hovered && ativa) || (dados.sub && menu.subIndice === indice) ? Tema.azulSelecao : "transparent"
+                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; visible: dados.marcado === true; text: "✓"; color: win.texto; font.pixelSize: Tema.chamada }
                 Text {
                     x: 24; anchors.verticalCenter: parent.verticalCenter
                     text: dados.t; color: ln.ativa ? win.texto : win.texto2
-                    font.family: win.fonte; font.pixelSize: 13
+                    font.family: win.fonte; font.pixelSize: Tema.corpo
                 }
                 Icone { visible: !!dados.sub; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; nome: "caret-right"; peso: "bold"; cor: win.texto2 }
                 HoverHandler {
@@ -821,13 +821,13 @@ Window {
             width: 300; height: colConf.height + 32
             AreaDeEntrada { anchors.fill: parent }
             AreaDeVidro { anchors.fill: parent; raio: 20; contraste: true }
-            Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Tema.contorno }
             Column {
                 id: colConf
                 x: 16; y: 16; width: parent.width - 32; spacing: 10
                 Icone { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; nome: "trash"; cor: win.texto }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Tem certeza de que deseja apagar permanentemente os itens do Lixo?"; color: win.texto; font.family: win.fonte; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Não é possível desfazer esta ação."; color: win.texto2; font.family: win.fonte; font.pixelSize: 11 }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Tem certeza de que deseja apagar permanentemente os itens do Lixo?"; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold }
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Não é possível desfazer esta ação."; color: win.texto2; font.family: win.fonte; font.pixelSize: Tema.subtitulo }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
                     Repeater {
@@ -835,8 +835,8 @@ Window {
                         Rectangle {
                             required property var modelData
                             width: 128; height: 30; radius: 15
-                            color: modelData.ok ? "#0a64d6" : Qt.rgba(1, 1, 1, hb.hovered ? 0.18 : 0.12)
-                            Text { anchors.centerIn: parent; text: modelData.t; color: "white"; font.family: win.fonte; font.pixelSize: 13 }
+                            color: modelData.ok ? Tema.azulSelecao : Qt.rgba(1, 1, 1, hb.hovered ? 0.18 : 0.12)
+                            Text { anchors.centerIn: parent; text: modelData.t; color: "white"; font.family: win.fonte; font.pixelSize: Tema.corpo }
                             HoverHandler { id: hb }
                             TapHandler { onTapped: { confirmar.aberta = false; if (modelData.ok) win.rodar("ktrash6 --empty") } }
                         }
@@ -886,19 +886,19 @@ Window {
                     Rectangle {   // abrir a pasta: círculo escuro com a seta
                         visible: !!modelData.abrirPasta
                         anchors.fill: parent; anchors.margins: 1; radius: width / 2; antialiasing: true
-                        color: folha.sobre ? "#0a64d6" : Qt.rgba(0.13, 0.15, 0.18, 0.92); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22)
-                        Icone { anchors.centerIn: parent; width: 30; height: 30; nome: "arrow-bend-up-right"; peso: "bold"; cor: Qt.rgba(1, 1, 1, 0.85) }
+                        color: folha.sobre ? Tema.azulSelecao : Qt.rgba(0.13, 0.15, 0.18, 0.92); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22)
+                        Icone { anchors.centerIn: parent; width: 30; height: 30; nome: "arrow-bend-up-right"; peso: "bold"; cor: Tema.rotulo }
                     }
                     Rectangle {
                         anchors.right: parent.left; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
                         height: 30; radius: 7; width: Math.min(280, tl.implicitWidth + 26)
-                        color: folha.sobre ? "#0a64d6" : Qt.rgba(0.13, 0.15, 0.18, 0.9)
+                        color: folha.sobre ? Tema.azulSelecao : Qt.rgba(0.13, 0.15, 0.18, 0.9)
                         border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.6)
                         // gira com o leque: desenhado em dobro para o texto continuar legível
                         antialiasing: true
                         layer.enabled: true; layer.smooth: true; layer.mipmap: true
                         layer.textureSize: Qt.size(width * 2, height * 2)
-                        Text { id: tl; anchors.centerIn: parent; width: Math.min(254, implicitWidth); elide: Text.ElideMiddle; text: folha.modelData.nome; color: Qt.rgba(1, 1, 1, 0.92); font.family: win.fonte; font.pixelSize: 14 }
+                        Text { id: tl; anchors.centerIn: parent; width: Math.min(254, implicitWidth); elide: Text.ElideMiddle; text: folha.modelData.nome; color: Tema.texto; font.family: win.fonte; font.pixelSize: 14 }
                     }
                     HoverHandler { id: hfolha }
                     TapHandler { onTapped: folha.abrir() }
@@ -913,19 +913,19 @@ Window {
                 x: pilha.alvo ? Math.max(8, Math.min(pilha.width - width - 8, pilha.alvo.mapToItem(pilha, pilha.alvo.width / 2, 0).x - width / 2)) : 0
                 y: pilha.height - win.fundoAltura - win.margemBaixo - height - 12
                 AreaDeVidro { anchors.fill: parent; raio: 20; contraste: true }
-                Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
-                Text { x: 16; y: 14; text: "Downloads"; color: win.texto; font.family: win.fonte; font.pixelSize: 13; font.weight: Font.DemiBold }
+                Squircle { anchors.fill: parent; radius: 20; color: win.cartao; border.width: 1; border.color: Tema.contorno }
+                Text { x: 16; y: 14; text: "Downloads"; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold }
                 Text {
                     visible: win.downloadsItens.length === 0
                     x: 0; y: 40; width: parent.width; height: 60
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                    text: "Nenhum item"; color: win.texto2; font.family: win.fonte; font.pixelSize: 13
+                    text: "Nenhum item"; color: win.texto2; font.family: win.fonte; font.pixelSize: Tema.corpo
                 }
                 // rodapé como o do Mac ("Abrir no Finder")
                 Squircle {
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 8; x: 8; width: parent.width - 16; height: 26; radius: 12   // concêntrico: pilha de 20 com 8 de margem
-                    color: habrir.hovered ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-                    Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "Abrir no Dolphin"; color: win.texto; font.family: win.fonte; font.pixelSize: 13 }
+                    color: habrir.hovered ? Tema.realce : "transparent"
+                    Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "Abrir no Dolphin"; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.corpo }
                     HoverHandler { id: habrir }
                     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { pilha.aberta = false; win.rodar("dolphin --new-window ~/Downloads") } }
                 }
@@ -938,7 +938,7 @@ Window {
                             width: 96; height: 104
                             Image { x: 24; y: 6; width: 48; height: 48; visible: modelData.imagem; source: modelData.imagem ? modelData.url : ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(96, 96) }
                             Kirigami.Icon { x: 24; y: 6; width: 48; height: 48; visible: !modelData.imagem; source: modelData.icone; fallback: "text-x-generic" }
-                            Text { x: 4; y: 60; width: 88; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; maximumLineCount: 2; wrapMode: Text.Wrap; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: 11 }
+                            Text { x: 4; y: 60; width: 88; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; maximumLineCount: 2; wrapMode: Text.Wrap; text: modelData.nome; color: win.texto; font.family: win.fonte; font.pixelSize: Tema.subtitulo }
                             TapHandler { onTapped: { pilha.aberta = false; win.rodar("xdg-open " + win.citar(modelData.url)) } }
                         }
                     }

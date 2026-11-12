@@ -29,10 +29,10 @@ Window {
     LayerShell.Window.margins.right: 0
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
-    readonly property color texto2: Qt.rgba(1, 1, 1, 0.55)
+    readonly property color texto: Tema.texto
+    readonly property color texto2: Tema.textoSecundario
     readonly property color cartao: Qt.rgba(0.11, 0.11, 0.13, 0.78)
-    readonly property color vermelho: "#ff453a"
+    readonly property color vermelho: Tema.vermelho
 
     // ---- dados -------------------------------------------------------------------------------
     readonly property string pasta: Qt.resolvedUrl(".").toString().replace("file://", "")
@@ -94,7 +94,7 @@ Window {
         Squircle { anchors.fill: parent; radius: parent.raio; color: win.cartao; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09) }
         Item { id: dentro; anchors.fill: parent }
     }
-    component Texto: Text { font.family: "Inter"; font.pixelSize: 13; color: win.texto }
+    component Texto: Text { font.family: Tema.fonte; font.pixelSize: Tema.corpo; color: win.texto }
 
     // fora dos cartões: fecha
     MouseArea { anchors.fill: parent; onClicked: win.sair() }
@@ -120,12 +120,12 @@ Window {
             Item {
                 width: parent.width; height: 26
                 visible: win.grupos.length > 0
-                Texto { x: 6; anchors.verticalCenter: parent.verticalCenter; text: "Notificações"; font.pixelSize: 15; font.weight: Font.Bold }
+                Texto { x: 6; anchors.verticalCenter: parent.verticalCenter; text: "Notificações"; font.pixelSize: Tema.titulo3; font.weight: Font.Bold }
                 Rectangle {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     width: tl.implicitWidth + 20; height: 24; radius: 12
                     color: Qt.rgba(0.11, 0.11, 0.13, hlim.hovered ? 0.9 : 0.7)
-                    Texto { id: tl; anchors.centerIn: parent; text: win.expandido ? "Mostrar Menos" : "Limpar Tudo"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Texto { id: tl; anchors.centerIn: parent; text: win.expandido ? "Mostrar Menos" : "Limpar Tudo"; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
                     HoverHandler { id: hlim }
                     TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: win.expandido ? (win.expandido = "") : win.limpar("") }
                 }
@@ -178,7 +178,7 @@ Window {
                                     Item {
                                         width: parent.width; height: 18
                                         Texto { width: parent.width - 60; elide: Text.ElideRight; text: not.modelData.titulo || not.modelData.app; font.weight: Font.DemiBold }
-                                        Texto { anchors.right: parent.right; text: win.quando(not.modelData.hora); color: win.texto2; font.pixelSize: 11 }
+                                        Texto { anchors.right: parent.right; text: win.quando(not.modelData.hora); color: win.texto2; font.pixelSize: Tema.subtitulo }
                                     }
                                     Texto { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; text: not.modelData.corpo; color: Qt.rgba(1, 1, 1, 0.78) }
                                 }
@@ -220,10 +220,10 @@ Window {
                     readonly property date hoje: new Date(win.agora)
                     Column {
                         x: 16; y: 14; spacing: 0
-                        Texto { text: Qt.locale().toString(diaW.hoje, "dddd").toUpperCase(); color: win.vermelho; font.pixelSize: 12; font.weight: Font.Bold }
+                        Texto { text: Qt.locale().toString(diaW.hoje, "dddd").toUpperCase(); color: win.vermelho; font.pixelSize: Tema.chamada; font.weight: Font.Bold }
                         Texto { text: diaW.hoje.getDate(); font.pixelSize: 44; font.weight: Font.Light }
                     }
-                    Texto { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: "Nenhum evento hoje"; color: win.texto2; font.pixelSize: 12 }
+                    Texto { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: "Nenhum evento hoje"; color: win.texto2; font.pixelSize: Tema.chamada }
                     TapHandler { onTapped: { win.rodar("kalendar || merkuro-calendar || korganizer"); win.sair() } }
                 }
                 // Bateria: anel com a porcentagem
@@ -240,13 +240,13 @@ Window {
                             onPaint: {
                                 const c = getContext("2d"); c.reset(); c.lineWidth = 8; c.lineCap = "round"
                                 c.strokeStyle = Qt.rgba(1, 1, 1, 0.14); c.beginPath(); c.arc(42, 42, 36, 0, 2 * Math.PI); c.stroke()
-                                c.strokeStyle = win.bat.tem === false ? (win.bat.disco >= 90 ? "#ff453a" : "#30d158") : win.bat.pct <= 20 && !win.bat.tomada ? "#ff453a" : "#30d158"
+                                c.strokeStyle = win.bat.tem === false ? (win.bat.disco >= 90 ? Tema.vermelho : Tema.verde) : win.bat.pct <= 20 && !win.bat.tomada ? Tema.vermelho : Tema.verde
                                 c.beginPath(); c.arc(42, 42, 36, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); c.stroke()
                             }
                         }
                         Icone { anchors.centerIn: parent; width: 26; height: 26; nome: win.bat.tem === false ? "hard-drive" : win.bat.tomada ? "lightning" : "laptop"; cor: win.texto }
                     }
-                    Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: (win.bat.tem === false ? win.bat.disco : win.bat.pct) + "%"; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: (win.bat.tem === false ? win.bat.disco : win.bat.pct) + "%"; font.pixelSize: Tema.titulo2; font.weight: Font.DemiBold }
                 }
             }
             // Calendário do mês (médio)
@@ -257,13 +257,13 @@ Window {
                 readonly property date hoje: new Date(win.agora)
                 readonly property int primeiro: new Date(hoje.getFullYear(), hoje.getMonth(), 1).getDay()
                 readonly property int dias: new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
-                Texto { x: 16; y: 13; text: Qt.locale().toString(mes.hoje, "MMMM").toUpperCase(); color: win.vermelho; font.pixelSize: 12; font.weight: Font.Bold }
+                Texto { x: 16; y: 13; text: Qt.locale().toString(mes.hoje, "MMMM").toUpperCase(); color: win.vermelho; font.pixelSize: Tema.chamada; font.weight: Font.Bold }
                 Grid {
                     id: gradeMes
                     x: 12; y: 35; columns: 7; columnSpacing: 0; rowSpacing: 0
                     Repeater {
                         model: ["D", "S", "T", "Q", "Q", "S", "S"]
-                        Texto { required property string modelData; width: (coluna.width - 24) / 7; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: win.texto2; font.pixelSize: 10; font.weight: Font.DemiBold }
+                        Texto { required property string modelData; width: (coluna.width - 24) / 7; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: win.texto2; font.pixelSize: Tema.nota; font.weight: Font.DemiBold }
                     }
                     Repeater {
                         model: 42
@@ -275,7 +275,7 @@ Window {
                             visible: index < Math.ceil((mes.primeiro + mes.dias) / 7) * 7
                             Rectangle { anchors.centerIn: parent; width: 20; height: 20; radius: 10; color: win.vermelho; visible: parent.eHoje }
                             Texto {
-                                anchors.centerIn: parent; font.pixelSize: 11
+                                anchors.centerIn: parent; font.pixelSize: Tema.subtitulo
                                 text: parent.dia >= 1 && parent.dia <= mes.dias ? parent.dia : ""
                                 font.weight: parent.eHoje ? Font.Bold : Font.Normal
                             }
@@ -287,7 +287,7 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: te.implicitWidth + 28; height: 28; radius: 14
                 color: Qt.rgba(0.11, 0.11, 0.13, hed.hovered ? 0.9 : 0.7)
-                Texto { id: te; anchors.centerIn: parent; text: "Editar Widgets"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                Texto { id: te; anchors.centerIn: parent; text: "Editar Widgets"; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold }
                 HoverHandler { id: hed }
                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { win.rodar("qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.toggleWidgetExplorer"); win.sair() } }
             }

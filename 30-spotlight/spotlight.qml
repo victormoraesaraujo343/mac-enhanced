@@ -26,7 +26,7 @@ Window {
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
     AreaDeEntrada { visible: false }
 
-    readonly property color texto: Qt.rgba(1, 1, 1, 0.92)
+    readonly property color texto: Tema.texto
     readonly property color texto2: Qt.rgba(1, 1, 1, 0.5)
     readonly property real alturaBarra: 54
 
@@ -82,7 +82,7 @@ Window {
             Squircle {
                 anchors.fill: parent; radius: win.temResultados ? 22 : height / 2
                 color: Qt.rgba(0.09, 0.09, 0.11, 0.86)
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                border.width: 1; border.color: Tema.contorno
             }
 
             // ---- barra de busca ----
@@ -92,7 +92,7 @@ Window {
                 TextInput {
                     id: campo
                     x: 54; width: parent.width - 54 - 20; anchors.verticalCenter: parent.verticalCenter
-                    color: win.texto; font.family: "Inter"; font.pixelSize: 22
+                    color: win.texto; font.family: Tema.fonte; font.pixelSize: Tema.titulo1
                     selectByMouse: true; clip: true
                     onTextChanged: lista.currentIndex = 0
                     Text {
@@ -125,14 +125,14 @@ Window {
                 section.delegate: Text {
                     required property string section
                     leftPadding: 12; topPadding: 8; bottomPadding: 3
-                    text: section; color: win.texto2; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.DemiBold
+                    text: section; color: win.texto2; font.family: Tema.fonte; font.pixelSize: Tema.subtitulo; font.weight: Font.DemiBold
                 }
                 delegate: Squircle {   // concêntrico: cartão de 22 com 8 de margem
                     id: linha
                     required property int index
                     required property var model
                     width: lista.width; height: 38; radius: 14
-                    color: ListView.isCurrentItem ? "#0a64d6" : hl.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+                    color: ListView.isCurrentItem ? Tema.azulSelecao : hl.hovered ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
                     Kirigami.Icon {
                         id: ic
                         x: 10; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24
@@ -141,14 +141,14 @@ Window {
                     Text {
                         x: 44; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - x - sub.implicitWidth - 24; elide: Text.ElideRight
-                        text: linha.model.display ?? ""; color: win.texto; font.family: "Inter"; font.pixelSize: 14
+                        text: linha.model.display ?? ""; color: win.texto; font.family: Tema.fonte; font.pixelSize: 14
                     }
                     Text {
                         id: sub
                         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, parent.width * 0.4); elide: Text.ElideMiddle
                         text: linha.model.subtext ?? ""; color: linha.ListView.isCurrentItem ? Qt.rgba(1, 1, 1, 0.75) : win.texto2
-                        font.family: "Inter"; font.pixelSize: 12
+                        font.family: Tema.fonte; font.pixelSize: Tema.chamada
                     }
                     HoverHandler { id: hl }
                     TapHandler { onTapped: win.abrir(linha.index) }

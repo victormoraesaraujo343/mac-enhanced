@@ -15,7 +15,7 @@ Item {
     property var ilha: null
     property bool entradas: false     // aba
     readonly property real altura: Math.min(320, 34 + lista.contentHeight)
-    readonly property color secundario: ilha ? ilha.secundario : Qt.rgba(1, 1, 1, 0.55)
+    readonly property color secundario: ilha ? ilha.secundario : Tema.textoSecundario
 
     Vol.SinkModel { id: mSaidas }
     Vol.SourceModel { id: mEntradas }
@@ -87,7 +87,7 @@ Item {
         Rectangle {
             visible: lv.aparelho
             x: 0; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26; radius: 13
-            color: lv.obj.default ? "#0a84ff" : Qt.rgba(1, 1, 1, hic.hovered ? 0.2 : 0.12)
+            color: lv.obj.default ? Tema.azul : Qt.rgba(1, 1, 1, hic.hovered ? 0.2 : 0.12)
             Behavior on color { ColorAnimation { duration: 160 } }
             Icone { anchors.centerIn: parent; width: 14; height: 14; nome: lv.simbolo; cor: "white" }
             HoverHandler { id: hic }
@@ -107,7 +107,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - (seta.visible ? 14 : 0)); elide: Text.ElideRight
                 text: lv.nome; color: lv.aparelho || !lv.obj.muted ? "white" : pagina.secundario
-                font.pixelSize: 12; font.weight: lv.aparelho ? Font.DemiBold : Font.Normal
+                font.pixelSize: Tema.chamada; font.weight: lv.aparelho ? Font.DemiBold : Font.Normal
             }
             Icone { id: seta; visible: lv.podeMover; x: tn.width + 4; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; nome: "caret-down"; peso: "bold"; cor: pagina.secundario }
             HoverHandler { id: hn; enabled: lv.podeMover; cursorShape: Qt.PointingHandCursor }
@@ -119,11 +119,11 @@ Item {
             readonly property bool mexendo: arr.active || tq.pressed
             readonly property real p: lv.mostrado / lv.maximo
             opacity: lv.obj.muted ? 0.4 : 1
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.16) }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Tema.realceForte }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter; height: 4; radius: 2
                 width: Math.max(4, parent.width * Math.min(1, parent.p))
-                color: lv.mostrado > 100 ? "#ff9f0a" : "white"
+                color: lv.mostrado > 100 ? Tema.laranja : "white"
             }
             Rectangle {   // marca dos 100%
                 visible: lv.maximo > 100
@@ -144,8 +144,8 @@ Item {
             id: pct
             x: mudo.x - width - 8; width: 34; anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignRight
-            text: lv.mostrado + "%"; font.pixelSize: 11; font.features: { "tnum": 1 }
-            color: lv.mostrado > 100 ? "#ff9f0a" : pagina.secundario
+            text: lv.mostrado + "%"; font.pixelSize: Tema.subtitulo; font.features: { "tnum": 1 }
+            color: lv.mostrado > 100 ? Tema.laranja : pagina.secundario
         }
         Rectangle {
             id: mudo
@@ -172,11 +172,11 @@ Item {
                 required property var modelData
                 readonly property bool atual: pagina.entradas === modelData.e
                 height: 24; radius: 12; width: ta.implicitWidth + 22
-                color: atual ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, ha.hovered ? 0.08 : 0)
+                color: atual ? Tema.realceForte : Qt.rgba(1, 1, 1, ha.hovered ? 0.08 : 0)
                 Text {
                     id: ta; anchors.centerIn: parent
                     text: modelData.t + (modelData.n > 1 ? "  " + modelData.n : "")
-                    color: parent.atual ? "white" : pagina.secundario; font.pixelSize: 12; font.weight: Font.DemiBold
+                    color: parent.atual ? "white" : pagina.secundario; font.pixelSize: Tema.chamada; font.weight: Font.DemiBold
                 }
                 HoverHandler { id: ha }
                 TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { pagina.entradas = modelData.e; lista.contentY = 0 } }
@@ -199,7 +199,7 @@ Item {
                     id: grupo
                     required property var modelData
                     readonly property var apps: pagina.appsDe(modelData)
-                    width: grupos.width; radius: 16; color: Qt.rgba(1, 1, 1, 0.065)
+                    width: grupos.width; radius: 16; color: Tema.realceSutil
                     height: col.implicitHeight + 8
                     property var movendo: null       // app com a escolha de aparelho aberta
                     Column {
@@ -231,7 +231,7 @@ Item {
                                             height: 24; radius: 12; width: td.implicitWidth + 32
                                             color: Qt.rgba(1, 1, 1, hd.hovered ? 0.18 : 0.10)
                                             Icone { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 11; nome: pagina.simbolo(modelData); cor: "white" }
-                                            Text { id: td; x: 24; anchors.verticalCenter: parent.verticalCenter; text: pagina.nomeAparelho(modelData); color: "white"; font.pixelSize: 11 }
+                                            Text { id: td; x: 24; anchors.verticalCenter: parent.verticalCenter; text: pagina.nomeAparelho(modelData); color: "white"; font.pixelSize: Tema.subtitulo }
                                             HoverHandler { id: hd }
                                             TapHandler {
                                                 gesturePolicy: TapHandler.ReleaseWithinBounds
