@@ -14,6 +14,8 @@
 # Versões instaladas em ~/.local/share/macos-enhanced/versoes; "atual" aponta para a que roda.
 # O que é só deste PC: ~/.config/macos-enhanced/maquina.conf (CANAL=estavel|teste, PAPEL_DE_PAREDE).
 set -uo pipefail
+# mensagens do diff e datas do systemctl em inglês (o status lê as duas); UTF-8 para contar letras acentuadas
+export LC_ALL=C.UTF-8
 EU=$(readlink -f "${BASH_SOURCE[0]}")
 AQUI=$(cd "$(dirname "$EU")/.." && pwd)
 BASE=~/.local/share/macos-enhanced

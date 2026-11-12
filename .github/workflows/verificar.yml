@@ -1,0 +1,32 @@
+# A cada push e PR: QML sem erro de sintaxe, shell e Python que compilam, shellcheck nos erros
+# graves e a lista de peças (gerenciar/unidades.conf) apontando para arquivos que existem.
+name: verificar
+on: [push, pull_request]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed git qt6-declarative shellcheck python
+      - uses: actions/checkout@v4
+      - name: QML
+        run: |
+          falhas=0
+          while IFS= read -r q; do /usr/lib/qt6/bin/qmllint --bare "$q" || { echo "::error file=$q::erro de QML"; falhas=1; }; done < <(git ls-files '*.qml')
+          exit $falhas
+      - name: Shell
+        run: |
+          falhas=0
+          for s in $(git ls-files '*.sh') gerenciar/macos-enhanced; do bash -n "$s" || falhas=1; done
+          shellcheck -S error $(git ls-files '*.sh') gerenciar/macos-enhanced || falhas=1
+          exit $falhas
+      - name: Python
+        run: python -m py_compile $(git ls-files '*.py')
+      - name: Peças
+        run: |
+          falhas=0
+          while read -r nome modelo papel resto; do
+            [[ -z $nome || $nome == \#* ]] && continue
+            [[ -f $modelo ]] || { echo "::error::unidades.conf: $modelo não existe"; falhas=1; }
+          done < gerenciar/unidades.conf
+          exit $falhas
