@@ -25,8 +25,11 @@ o próprio tema diz em que estado está.
 - **Um comando:** `macos-enhanced status | reiniciar | consertar | atualizar | voltar |
   diagnosticar | desinstalar`.
 - **Um grupo de serviços:** `macos-enhanced.target` responde pelo tema inteiro, na ordem certa.
-- **Um pacote do pacman** (todos os PCs são CachyOS): o tema instalado em `/usr`, separado do
-  repositório; atualizar e voltar vêm do próprio pacman.
+- **Versões instaladas, separadas do repositório:** cada versão em
+  `~/.local/share/macos-enhanced/versoes/<versão>` e o link `atual` apontando para a que roda.
+  Atualizar é baixar e virar o link; voltar é virar de volta. Sem sudo, igual em todo PC. (Um
+  pacote do pacman foi descartado: pediria senha a cada atualização e a maior parte do tema é
+  configuração do usuário, que o pacman não faz.)
 - **Uma fonte das medidas do Mac:** cores, vidro, cantos, espaços e animações num arquivo só,
   tudo relativo à escala da tela.
 - **Testes que barram antes do PC:** verificação de QML e shell no GitHub, suítes sem
@@ -44,11 +47,13 @@ o próprio tema diz em que estado está.
 - [x] Perfil da máquina com o papel de parede; o instalador do tema respeita
 - [x] Versões marcadas (`v0.1.0`) e `CHANGELOG.md`
 
-### 2. Pacote
-- [ ] `PKGBUILD` a partir da tag: tema em `/usr/share/macos-enhanced`, serviços em
-      `/usr/lib/systemd/user`, widgets e script do KWin nos caminhos do sistema, vidro compilado
-- [ ] `macos-enhanced atualizar` e `voltar`
-- [ ] Login e regra dos gestos dentro do pacote
+### 2. Versões instaladas
+- [x] `macos-enhanced instalar`: o PC passa a rodar de `~/.local/share/macos-enhanced/atual`
+- [x] `macos-enhanced atualizar`: baixa a versão do canal, aplica só as peças que mudaram,
+      confere se tudo subiu e volta sozinho se não subiu
+- [x] `macos-enhanced voltar` e `versoes`
+- [x] `macos-enhanced desenvolver`: roda direto da pasta do repositório para editar e ver na hora
+- [x] Canais no perfil da máquina: `CANAL=estavel` (tags) ou `teste` (o main)
 
 ### 3. Qualidade
 - [ ] Arquivo único de medidas usado por todas as peças
@@ -58,8 +63,8 @@ o próprio tema diz em que estado está.
 - [ ] Conferência com prints depois de atualizar
 
 ### 4. Acabamento
-- [ ] Canais de teste e estável
-- [ ] `macos-enhanced diagnosticar` e `desinstalar`
+- [x] Canais de teste e estável
+- [x] `macos-enhanced diagnosticar` e `desinstalar`
 - [ ] Toque e gestos acertados no notebook
 
 ## Pronto quando

@@ -1,24 +1,163 @@
 #!/usr/bin/env bash
-# macos-enhanced: estado, reinício e conserto do tema instalado neste PC.
-#   macos-enhanced            mesmo que status
-#   macos-enhanced status     versão, serviços e o que está instalado diferente do repositório
-#   macos-enhanced reiniciar  barra de cima e tema inteiro, numa vez só (ou: reiniciar dock|ilha|barra|...)
-#   macos-enhanced consertar  reinstala os serviços e peças do repositório e liga só o que deve
-#   macos-enhanced versao
-# A lista das peças fica em unidades.conf, ao lado deste arquivo.
+# macos-enhanced: instala, atualiza, volta, confere e reinicia o tema deste PC (sem sudo).
+#   macos-enhanced                     mesmo que status
+#   macos-enhanced status              versão, serviços e o que está instalado diferente do esperado
+#   macos-enhanced reiniciar [peça]    barra de cima e tema inteiro na ordem certa (ou: dock, ilha, barra...)
+#   macos-enhanced consertar           reinstala o que está diferente e liga só o que deve
+#   macos-enhanced atualizar [versão]  baixa a versão nova do canal, aplica só o que mudou e confere
+#   macos-enhanced voltar              volta para a versão anterior
+#   macos-enhanced desenvolver [pasta] roda direto de uma pasta do repositório (para editar e ver na hora)
+#   macos-enhanced instalar [versão]   passa este PC para as versões instaladas (a primeira vez)
+#   macos-enhanced versoes             versões disponíveis e instaladas
+#   macos-enhanced diagnosticar        junta estado, logs e um print num arquivo para abrir issue
+#   macos-enhanced desinstalar         desliga o tema e devolve o KDE de antes
+# Versões instaladas em ~/.local/share/macos-enhanced/versoes; "atual" aponta para a que roda.
+# O que é só deste PC: ~/.config/macos-enhanced/maquina.conf (CANAL=estavel|teste, PAPEL_DE_PAREDE).
 set -uo pipefail
 EU=$(readlink -f "${BASH_SOURCE[0]}")
-REPO=$(cd "$(dirname "$EU")/.." && pwd)
-CONF="$REPO/gerenciar/unidades.conf"
+AQUI=$(cd "$(dirname "$EU")/.." && pwd)
+BASE=~/.local/share/macos-enhanced
+FONTE=$BASE/fonte.git
+VERSOES=$BASE/versoes
+ATUAL=$BASE/atual
+PERFIL=~/.config/macos-enhanced/maquina.conf
 UD=~/.config/systemd/user
 PONTE=~/.local/share/redrix-ponte
+# o tema roda de "atual" (versão instalada ou pasta de desenvolvimento); sem ele, da pasta deste arquivo
+if [[ -L $ATUAL ]]; then REPO=$ATUAL; else REPO=$AQUI; fi
+CONF="$REPO/gerenciar/unidades.conf"
 if [[ -t 1 ]]; then V=$'\e[32m'; A=$'\e[33m'; R=$'\e[31m'; C=$'\e[2m'; N=$'\e[0m'; else V='' A='' R='' C='' N=''; fi
 
 unidades() { grep -vE '^[[:space:]]*(#|$)' "$CONF"; }   # nome modelo papel rótulo
 instalada() { [[ -f $UD/$1.service ]]; }
 esperado() { sed "s|@REPO@|$REPO|g" "$REPO/$1"; }
-versao() { git -C "$REPO" describe --tags --always --dirty 2>/dev/null || echo "sem versão"; }
+perfil() { [[ -f $PERFIL ]] && sed -n "s/^$1=//p" "$PERFIL" | tail -1; }
+canal() { local c; c=$(perfil CANAL); echo "${c:-estavel}"; }
+erro() { echo "${R}$*${N}" >&2; }
 
+# ---------- versões ----------
+# nome da versão de uma pasta do tema: .versao (versão instalada) ou git describe (pasta do repositório)
+versao_de() {
+  if [[ -f $1/.versao ]]; then cut -f3 "$1/.versao"
+  else git -C "$1" describe --tags --always --dirty 2>/dev/null || echo "sem versão"; fi
+}
+commit_de() {
+  if [[ -f $1/.versao ]]; then cut -f2 "$1/.versao"
+  elif git -C "$1" diff --quiet HEAD 2>/dev/null; then git -C "$1" rev-parse HEAD
+  fi   # pasta com mudanças não gravadas: sem commit (tudo é reaplicado)
+}
+versao() { versao_de "$REPO"; }
+modo() {
+  if [[ ! -L $ATUAL ]]; then echo "pasta"
+  elif [[ $(readlink "$ATUAL") == "$VERSOES"/* ]]; then echo "versao"
+  else echo "desenvolvimento"; fi
+}
+buscar() {
+  if [[ ! -d $FONTE ]]; then
+    local url; url=$(git -C "$AQUI" remote get-url origin 2>/dev/null) || { erro "sem o endereço do repositório (rode de dentro de um clone)"; return 1; }
+    git clone -q --bare "$url" "$FONTE" || return 1
+  fi
+  git -C "$FONTE" fetch -q --prune --tags origin '+refs/heads/*:refs/heads/*' || { erro "não consegui buscar no GitHub"; return 1; }
+}
+# a versão que o canal pede: estável = última tag vX.Y.Z; teste = o main
+alvo_do_canal() {
+  if [[ $(canal) == teste ]]; then echo main
+  else git -C "$FONTE" tag -l 'v*' | sort -V | tail -1; fi
+}
+# exporta uma versão (tag, branch ou commit) para versoes/<nome>; imprime a pasta
+exportar() {
+  local ref=$1 commit nome desc dir tmp
+  commit=$(git -C "$FONTE" rev-parse -q --verify "$ref^{commit}") || { erro "versão $ref não existe"; return 1; }
+  desc=$(git -C "$FONTE" describe --tags --always "$commit")
+  if git -C "$FONTE" show-ref -q --tags "$ref"; then nome=$ref; else nome="$desc"; fi
+  dir=$VERSOES/$nome
+  if [[ ! -f $dir/.versao ]]; then
+    mkdir -p "$VERSOES"; tmp=$(mktemp -d "$VERSOES/.baixando.XXXX")
+    git -C "$FONTE" archive "$commit" | tar -x -C "$tmp" || { rm -rf "$tmp"; erro "falhou ao extrair $ref"; return 1; }
+    printf '%s\t%s\t%s\n' "$nome" "$commit" "$desc" > "$tmp/.versao"
+    rm -rf "$dir"; mv "$tmp" "$dir"
+  fi
+  echo "$dir"
+}
+# só versões que já sabem rodar de "atual" (v0.2.0 em diante)
+compativel() { grep -q cmd_atualizar "$1/gerenciar/macos-enhanced" 2>/dev/null || { erro "$(versao_de "$1") é anterior às versões instaladas (mínimo v0.2.0)"; return 1; }; }
+# troca o "atual" de uma vez (o tema nunca vê o link pela metade) e guarda o anterior
+apontar() {
+  local antes; antes=$(readlink "$ATUAL" 2>/dev/null || true)
+  mkdir -p "$BASE"
+  ln -sfn "$1" "$BASE/.atual.novo" && mv -Tf "$BASE/.atual.novo" "$ATUAL"
+  [[ -n $antes && $antes != "$1" ]] && echo "$antes" > "$BASE/anterior"
+  REPO=$ATUAL; CONF="$REPO/gerenciar/unidades.conf"
+}
+# guarda as 3 versões mais novas, a atual e a anterior
+limpar_versoes() {
+  local manter d; manter=" $(readlink "$ATUAL" 2>/dev/null) $(cat "$BASE/anterior" 2>/dev/null) "
+  ls -1dt "$VERSOES"/*/ 2>/dev/null | sed 's|/$||' | tail -n +4 | while read -r d; do
+    [[ $manter == *" $d "* ]] || rm -rf "$d"
+  done
+}
+
+# ---------- aplicar ----------
+# instaladores na ordem do instalar-tudo.sh: pasta/script.sh por linha
+passos() { grep -oE '"\$R/[^"]+\.sh"' "$REPO/instalar-tudo.sh" | sed 's|"\$R/||; s|"$||'; }
+# aplica a pasta "atual": só as peças que mudaram entre dois commits, ou tudo se não der para comparar
+aplicar() {
+  local de=$1 para=$2 mudou p dir pediu_sudo=()
+  if [[ -n $de && -n $para && -d $FONTE ]] && git -C "$FONTE" cat-file -e "$de" 2>/dev/null && git -C "$FONTE" cat-file -e "$para" 2>/dev/null; then
+    mudou=" $(git -C "$FONTE" diff --name-only "$de" "$para" | cut -d/ -f1 | sort -u | tr '\n' ' ') "
+  else
+    mudou="tudo"
+  fi
+  [[ $mudou == "  " ]] && { echo "nenhuma peça mudou"; return 0; }
+  while read -r p; do
+    dir=${p%%/*}
+    [[ $dir == 00-dependencias ]] && continue          # backup do KDE: só na primeira instalação
+    [[ $mudou == tudo || $mudou == *" $dir "* ]] || continue
+    if [[ $dir == 24-gestos ]]; then
+      grep -qi touchpad /proc/bus/input/devices || continue
+      [[ -t 0 ]] || { pediu_sudo+=("bash $REPO/$p"); continue; }
+    fi
+    echo "  ${C}aplicando $p${N}"
+    bash "$REPO/$p" >/dev/null 2>&1 || erro "  falhou: bash $REPO/$p"
+  done < <(passos)
+  if [[ $mudou == *" 00-dependencias "* ]]; then pediu_sudo+=("bash $REPO/00-dependencias/instalar-dependencias.sh"); fi
+  if [[ $mudou == *" 29-login "* ]]; then pediu_sudo+=("bash $REPO/29-login/instalar-login.sh"); fi
+  ((${#pediu_sudo[@]})) && { echo "${A}Pedem senha; rode no terminal:${N}"; printf '  %s\n' "${pediu_sudo[@]}"; }
+  return 0
+}
+# barra e residentes de pé depois de subir
+saudavel() {
+  local s falhou=()
+  sleep 8
+  [[ $(systemctl --user is-active plasma-plasmashell.service) == active ]] || falhou+=("barra")
+  for s in $(alvos); do [[ $(systemctl --user is-active "$s") == active ]] || falhou+=("${s%.service}"); done
+  ((${#falhou[@]} == 0)) && return 0
+  erro "não subiu: ${falhou[*]}"; return 1
+}
+# troca para outra pasta do tema, aplica, confere; se não subir, volta (a menos que seja a volta)
+trocar_para() {
+  local dir=$1 de para antes
+  compativel "$dir" || return 1
+  antes=$(readlink "$ATUAL" 2>/dev/null || true)
+  de=$( [[ -n $antes ]] && commit_de "$antes" )
+  para=$(commit_de "$dir")
+  echo "$(versao_de "${antes:-$AQUI}") → ${V}$(versao_de "$dir")${N}"
+  apontar "$dir"
+  aplicar "$de" "$para"
+  cmd_consertar -q
+  systemctl --user restart plasma-plasmashell.service $(alvos)
+  if ! saudavel; then
+    if [[ ${2:-} != sem-volta && -n $antes ]]; then
+      echo "${A}voltando para $(versao_de "$antes")${N}"
+      trocar_para "$antes" sem-volta
+    fi
+    return 1
+  fi
+  limpar_versoes
+  echo "${V}$(versao) no ar${N}"
+}
+
+# ---------- serviços ----------
 # o que o "reiniciar" reinicia: residentes e opcionais instalados (sob demanda e ponte ficam de fora)
 alvos() {
   local nome modelo papel resto
@@ -26,8 +165,7 @@ alvos() {
     case $papel in residente|opcional) instalada "$nome" && echo "$nome.service";; esac
   done < <(unidades)
 }
-
-# widgets, shell e scripts do KWin do repositório e onde o kpackagetool6 os instala: pasta|destino
+# widgets, shell e scripts do KWin e onde o kpackagetool6 os instala: pasta|destino
 pacotes() {
   local m d id tipo destino
   while IFS= read -r m; do
@@ -41,10 +179,22 @@ pacotes() {
       *) continue;;
     esac
     echo "$d|$destino"
-  done < <(find "$REPO" -mindepth 3 -maxdepth 3 -name metadata.json -not -path '*/.git/*' -not -path '*/laboratorio/*' | sort)
+  done < <(find -L "$REPO" -mindepth 3 -maxdepth 3 -name metadata.json -not -path '*/.git/*' -not -path '*/laboratorio/*' | sort)
 }
-# arquivos do repositório que faltam ou mudaram no instalado (arquivos a mais no instalado não contam)
+# arquivos que faltam ou mudaram no instalado (arquivos a mais no instalado não contam)
 pacote_diferente() { [[ -n $(diff -rq -x __pycache__ "$1" "$2" 2>/dev/null | grep -v "^Only in $2") ]]; }
+# atalhos em ~/.local/bin que apontam para uma pasta do tema que não é a atual: nome|destino certo
+atalhos_errados() {
+  local l alvo rel
+  for l in ~/.local/bin/*; do
+    [[ -L $l ]] || continue
+    alvo=$(readlink "$l")
+    [[ $alvo =~ /([0-9][0-9]-[^/]+|gerenciar)/([^/]+)$ ]] || continue
+    [[ $alvo == *redrix-visual-mac* || $alvo == "$BASE"* ]] || continue
+    rel="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+    [[ $alvo == "$REPO/$rel" ]] || { [[ -e $REPO/$rel ]] && echo "$(basename "$l")|$REPO/$rel"; }
+  done
+}
 
 diferencas() {
   local nome modelo papel resto d destino f
@@ -57,6 +207,7 @@ diferencas() {
   while IFS='|' read -r d destino; do
     [[ -d $destino ]] && pacote_diferente "$d" "$destino" && echo "$(basename "$d")"
   done < <(pacotes)
+  while IFS='|' read -r nome destino; do echo "atalho:$nome"; done < <(atalhos_errados)
   if [[ -d $PONTE ]]; then
     for f in ponte.py ponte.qml; do cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || echo "ponte/$f"; done
   fi
@@ -66,10 +217,19 @@ diferencas() {
 linha() { local pad=$((44 - ${#2})); ((pad < 1)) && pad=1; printf '  %s %s%*s%s\n' "$1" "$2" "$pad" '' "$3"; }
 
 cmd_status() {
-  local problemas=0 atras estado nome modelo papel rotulo dif
-  echo "macOS Enhanced $(versao)  ${C}$REPO${N}"
-  atras=$(git -C "$REPO" rev-list --count 'HEAD..@{u}' 2>/dev/null || true)
-  [[ -n $atras && $atras != 0 ]] && echo "  ${A}$atras commits atrás do GitHub${N} ${C}(na última busca)${N}"
+  local problemas=0 atras estado nome modelo papel rotulo dif nova
+  case $(modo) in
+    versao) echo "macOS Enhanced ${V}$(versao)${N}  ${C}canal $(canal)${N}"
+            if [[ -d $FONTE ]]; then
+              nova=$(alvo_do_canal); [[ $(canal) == teste ]] && nova=$(git -C "$FONTE" describe --tags --always main 2>/dev/null)
+              [[ -n $nova && $nova != "$(versao)" ]] && echo "  ${A}versão nova: $nova${N} ${C}(macos-enhanced atualizar)${N}"
+            fi;;
+    desenvolvimento) echo "macOS Enhanced $(versao)  ${A}desenvolvimento${N} ${C}$(readlink "$ATUAL")${N}";;
+    pasta) echo "macOS Enhanced $(versao)  ${C}$REPO${N}"
+           atras=$(git -C "$REPO" rev-list --count 'HEAD..@{u}' 2>/dev/null || true)
+           [[ -n $atras && $atras != 0 ]] && echo "  ${A}$atras commits atrás do GitHub${N} ${C}(na última busca)${N}"
+           echo "  ${C}versões instaladas: macos-enhanced instalar${N}";;
+  esac
   echo
   estado=$(systemctl --user is-active plasma-plasmashell.service)
   if [[ $estado == active ]]; then linha "${V}●${N}" "Barra de cima" ""; else linha "${R}●${N}" "Barra de cima" "${R}$estado${N}"; problemas=$((problemas+1)); fi
@@ -92,7 +252,7 @@ cmd_status() {
   done < <(unidades)
   dif=$(diferencas | tr '\n' ' ')
   if [[ -n $dif ]]; then
-    echo; echo "  ${A}Instalado diferente do repositório:${N} $dif"
+    echo; echo "  ${A}Instalado diferente do esperado:${N} $dif"
     echo "  ${C}macos-enhanced consertar${N}"
     problemas=$((problemas+1))
   fi
@@ -111,7 +271,7 @@ cmd_reiniciar() {
         if [[ ${nome,,} == "${alvo,,}" || ${rotulo,,} == *"${alvo,,}"* ]] && instalada "$nome"; then achou=$nome; break; fi
       done < <(unidades)
     fi
-    [[ -n $achou ]] || { echo "não achei a peça \"$alvo\" (veja macos-enhanced status)"; return 2; }
+    [[ -n $achou ]] || { erro "não achei a peça \"$alvo\" (veja macos-enhanced status)"; return 2; }
     systemctl --user restart "$achou.service"
   fi
   sleep 6
@@ -119,7 +279,7 @@ cmd_reiniciar() {
 }
 
 cmd_consertar() {
-  local mudou=() reiniciar=() desligou=() pacs=() nome modelo papel resto d destino top inst f
+  local quieto=${1:-} mudou=() reiniciar=() desligou=() pacs=() nome modelo papel resto d destino top inst f
   mkdir -p "$UD"
   if ! cmp -s "$REPO/gerenciar/macos-enhanced.target" "$UD/macos-enhanced.target"; then
     cp "$REPO/gerenciar/macos-enhanced.target" "$UD/"; mudou+=(macos-enhanced.target)
@@ -144,22 +304,25 @@ cmd_consertar() {
       fi
     done < <(unidades)
   fi
-  # peças do KDE diferentes: o instalador da própria pasta reinstala (cada pasta tem um instalar-*.sh)
+  # atalhos de ~/.local/bin apontando para outra pasta do tema
+  while IFS='|' read -r nome destino; do ln -sfn "$destino" ~/.local/bin/"$nome"; mudou+=("atalho:$nome"); done < <(atalhos_errados)
+  # peças do KDE diferentes: o instalador da própria pasta reinstala
   while IFS='|' read -r d destino; do
     [[ -d $destino ]] && pacote_diferente "$d" "$destino" || continue
     top=$(dirname "$d"); [[ " ${pacs[*]} " == *" $top "* ]] || pacs+=("$top")
   done < <(pacotes)
   for top in "${pacs[@]}"; do
     inst=$(ls "$top"/instalar-*.sh 2>/dev/null | head -1)
-    [[ -n $inst ]] && { echo "reinstalando $(basename "$top")"; bash "$inst" >/dev/null 2>&1 || echo "  ${R}falhou: bash $inst${N}"; }
+    [[ -n $inst ]] && { [[ -z $quieto ]] && echo "reinstalando $(basename "$top")"; bash "$inst" >/dev/null 2>&1 || erro "  falhou: bash $inst"; }
   done
-  # ponte: só os dois arquivos que rodam; o relé e a fenda reiniciam (a captura pode pedir de novo, #8)
+  # ponte: só os dois arquivos que rodam; relé e fenda reiniciam (a captura pode pedir de novo, #8)
   if [[ -d $PONTE ]]; then
     for f in ponte.py ponte.qml; do
       cmp -s "$REPO/33-ponte/$f" "$PONTE/$f" || { cp "$REPO/33-ponte/$f" "$PONTE/"; mudou+=("ponte/$f"); reiniciar+=(redrix-ponte-rele.service redrix-ponte-membrana.service); }
     done
   fi
   ((${#reiniciar[@]})) && systemctl --user restart $(printf '%s\n' "${reiniciar[@]}" | sort -u)
+  [[ -n $quieto ]] && return 0
   ((${#mudou[@]})) && echo "atualizado: ${mudou[*]}"
   ((${#desligou[@]})) && echo "desligado (roda dentro da sessão): ${desligou[*]}"
   ((${#mudou[@]} + ${#desligou[@]} + ${#pacs[@]})) || echo "nada a consertar"
@@ -168,11 +331,91 @@ cmd_consertar() {
   cmd_status
 }
 
+cmd_atualizar() {
+  local ref dir
+  buscar || return 1
+  ref=${1:-$(alvo_do_canal)}
+  [[ -n $ref ]] || { erro "nenhuma versão publicada no canal $(canal)"; return 1; }
+  dir=$(exportar "$ref") || return 1
+  if [[ $(modo) == versao && $(readlink "$ATUAL") == "$dir" ]]; then echo "já está na $(versao) (canal $(canal))"; return 0; fi
+  [[ $(modo) == pasta ]] && { erro "este PC ainda roda da pasta do repositório: macos-enhanced instalar"; return 1; }
+  trocar_para "$dir"
+}
+
+cmd_voltar() {
+  local antes; antes=$(cat "$BASE/anterior" 2>/dev/null)
+  [[ -n $antes && -d $antes ]] || { erro "não há versão anterior guardada"; return 1; }
+  trocar_para "$antes" sem-volta
+}
+
+cmd_desenvolver() {
+  local pasta=${1:-} raiz
+  [[ -n $pasta ]] || pasta=$(git rev-parse --show-toplevel 2>/dev/null) || true
+  [[ -n $pasta && -f $pasta/gerenciar/unidades.conf ]] || { erro "uso: macos-enhanced desenvolver <pasta do repositório>"; return 2; }
+  raiz=$(cd "$pasta" && pwd)
+  trocar_para "$raiz" sem-volta
+  echo "editando em $raiz: as mudanças valem ao reiniciar a peça. Para sair: macos-enhanced atualizar"
+}
+
+cmd_instalar() {
+  local ref dir
+  [[ -L $ATUAL ]] && { echo "já usa versões instaladas ($(modo)): macos-enhanced atualizar"; return 0; }
+  buscar || return 1
+  ref=${1:-$(alvo_do_canal)}
+  dir=$(exportar "$ref") || return 1
+  compativel "$dir" || return 1
+  echo "instalando $(versao_de "$dir") em $VERSOES"
+  apontar "$dir"
+  # tudo de novo a partir de "atual": serviços, atalhos e widgets passam a apontar para lá
+  bash "$ATUAL/instalar-tudo.sh" >"$BASE/instalar.log" 2>&1 || { erro "o instalar-tudo.sh falhou (veja $BASE/instalar.log)"; return 1; }
+  ln -sfn "$ATUAL/gerenciar/macos-enhanced" ~/.local/bin/macos-enhanced
+  cmd_consertar -q
+  saudavel && echo "${V}$(versao) no ar${N}; a pasta $AQUI agora é só para editar"
+}
+
+cmd_versoes() {
+  local d atual; atual=$(readlink "$ATUAL" 2>/dev/null)
+  [[ -d $FONTE ]] && { echo "Publicadas:"; git -C "$FONTE" tag -l 'v*' | sort -V | tail -8 | sed 's/^/  /'; }
+  echo "Instaladas:"
+  for d in "$VERSOES"/*/; do d=${d%/}; [[ -f $d/.versao ]] || continue
+    [[ $d == "$atual" ]] && echo "  ${V}$(versao_de "$d") (em uso)${N}" || echo "  $(versao_de "$d")"
+  done
+  [[ $(modo) == desenvolvimento ]] && echo "Em uso: ${A}desenvolvimento${N} $atual"
+}
+
+cmd_diagnosticar() {
+  local d arq; d=$(mktemp -d); arq=~/macos-enhanced-diagnostico-$(date +%Y%m%d-%H%M).tar.gz
+  { cmd_status; echo; uname -r; plasmashell --version 2>/dev/null; } > "$d/status.txt" 2>&1
+  journalctl --user -b --no-pager -p warning -u 'plasma-plasmashell*' $(unidades | awk '{print "-u " $1 ".service"}') > "$d/logs.txt" 2>&1
+  systemctl --user list-units --no-pager --all > "$d/servicos.txt" 2>&1
+  [[ -f $PERFIL ]] && cp "$PERFIL" "$d/"
+  command -v spectacle >/dev/null && spectacle -b -n -f -o "$d/tela.png" >/dev/null 2>&1
+  tar -czf "$arq" -C "$d" . && rm -rf "$d" && echo "$arq"
+}
+
+cmd_desinstalar() {
+  local r nome resto
+  read -r -p "Desligar o macOS Enhanced e devolver o KDE de antes? Escreva sim: " r
+  [[ $r == sim ]] || { echo "nada feito"; return 0; }
+  systemctl --user disable -q --now macos-enhanced.target 2>/dev/null
+  while read -r nome resto; do systemctl --user disable -q --now "$nome.service" 2>/dev/null; rm -f "$UD/$nome.service"; done < <(unidades)
+  rm -f "$UD/macos-enhanced.target"; systemctl --user daemon-reload
+  bash "$REPO/00-dependencias/backup-kde.sh" desfazer || erro "o backup do KDE não voltou (veja ~/redrix-antes)"
+  echo "desligado; versões guardadas em $BASE (apague à mão se quiser)"
+}
+
 case ${1:-status} in
-  status)    cmd_status;;
-  reiniciar) shift; cmd_reiniciar "${1:-}";;
-  consertar) cmd_consertar;;
+  status)       cmd_status;;
+  reiniciar)    shift; cmd_reiniciar "${1:-}";;
+  consertar)    cmd_consertar;;
+  atualizar)    shift; cmd_atualizar "${1:-}";;
+  voltar)       cmd_voltar;;
+  desenvolver)  shift; cmd_desenvolver "${1:-}";;
+  instalar)     shift; cmd_instalar "${1:-}";;
+  versoes)      cmd_versoes;;
+  diagnosticar) cmd_diagnosticar;;
+  desinstalar)  cmd_desinstalar;;
   versao|--version|-v) versao;;
-  -h|--help|ajuda) sed -n '2,8p' "$EU" | sed 's/^# \{0,1\}//';;
-  *) echo "comando desconhecido: $1"; sed -n '2,8p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
+  -h|--help|ajuda) sed -n '2,16p' "$EU" | sed 's/^# \{0,1\}//';;
+  *) erro "comando desconhecido: $1"; sed -n '2,16p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
 esac
