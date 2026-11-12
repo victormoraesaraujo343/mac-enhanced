@@ -102,7 +102,7 @@ Rectangle {
         y: 70
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: { const t = Qt.locale().toString(raiz.agora, "dddd, d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
+            text: { const t = Qt.locale("pt_BR").toString(raiz.agora, "dddd, d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
             color: Qt.rgba(1, 1, 1, 0.88)
             font.family: raiz.fonte; font.pixelSize: 24; font.weight: Font.DemiBold
         }

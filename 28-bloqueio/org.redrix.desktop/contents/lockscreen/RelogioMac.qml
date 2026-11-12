@@ -16,7 +16,8 @@ Column {
     readonly property date agora: fonte.data["Local"] ? fonte.data["Local"]["DateTime"] : new Date()
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        text: { const t = Qt.locale().toString(relogio.agora, "dddd, d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
+        // o tema é em português: com a sessão em inglês, Qt.locale() dava "Thursday, 12 de November"
+        text: { const t = Qt.locale("pt_BR").toString(relogio.agora, "dddd, d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) }
         color: Qt.rgba(1, 1, 1, 0.88)
         font.family: "Inter"; font.pixelSize: 24; font.weight: Font.DemiBold
     }
