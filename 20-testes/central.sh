@@ -70,13 +70,15 @@ confere "Ajustes de Bluetooth abre" 'pgrep -x systemsettings >/dev/null'
 pkill -x systemsettings
 
 echo "== Editar Controles"
+# o Settings do QML grava o arquivo ~0,5 s depois da mudança (mais, com o aparelho ocupado): espera até 3 s
+ate() { local i; for i in $(seq 30); do eval "$1" && return 0; sleep 0.1; done; return 1; }
 cp ~/.config/redrix-central.conf /tmp/central-conf.bak 2>/dev/null
 abrir; dedo toque $EDITAR; sleep 1; foto editar   # o modo de edição entra com animação
 dedo toque $((1252 + DX)) 512; sleep 0.6   # "−" do primeiro controle
-confere "tirar um controle" '! grep -q "atalhos=gravar" ~/.config/redrix-central.conf'
+confere "tirar um controle" 'ate "! grep -q atalhos=gravar ~/.config/redrix-central.conf"'
 dedo toque $((1506 + DX)) 536; sleep 0.9; foto galeria   # "+" na última vaga
 dedo toque $((1349 + DX)) 132; sleep 0.6   # Gravação de Tela
-confere "pôr de volta pela galeria" 'grep -q gravar ~/.config/redrix-central.conf'
+confere "pôr de volta pela galeria" 'ate "grep -q gravar ~/.config/redrix-central.conf"'
 dedo toque $((1400 + DX)) 600; sleep 0.6; dedo toque $EDITAR; sleep 0.6; foto editar-fim
 rm -f ~/.config/redrix-central.conf; [[ -f /tmp/central-conf.bak ]] && cp /tmp/central-conf.bak ~/.config/redrix-central.conf
 pkill -f central.qml
