@@ -49,7 +49,7 @@ Window {
     // Tamanho FIXO: redimensionar a superfície a cada hover fazia o Dock aparecer gigante por um
     // quadro ao entrar e sair rápido com o mouse. Quem decide onde o mouse "pega" são as
     // AreaDeEntrada (região de entrada); no resto, o clique passa para as janelas de trás.
-    readonly property bool expandido: testeExpandido || hover.hovered || menu.aberto || pilha.aberta || confirmar.aberta
+    readonly property bool expandido: testeExpandido || hover.hovered || menu.aberto || pilha.aberta || confirmar.aberta || chamadoPeloToque
     width: Screen.width
     height: 730       // o nome girado do item mais alto do leque sobe além dele
 
@@ -154,6 +154,7 @@ Window {
         estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio })
         onChamada: (tipo, valor, texto) => {
             if (tipo === "tela") { win.irParaTela(texto); return }
+            if (tipo === "toque" || tipo === "toqueFim" || tipo === "toqueFora") { win.toque(tipo, valor); return }
             if (tipo !== "selo") return
             const [app, prog] = texto.split("|")
             const s = Object.assign({}, win.selos); s[app] = { n: valor, p: parseFloat(prog) }
@@ -259,8 +260,36 @@ Window {
     property bool recolhido: false
     onDeveRecolherChanged: deveRecolher ? recolher.restart() : (recolher.stop(), recolhido = false)
     Timer { id: recolher; interval: 400; onTriggered: win.recolhido = win.deveRecolher }
-    property real desce: recolhido ? fundoAltura + margemBaixo + 8 : 0
-    Behavior on desce { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    property real desce: recolhido ? (fundoAltura + margemBaixo + 8) * (1 - puxado) : 0
+    Behavior on desce { enabled: !win.puxando; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
+    // ---- chamar pelo toque (#27) -----------------------------------------------------------------------
+    // o 24-gestos/gestos.py lê o touchscreen sem capturar e avisa: "toque" enquanto o dedo sobe da borda
+    // de baixo (valor = quanto subiu, em milésimos da altura da tela), "toqueFim" ao soltar e "toqueFora"
+    // num toque longe da borda (valor = altura do toque em milésimos). O Dock acompanha o dedo; soltar
+    // depois da metade deixa aberto (sem hover), antes da metade volta a recolher.
+    property real puxado: 0                 // 0..1 do caminho de volta, enquanto o dedo sobe
+    property bool puxando: false
+    property bool chamadoPeloToque: false
+    function toque(tipo, valor) {
+        const caminho = fundoAltura + margemBaixo + 8
+        if (tipo === "toque") {
+            if (!recolhido && !puxando) return          // só puxa o Dock que está recolhido
+            puxando = true
+            puxado = Math.max(0, Math.min(1, valor / 1000 * Screen.height / caminho))
+        } else if (tipo === "toqueFim") {
+            if (!puxando) return
+            puxando = false
+            if (puxado >= 0.5) chamadoPeloToque = true  // fica aberto: recolhido volta a false
+            puxado = 0
+        } else if (tipo === "toqueFora") {
+            // toque acima do Dock fecha o que o toque abriu (como tocar fora no iPad)
+            if (chamadoPeloToque && valor / 1000 * Screen.height < Screen.height - caminho - 12) chamadoPeloToque = false
+        }
+    }
+    // tocar num ícone do Dock aberto pelo toque abre o app e o Dock recolhe; com o menu (dedo segurado)
+    // aberto, o próprio menu o mantém de pé
+    Timer { id: soltarToque; interval: 700; onTriggered: win.chamadoPeloToque = false }
 
     // ---- ampliação -----------------------------------------------------------------------------------
     property real mx: -9999                 // mouse, na coordenada do Dock sem ampliação
@@ -283,6 +312,10 @@ Window {
         id: palco
         anchors.fill: parent
 
+        PointHandler {   // só observa (não pega o toque): um toque dentro do Dock aberto pelo dedo
+            acceptedDevices: PointerDevice.TouchScreen
+            onActiveChanged: if (!active && win.chamadoPeloToque) soltarToque.restart()
+        }
         HoverHandler {
             id: hover
             onHoveredChanged: win.fator = hovered && !menu.aberto && !pilha.aberta ? 1 : 0

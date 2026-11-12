@@ -70,6 +70,24 @@ confere "toque no Apps abre a janela" '[[ $(apps_estado) != fechada ]]'
 tecla 1:1 1:0; sleep 0.8
 confere "Esc fecha o Apps" '[[ $(apps_estado) == fechada ]]'
 
+echo "== deslizar da borda de baixo chama o Dock recolhido (dedo, #27)"
+recolhido() { qdbus6 org.redrix.Dock /Hud org.redrix.Hud.estado | grep -q '"recolhido":true'; }
+antes=$(kwin_js 'print("R " + workspace.windowList().map(w => w.internalId.toString()).join(","))')
+setsid -f konsole >/dev/null 2>&1; sleep 2   # uma janela maximizada cobre o Dock e ele recolhe
+JID=$(kwin_js "const a = '$antes'.split(','); const w = workspace.windowList().find(w => w.resourceClass == 'org.kde.konsole' && w.normalWindow && a.indexOf(w.internalId.toString()) < 0); if (w) { workspace.activeWindow = w; w.setMaximize(true, true); } print('R ' + (w ? w.internalId.toString() : ''))")
+fora; sleep 1.5
+if recolhido; then
+  M2=$((TELA_L / 2))
+  dedo arrastar $((M2 + 200)) $((TELA_A - 3)) $((M2 + 200)) $((TELA_A - 25)) 300; sleep 1.2
+  confere "soltar antes da metade: o Dock volta a recolher" 'recolhido'
+  dedo arrastar $((M2 + 200)) $((TELA_A - 3)) $((M2 + 200)) $((TELA_A - 160)) 300; sleep 1.2
+  confere "subir o dedo da borda chama o Dock" '! recolhido'
+  sleep 1.5; confere "chamado pelo toque, fica aberto sem hover" '! recolhido'
+  dedo toque $M2 300; sleep 1.2
+  confere "tocar fora recolhe de novo" 'recolhido'
+else echo "  (pulado: o Dock não recolheu com a janela maximizada)"; fi
+[[ -n $JID ]] && kwin_js "const w = workspace.windowList().find(w => w.internalId.toString() == '$JID'); if (w) w.closeWindow(); print('R ok')" >/dev/null
+
 fora
 restaurar_areas; devolver_janelas
 echo; echo "resultado: $ok passaram, $falhou falharam"
