@@ -2,6 +2,12 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.1 (12/11/2026)
+- Corrige quedas: a capa da música (Ilha, Central) usava um efeito de máscara que derrubava o
+  processo quando a escala da tela mudava; com a Central carregada no redrix-sessao, abrir a Central
+  derrubava a sessão inteira. A capa agora é desenhada num Canvas (com placa de vídeo ou por software).
+- Squircle aceita uma imagem como preenchimento (`preenchimento`).
+
 ## v0.5.0 (12/11/2026)
 Mais iPad no Mac: painéis que seguem o dedo.
 - Deslizar o dedo para baixo do canto de cima à direita abre a Central de Controle (#38); do resto

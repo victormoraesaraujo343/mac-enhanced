@@ -13,6 +13,9 @@ Shape {
     property Borda border: Borda { }
     property var tracejado: []                // ex.: [4, 5] deixa a borda tracejada
     property color corFim: "transparent"     // com cor aqui, degradê vertical de color até corFim
+    // imagem (ou outro item que dê textura) desenhada dentro do contorno: cantos arredondados sem
+    // MultiEffect com máscara, que derrubava o processo quando a escala da tela mudava (#29)
+    property Item preenchimento: null
     readonly property bool degrade: corFim.a > 0
     preferredRendererType: Shape.CurveRenderer
 
@@ -53,6 +56,7 @@ Shape {
     ShapePath {
         fillColor: sq.color
         fillGradient: sq.degrade ? degrade : null
+        fillItem: sq.preenchimento
         strokeWidth: sq.border.width > 0 ? sq.border.width : -1
         strokeColor: sq.border.width > 0 ? sq.border.color : "transparent"
         strokeStyle: sq.tracejado.length > 0 ? ShapePath.DashLine : ShapePath.SolidLine

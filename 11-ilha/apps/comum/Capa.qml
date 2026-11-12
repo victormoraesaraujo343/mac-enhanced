@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Shapes
-import QtQuick.Effects
 import QtCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.mpris as Mpris
@@ -20,25 +19,55 @@ Item {
     property bool borda: false
     property color fundo: "#1c1c1e"
     property string iconeVazio: ""      // sem imagem (player sem capa): este ícone no lugar
-    readonly property bool pronta: img.status === Image.Ready
+    property bool pronta: false
     Squircle {
+        id: fundoSq
         anchors.fill: parent; radius: cp.raio; color: cp.fundo; visible: !cp.pronta
         Icone { visible: cp.iconeVazio !== ""; anchors.centerIn: parent; width: parent.width * 0.5; height: width; nome: cp.iconeVazio; cor: Tema.textoSecundario }
     }
-    // a máscara só existe com a imagem carregada: trocar de capa (o KDE Connect troca o arquivo a
-    // cada vídeo) não deixa o efeito ler uma textura vazia ("No QSGTexture…", que derrubava a ilha)
-    Image {
-        id: img
+    // a capa desenhada num Canvas, recortada pelo mesmo contorno do Squircle (cantos contínuos) e
+    // preenchendo como PreserveAspectCrop. Funciona com a placa de vídeo e no desenho por software (o
+    // redrix-sessao, onde está a Central). Antes: MultiEffect com máscara, que não desenha por software
+    // e recriava os itens internos quando a escala da janela mudava, derrubando o processo (ilha, Central)
+    Canvas {
+        id: tela
         anchors.fill: parent
-        source: cp.url; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
-        sourceSize: Qt.size(Math.max(16, cp.width * 2), Math.max(16, cp.height * 2))
         visible: cp.pronta
-        layer.enabled: cp.pronta
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+        property url atual: ""
+        function carregar() {
+            if (atual != "") unloadImage(atual)
+            atual = cp.url; cp.pronta = false
+            if (atual != "") { if (isImageLoaded(atual)) imagemPronta(); else loadImage(atual) }
+            requestPaint()
+        }
+        function imagemPronta() { cp.pronta = !isImageError(atual) && medida.status === Image.Ready; requestPaint() }
+        onImageLoaded: if (isImageLoaded(atual)) imagemPronta()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Component.onCompleted: carregar()
+        onPaint: {
+            const c = getContext("2d")
+            c.reset()
+            if (!cp.pronta || width <= 0 || height <= 0) return
+            const iw = medida.sourceSize.width, ih = medida.sourceSize.height
+            if (iw <= 0 || ih <= 0) return
+            // PreserveAspectCrop: o lado menor da imagem cobre a área, o resto é cortado no meio
+            const e = Math.max(width / iw, height / ih)
+            const sw = width / e, sh = height / e
+            c.save()
+            c.path = fundoSq.caminho(0, 0, width, height, cp.raio)
+            c.clip()
+            c.drawImage(atual, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, width, height)
+            c.restore()
+        }
     }
-    Item {
-        id: mascara; anchors.fill: parent; visible: false; layer.enabled: true; layer.smooth: true
-        Squircle { anchors.fill: parent; radius: cp.raio; antialiasing: true }
+    // só para saber o tamanho natural da capa (o Canvas não informa)
+    Image {
+        id: medida
+        visible: false; asynchronous: true; cache: false
+        source: cp.url
+        onStatusChanged: if (status === Image.Ready && tela.isImageLoaded(tela.atual)) tela.imagemPronta()
     }
+    onUrlChanged: tela.carregar()
     Squircle { anchors.fill: parent; radius: cp.raio; color: "transparent"; visible: cp.borda; border.width: 0.5; border.color: Qt.rgba(1, 1, 1, 0.14) }
 }
