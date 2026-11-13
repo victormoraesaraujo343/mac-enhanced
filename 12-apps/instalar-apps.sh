@@ -32,5 +32,10 @@ ident = dbus.Array(["apps-mac.desktop", "_launch", "Apps", "Apps"], signature="s
 ga.doRegister(ident)
 seq = dbus.Array([dbus.Struct((dbus.Array([0x01000042], signature="i"),), signature="(ai)")], signature="(ai)")  # F19
 ga.setShortcutKeys(ident, seq, dbus.UInt32(0x2 | 0x4))
+# #5: no Plasma 6 a Super sozinha é um atalho global do lançador do Plasma ("Meta" e Alt+F1) e ganha do
+# "Meta sozinha" do KWin; o tema tira esse lançador, então a tecla ia para ninguém. Fica só Alt+F1.
+lancador = dbus.Array(["plasmashell", "activate application launcher", "plasmashell", "Activate Application Launcher"], signature="s")
+seq = dbus.Array([dbus.Struct((dbus.Array([0x08000000 | 0x01000030], signature="i"),), signature="(ai)")], signature="(ai)")  # Alt+F1
+ga.setShortcutKeys(lancador, seq, dbus.UInt32(0x2 | 0x4))
 PY
 echo "Apps instalado: ~/.local/bin/apps-mac (residente: apps.service)"
