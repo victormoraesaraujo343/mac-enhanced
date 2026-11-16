@@ -38,10 +38,13 @@ Item {
                     spacing: 6
                     Row {
                         spacing: 6; width: parent.width
+                        // pulso a 30 quadros/s (#47)
                         Rectangle {
+                            id: pulso
+                            property real t: 0
                             width: 13; height: 13; radius: 6.5; color: card.tinta; anchors.verticalCenter: parent.verticalCenter
-                            SequentialAnimation on opacity { running: card.ativo; loops: Animation.Infinite
-                                NumberAnimation { to: 0.3; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
+                            opacity: card.ativo ? 0.65 + 0.35 * Math.cos(2 * Math.PI * t / 1.2) : 1
+                            Timer { interval: 33; repeat: true; running: card.ativo && pulso.visible; onTriggered: pulso.t += 0.033 }
                         }
                         Text { text: card.modelData === "claude" ? "Claude" : "Codex"; color: "white"; font.pixelSize: Tema.corpo; font.weight: Font.DemiBold }
                         Rectangle {

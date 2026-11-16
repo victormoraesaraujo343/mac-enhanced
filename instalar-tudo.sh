@@ -27,6 +27,7 @@ passo "Janelas (⌘W/⌘Q, folhas, botão verde)" bash "$R/27-janelas/instalar-j
 passo "Spotlight (⌘Espaço)"       bash "$R/30-spotlight/instalar-spotlight.sh"
 passo "Sons do sistema"          bash "$R/31-sons/instalar-sons.sh"
 passo "Sessão (um processo para HUD, menu verde, Apps e Spotlight)" bash "$R/32-sessao/instalar-sessao.sh"
+passo "Repouso leve (monitor externo)" bash "$R/34-repouso/instalar-repouso.sh"
 passo "Tela de bloqueio"         bash "$R/28-bloqueio/instalar-bloqueio.sh"
 passo "Comando macos-enhanced e conferência final" bash "$R/gerenciar/instalar-gerenciar.sh"
 # gestos são do touchpad (a regra de udev pede sudo); sem touchpad, não há o que instalar

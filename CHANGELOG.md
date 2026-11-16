@@ -2,6 +2,18 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.2 (16/11/2026)
+- Repouso leve (#45): em computador com monitor externo, aos 10 min parado a tela fica preta com o
+  brilho em 0, sem desligar o monitor, e volta na hora ao mexer. O monitor só desliga aos 30 min.
+- Sem o "escurecer" antes de apagar em computador com monitor externo: no PowerDevil 6.8 ele às
+  vezes ficava preso em 30% depois de a tela voltar (#46).
+- Mais leve (#47): o ponto pulsando de agente trabalhando, o balanço do download e o equalizador
+  faziam a ilha redesenhar a cada quadro do monitor (165 por segundo no PC). Agora vão a 25–30
+  quadros: com um agente trabalhando, ilha + KWin caem de ~12% para ~5,5% de um núcleo.
+  O balanço da seta de download passa a aparecer (antes a âncora segurava o ícone parado).
+- `20-testes/consumo.py`: memória, CPU e GPU de cada peça, para comparar versões.
+- Tecla Super sozinha abre o Apps pelo atalho global do Plasma 6, também em PC sem keyd (#5).
+
 ## v0.5.1 (12/11/2026)
 - Corrige quedas: a capa da música (Ilha, Central) usava um efeito de máscara que derrubava o
   processo quando a escala da tela mudava; com a Central carregada no redrix-sessao, abrir a Central

@@ -11,7 +11,9 @@ QtObject {
     // Central de Controle e Central de Notificações também, para seguir o dedo (#38, #39): sem estarem
     // carregadas, abrir levava o tempo de subir um processo
     readonly property var pecas: ["../25-hud/hud.qml", "../27-janelas/menu-verde.qml", "../12-apps/apps.qml", "../30-spotlight/spotlight.qml",
-                                  "../13-central-controle/central.qml", "../26-notificacoes/notificacoes.qml"]
+                                  "../13-central-controle/central.qml", "../26-notificacoes/notificacoes.qml",
+                                  // #45: tela preta antes de desligar o monitor (só é chamada pelo PowerDevil)
+                                  "../34-repouso/repouso.qml"]
     property var objetos: []
     Component.onCompleted: {
         const l = []

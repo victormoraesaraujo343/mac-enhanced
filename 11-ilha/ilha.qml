@@ -970,12 +970,15 @@ Window {
                     id: dlCompacto
                     anchors.fill: parent
                     visible: win.atividade === "download"
+                    // #47: balanço num relógio de 30 quadros/s (animação solta redesenhava a ilha inteira a cada
+                    // quadro do monitor); o deslocamento vai na âncora, que o y de item ancorado não mexe
                     Icone {
+                        id: setaDl
+                        property real t: 0
                         x: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: -2 * Math.cos(2 * Math.PI * t / 1.2)
                         width: 14; height: 14; nome: "download-simple"; cor: Tema.azul
-                        SequentialAnimation on y { loops: Animation.Infinite; running: dlCompacto.visible
-                            NumberAnimation { from: -2; to: 2; duration: 600; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 2; to: -2; duration: 600; easing.type: Easing.InOutSine } }
+                        Timer { interval: 33; repeat: true; running: dlCompacto.visible; onTriggered: setaDl.t += 0.033 }
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter
@@ -990,11 +993,15 @@ Window {
                     anchors.fill: parent
                     visible: win.atividade === "agente"
                     readonly property string quem: win.agentes.claude?.estado === "trabalhando" ? "claude" : "codex"
+                    // #47: pulso num relógio de 30 quadros/s (a animação solta custava ~10% de um núcleo,
+                    // somando a ilha e o KWin, enquanto um agente trabalhava)
                     Rectangle {
+                        id: pontoAgente
+                        property real t: 0
                         x: compacta.recuo + 4; anchors.verticalCenter: parent.verticalCenter
                         width: 10; height: 10; radius: 5; color: win.tintas[agenteCompacto.quem]
-                        SequentialAnimation on opacity { loops: Animation.Infinite; running: agenteCompacto.visible
-                            NumberAnimation { to: 0.35; duration: 650; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 650; easing.type: Easing.InOutSine } }
+                        opacity: 0.675 + 0.325 * Math.cos(2 * Math.PI * t / 1.3)
+                        Timer { interval: 33; repeat: true; running: agenteCompacto.visible; onTriggered: pontoAgente.t += 0.033 }
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: compacta.recuo + 2; anchors.verticalCenter: parent.verticalCenter

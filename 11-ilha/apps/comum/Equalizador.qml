@@ -34,7 +34,8 @@ Item {
             // nível real da faixa correspondente (7 faixas espalhadas nas barras), suavizado
             readonly property real real: ilha.eqReal ? ilha.eqNiveis[Math.round(index * 6 / Math.max(1, eq.barras - 1))] : 0
             height: !eq.ativo ? eq.larg : ilha.eqReal ? eq.larg + (alto - eq.larg) * real : baixo + (alto - baixo) * fase
-            Behavior on height { enabled: ilha.eqReal; NumberAnimation { duration: 60 } }
+            // sem animação entre os níveis: eles chegam 25 vezes por segundo, e uma animação a cada um
+            // emendava na seguinte e fazia a ilha desenhar a cada quadro do monitor (#47)
             anchors.verticalCenter: parent.verticalCenter
         }
     }
