@@ -64,6 +64,11 @@ for k in TopLeft Top TopRight Right BottomRight Bottom BottomLeft Left; do
 done
 [[ $(kreadconfig6 --file kwinrc --group Effect-overview --key BorderActivate --default 9) == 9 ]] || MUDOU=1
 kwriteconfig6 --file kwinrc --group Effect-overview --key BorderActivate 9
+# o mostrador de janelas também tem atalho de canto próprio (no outro notebook ainda abria no canto de cima à esquerda)
+for k in BorderActivate BorderActivateAll BorderActivateClass; do
+  [[ $(kreadconfig6 --file kwinrc --group Effect-windowview --key $k --default 9) == 9 ]] || MUDOU=1
+  kwriteconfig6 --file kwinrc --group Effect-windowview --key $k 9
+done
 if [[ $MUDOU == 1 ]]; then echo "limpo: cantos da tela desligados"; fi
 # sobras de outro tema (CrimsonGlass, #10): scripts do KWin que mexem na opacidade, desligados pelo Id do metadata.json
 for d in ~/.local/share/kwin/scripts/*/; do
@@ -107,4 +112,6 @@ if [[ -e /etc/xdg/autostart/cachyos-hello.desktop || -e ~/.config/autostart/cach
   printf '[Desktop Entry]\nType=Application\nName=CachyOS Hello\nHidden=true\n' > ~/.config/autostart/cachyos-hello.desktop
 fi
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+# os efeitos só releem os atalhos de canto quando recarregados um a um
+for e in overview windowview; do qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect $e >/dev/null 2>&1 || true; done
 echo "tema MacTahoe aplicado"

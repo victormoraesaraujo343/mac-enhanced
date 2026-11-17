@@ -2,6 +2,10 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.4 (17/11/2026)
+- Cantos da tela desligados de vez (#4): o mostrador de janelas ainda abria ao encostar o mouse
+  no canto de cima à esquerda (visto com monitor externo em cima do notebook).
+
 ## v0.5.3 (17/11/2026)
 - `macos-enhanced` funciona em PC cujo git recusa repositório sem pasta de trabalho
   (`safe.bareRepository=explicit`, como no outro notebook): instalar e atualizar paravam em
