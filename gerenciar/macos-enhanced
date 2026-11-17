@@ -61,23 +61,23 @@ buscar() {
     local url; url=$(git -C "$AQUI" remote get-url origin 2>/dev/null) || { erro "sem o endereço do repositório (rode de dentro de um clone)"; return 1; }
     git clone -q --bare "$url" "$FONTE" || return 1
   fi
-  git -C "$FONTE" fetch -q --prune --tags origin '+refs/heads/*:refs/heads/*' || { erro "não consegui buscar no GitHub"; return 1; }
+  git --git-dir="$FONTE" fetch -q --prune --tags origin '+refs/heads/*:refs/heads/*' || { erro "não consegui buscar no GitHub"; return 1; }
 }
 # a versão que o canal pede: estável = última tag vX.Y.Z; teste = o main
 alvo_do_canal() {
   if [[ $(canal) == teste ]]; then echo main
-  else git -C "$FONTE" tag -l 'v*' | sort -V | tail -1; fi
+  else git --git-dir="$FONTE" tag -l 'v*' | sort -V | tail -1; fi
 }
 # exporta uma versão (tag, branch ou commit) para versoes/<nome>; imprime a pasta
 exportar() {
   local ref=$1 commit nome desc dir tmp
-  commit=$(git -C "$FONTE" rev-parse -q --verify "$ref^{commit}") || { erro "versão $ref não existe"; return 1; }
-  desc=$(git -C "$FONTE" describe --tags --always "$commit")
-  if git -C "$FONTE" show-ref -q --tags "$ref"; then nome=$ref; else nome="$desc"; fi
+  commit=$(git --git-dir="$FONTE" rev-parse -q --verify "$ref^{commit}") || { erro "versão $ref não existe"; return 1; }
+  desc=$(git --git-dir="$FONTE" describe --tags --always "$commit")
+  if git --git-dir="$FONTE" show-ref -q --tags "$ref"; then nome=$ref; else nome="$desc"; fi
   dir=$VERSOES/$nome
   if [[ ! -f $dir/.versao ]]; then
     mkdir -p "$VERSOES"; tmp=$(mktemp -d "$VERSOES/.baixando.XXXX")
-    git -C "$FONTE" archive "$commit" | tar -x -C "$tmp" || { rm -rf "$tmp"; erro "falhou ao extrair $ref"; return 1; }
+    git --git-dir="$FONTE" archive "$commit" | tar -x -C "$tmp" || { rm -rf "$tmp"; erro "falhou ao extrair $ref"; return 1; }
     printf '%s\t%s\t%s\n' "$nome" "$commit" "$desc" > "$tmp/.versao"
     rm -rf "$dir"; mv "$tmp" "$dir"
   fi
@@ -107,8 +107,8 @@ passos() { grep -oE '"\$R/[^"]+\.sh"' "$REPO/instalar-tudo.sh" | sed 's|"\$R/||;
 # aplica a pasta "atual": só as peças que mudaram entre dois commits, ou tudo se não der para comparar
 aplicar() {
   local de=$1 para=$2 mudou p dir pediu_sudo=()
-  if [[ -n $de && -n $para && -d $FONTE ]] && git -C "$FONTE" cat-file -e "$de" 2>/dev/null && git -C "$FONTE" cat-file -e "$para" 2>/dev/null; then
-    mudou=" $(git -C "$FONTE" diff --name-only "$de" "$para" | cut -d/ -f1 | sort -u | tr '\n' ' ') "
+  if [[ -n $de && -n $para && -d $FONTE ]] && git --git-dir="$FONTE" cat-file -e "$de" 2>/dev/null && git --git-dir="$FONTE" cat-file -e "$para" 2>/dev/null; then
+    mudou=" $(git --git-dir="$FONTE" diff --name-only "$de" "$para" | cut -d/ -f1 | sort -u | tr '\n' ' ') "
   else
     mudou="tudo"
   fi
@@ -241,7 +241,7 @@ cmd_status() {
   case $(modo) in
     versao) echo "macOS Enhanced ${V}$(versao)${N}  ${C}canal $(canal)${N}"
             if [[ -d $FONTE ]]; then
-              nova=$(alvo_do_canal); [[ $(canal) == teste ]] && nova=$(git -C "$FONTE" describe --tags --always main 2>/dev/null)
+              nova=$(alvo_do_canal); [[ $(canal) == teste ]] && nova=$(git --git-dir="$FONTE" describe --tags --always main 2>/dev/null)
               [[ -n $nova && $nova != "$(versao)" ]] && echo "  ${A}versão nova: $nova${N} ${C}(macos-enhanced atualizar)${N}"
             fi;;
     desenvolvimento) echo "macOS Enhanced $(versao)  ${A}desenvolvimento${N} ${C}$(readlink "$ATUAL")${N}";;
@@ -403,7 +403,7 @@ cmd_instalar() {
 
 cmd_versoes() {
   local d atual; atual=$(readlink "$ATUAL" 2>/dev/null)
-  [[ -d $FONTE ]] && { echo "Publicadas:"; git -C "$FONTE" tag -l 'v*' | sort -V | tail -8 | sed 's/^/  /'; }
+  [[ -d $FONTE ]] && { echo "Publicadas:"; git --git-dir="$FONTE" tag -l 'v*' | sort -V | tail -8 | sed 's/^/  /'; }
   echo "Instaladas:"
   for d in "$VERSOES"/*/; do d=${d%/}; [[ -f $d/.versao ]] || continue
     [[ $d == "$atual" ]] && echo "  ${V}$(versao_de "$d") (em uso)${N}" || echo "  $(versao_de "$d")"
