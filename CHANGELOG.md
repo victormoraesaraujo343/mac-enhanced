@@ -2,6 +2,11 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.3 (17/11/2026)
+- `macos-enhanced` funciona em PC cujo git recusa repositório sem pasta de trabalho
+  (`safe.bareRepository=explicit`, como no outro notebook): instalar e atualizar paravam em
+  "não consegui buscar no GitHub".
+
 ## v0.5.2 (16/11/2026)
 - Repouso leve (#45): em computador com monitor externo, aos 10 min parado a tela fica preta com o
   brilho em 0, sem desligar o monitor, e volta na hora ao mexer. O monitor só desliga aos 30 min.
