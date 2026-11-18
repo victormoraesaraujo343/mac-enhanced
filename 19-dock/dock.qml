@@ -242,7 +242,10 @@ Window {
         virtualDesktop: areas.currentDesktop
         activity: atividades.currentActivity
     }
-    readonly property rect zonaDock: Qt.rect((Screen.width - larguraFundo) / 2, Screen.height - fundoAltura - margemBaixo,
+    // as janelas vêm em coordenadas da área de trabalho inteira; com duas telas, a do Dock pode não começar
+    // em 0,0 (notebook embaixo do monitor), então a zona soma a origem da tela (#35)
+    readonly property rect zonaDock: Qt.rect(Screen.virtualX + (Screen.width - larguraFundo) / 2,
+                                             Screen.virtualY + Screen.height - fundoAltura - margemBaixo,
                                              larguraFundo, fundoAltura + margemBaixo)
     Instantiator {
         id: geometrias
