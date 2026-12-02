@@ -72,6 +72,16 @@ void AreaDeVidro::setRaio(qreal r)
         m_janela->update();
 }
 
+void AreaDeVidro::setSeta(qreal s)
+{
+    if (s == m_seta)
+        return;
+    m_seta = s;
+    Q_EMIT setaChanged();
+    if (m_janela)
+        m_janela->update();
+}
+
 void AreaDeVidro::setContraste(bool c)
 {
     if (c == m_contraste)
@@ -93,7 +103,7 @@ QRegion AreaDeVidro::regiao() const
     const qreal escala = ret.width() / qMax<qreal>(1, width());
     qreal raio = m_raio < 0 ? qMin(ret.width(), ret.height()) / 2 : m_raio * escala;
     raio = qMin(raio, qMin(ret.width(), ret.height()) / 2);
-    QRegion r(squircle(ret, raio).toFillPolygon().toPolygon());
+    QRegion r(squircle(ret, raio, 0.6, m_seta < 0 ? qQNaN() : ret.x() + m_seta * escala, escala).toFillPolygon().toPolygon());
     // respeita o recorte (clip) de quem contém a área: um cartão rolado para fora de uma lista não
     // pode deixar o desfoque do KWin desenhado ali, vazio (aparecia ao deslizar o painel, #39)
     for (const QQuickItem *p = parentItem(); p && !r.isEmpty(); p = p->parentItem()) {
@@ -107,7 +117,18 @@ QRegion AreaDeVidro::regiao() const
 
 // Retângulo de cantos contínuos (squircle, como os da Apple): o mesmo cálculo do Squircle.qml
 // (suavização 0,6, a do iOS/macOS). Com o raio na metade do lado menor vira pílula, como no Mac.
-QPainterPath squircle(const QRectF &q, qreal raio, qreal suave)
+// Seta embaixo: o mesmo trecho do Squircle.qml (altura 9, pé curvo de raio 6, lado a 45°, ponta de raio 3).
+static void setaPara(QPainterPath &c, qreal cx, qreal y, qreal escala)
+{
+    const qreal h = 9 * escala, pe = 6 * escala, ponta = 3 * escala, k = M_SQRT1_2;
+    const qreal lado = h - (1 - k) * (pe + ponta), meia = k * (pe + ponta) + lado;
+    c.lineTo(cx + meia, y);
+    c.arcTo(QRectF(cx + meia - pe, y, 2 * pe, 2 * pe), 90, 45);
+    c.arcTo(QRectF(cx - ponta, y + h - 2 * ponta, 2 * ponta, 2 * ponta), -45, -90);   // arcTo liga com uma reta
+    c.arcTo(QRectF(cx - meia - pe, y, 2 * pe, 2 * pe), 45, 45);
+}
+
+QPainterPath squircle(const QRectF &q, qreal raio, qreal suave, qreal seta, qreal escala)
 {
     const qreal w = q.width(), h = q.height();
     const qreal limite = qMin(w, h) / 2;
@@ -140,6 +161,8 @@ QPainterPath squircle(const QRectF &q, qreal raio, qreal suave)
     canto({x0 + w - p, y0}, {1, 0}, {0, 1}, QRectF(x0 + w - 2 * r, y0, 2 * r, 2 * r), 45 + arco / 2);
     c.lineTo(x0 + w, y0 + h - p);
     canto({x0 + w, y0 + h - p}, {0, 1}, {-1, 0}, QRectF(x0 + w - 2 * r, y0 + h - 2 * r, 2 * r, 2 * r), -45 + arco / 2);
+    if (!qIsNaN(seta))
+        setaPara(c, seta, y0 + h, escala);
     c.lineTo(x0 + p, y0 + h);
     canto({x0 + p, y0 + h}, {-1, 0}, {0, -1}, QRectF(x0, y0 + h - 2 * r, 2 * r, 2 * r), -135 + arco / 2);
     c.lineTo(x0, y0 + p);

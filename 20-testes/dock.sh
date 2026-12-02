@@ -31,7 +31,7 @@ ir $VLC $Y; clicar; sleep 0.4; foto pulo; sleep 3
 confere "clique abre o VLC" 'pgrep -x vlc >/dev/null'
 fora; ir $VLC $Y; clicar dir; sleep 0.8; foto menu-app
 # "Encerrar" é a última linha do menu, logo acima do ícone
-ir $VLC $(( Y - 54 )); sleep 0.3; foto menu-app-encerrar; clicar; sleep 2
+ir $VLC $(( Y - 66 )); sleep 0.3; foto menu-app-encerrar; clicar; sleep 2
 confere "Encerrar fecha o VLC" '! pgrep -x vlc >/dev/null'
 
 echo "== menu do Lixo: Esc fecha; clique fora fecha"

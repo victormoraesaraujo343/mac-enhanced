@@ -11,6 +11,10 @@ Shape {
     property real radius: 0
     property real suavizacao: 0.6
     property Borda border: Borda { }
+    // seta de balão embaixo, apontando para baixo: centro em x (negativo = sem seta). Faz parte do mesmo
+    // contorno (cor, borda e desfoque contínuos) e passa alturaSeta para fora da altura do item
+    property real seta: -1
+    readonly property real alturaSeta: 9
     property var tracejado: []                // ex.: [4, 5] deixa a borda tracejada
     property color corFim: "transparent"     // com cor aqui, degradê vertical de color até corFim
     // imagem (ou outro item que dê textura) desenhada dentro do contorno: cantos arredondados sem
@@ -19,7 +23,14 @@ Shape {
     readonly property bool degrade: corFim.a > 0
     preferredRendererType: Shape.CurveRenderer
 
-    function caminho(x0, y0, w, h, raio) {
+    // metade da base da seta: pé curvo (raio 6), lado a 45° e ponta redonda (raio 3); igual à setaPara do vidro.cpp
+    function trechoSeta(cx, y, h) {
+        const pe = 6, ponta = 3, k = Math.SQRT1_2
+        const lado = h - (1 - k) * (pe + ponta), meia = k * (pe + ponta) + lado
+        return ` L ${cx + meia} ${y} a ${pe} ${pe} 0 0 0 ${-k * pe} ${(1 - k) * pe} l ${-lado} ${lado}`
+            + ` a ${ponta} ${ponta} 0 0 1 ${-2 * k * ponta} 0 l ${-lado} ${-lado} a ${pe} ${pe} 0 0 0 ${-k * pe} ${-(1 - k) * pe}`
+    }
+    function caminho(x0, y0, w, h, raio, seta = -1) {
         const limite = Math.min(w, h) / 2
         const r = Math.max(0, Math.min(raio, limite))
         if (w <= 0 || h <= 0) return ""
@@ -41,6 +52,7 @@ Shape {
             + ` c ${a} 0 ${a + b} 0 ${abc} ${d} a ${r} ${r} 0 0 1 ${secao} ${secao} c ${d} ${c} ${d} ${bc} ${d} ${abc}`
             + ` L ${x0 + w} ${y0 + h - p}`
             + ` c 0 ${a} 0 ${a + b} ${-d} ${abc} a ${r} ${r} 0 0 1 ${-secao} ${secao} c ${-c} ${d} ${-bc} ${d} ${-abc} ${d}`
+            + (seta >= 0 ? trechoSeta(seta, y0 + h, alturaSeta) : "")
             + ` L ${x0 + p} ${y0 + h}`
             + ` c ${-a} 0 ${-(a + b)} 0 ${-abc} ${-d} a ${r} ${r} 0 0 1 ${-secao} ${-secao} c ${-d} ${-c} ${-d} ${-bc} ${-d} ${-abc}`
             + ` L ${x0} ${y0 + p}`
@@ -64,7 +76,7 @@ Shape {
         // a borda fica por dentro, como a do Rectangle
         PathSvg {
             readonly property real m: sq.border.width / 2
-            path: sq.caminho(m, m, sq.width - 2 * m, sq.height - 2 * m, sq.radius - m)
+            path: sq.caminho(m, m, sq.width - 2 * m, sq.height - 2 * m, sq.radius - m, sq.seta)
         }
     }
 }

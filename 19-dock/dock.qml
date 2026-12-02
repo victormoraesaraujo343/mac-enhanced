@@ -816,9 +816,12 @@ Window {
             Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             width: larguraMenu
-            height: cartaoMenu.height + 8
+            height: cartaoMenu.height + fundoMenu.alturaSeta
             x: alvo ? Math.max(8, Math.min(palco.width - width - 8, alvo.mapToItem(palco, alvo.width / 2, 0).x - width / 2)) : 0
-            y: alvo ? alvo.mapToItem(palco, 0, 0).y - height - 8 : 0
+            // a ponta da seta para 5 px acima do fundo do Dock
+            y: alvo ? alvo.mapToItem(palco, 0, 0).y - height - 12 : 0
+            // centro da seta: o do ícone, sem invadir os cantos (menu empurrado pela beirada da tela)
+            readonly property real seta: alvo ? Math.max(34, Math.min(width - 34, alvo.mapToItem(palco, alvo.width / 2, 0).x - x)) : width / 2
 
             AreaDeEntrada { anchors.fill: parent; visible: menu.aberto }
             FocusScope {
@@ -830,8 +833,8 @@ Window {
                 id: cartaoMenu
                 width: parent.width
                 height: colMenu.height + 10
-                AreaDeVidro { anchors.fill: parent; raio: 12; contraste: true }
-                Squircle { anchors.fill: parent; radius: 12; color: win.cartao; border.width: 1; border.color: Tema.contorno }
+                AreaDeVidro { anchors.fill: parent; raio: 12; seta: menu.seta; contraste: true }
+                Squircle { id: fundoMenu; anchors.fill: parent; radius: 12; seta: menu.seta; color: win.cartao; border.width: 1; border.color: Tema.contorno }
                 Column {
                     id: colMenu
                     x: 5; y: 5; width: parent.width - 10
@@ -848,13 +851,6 @@ Window {
                         }
                     }
                 }
-            }
-            Rectangle {   // seta apontando para o ícone
-                width: 14; height: 14; rotation: 45
-                color: win.cartao
-                x: menu.alvo ? Math.max(14, Math.min(menu.width - 28, menu.alvo.mapToItem(menu, menu.alvo.width / 2, 0).x - 7)) : 0
-                y: cartaoMenu.height - 8
-                z: -1
             }
 
             // submenu (Opções ›) abre do lado

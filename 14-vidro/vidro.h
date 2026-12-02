@@ -8,9 +8,11 @@
 #include <QPointer>
 #include <QQuickItem>
 #include <QRegion>
+#include <QtNumeric>
 #include <QtQml/qqmlregistration.h>
 
-QPainterPath squircle(const QRectF &q, qreal raio, qreal suave = 0.6);
+// seta: centro em x da seta de balão embaixo (NaN = sem seta); escala: a do item na cena
+QPainterPath squircle(const QRectF &q, qreal raio, qreal suave = 0.6, qreal seta = qQNaN(), qreal escala = 1);
 
 class AreaDeVidro : public QQuickItem
 {
@@ -18,6 +20,8 @@ class AreaDeVidro : public QQuickItem
     QML_ELEMENT
     // raio dos cantos (px lógicos); negativo = metade do lado menor (pílula/círculo)
     Q_PROPERTY(qreal raio READ raio WRITE setRaio NOTIFY raioChanged)
+    // seta de balão embaixo (a mesma do Squircle.qml): centro em x; negativo = sem seta
+    Q_PROPERTY(qreal seta READ seta WRITE setSeta NOTIFY setaChanged)
     // ajuste de contraste/saturação do KWin junto com o desfoque
     Q_PROPERTY(bool contraste READ contraste WRITE setContraste NOTIFY contrasteChanged)
 
@@ -27,6 +31,8 @@ public:
 
     qreal raio() const { return m_raio; }
     void setRaio(qreal r);
+    qreal seta() const { return m_seta; }
+    void setSeta(qreal s);
     bool contraste() const { return m_contraste; }
     void setContraste(bool c);
 
@@ -34,6 +40,7 @@ public:
 
 Q_SIGNALS:
     void raioChanged();
+    void setaChanged();
     void contrasteChanged();
 
 protected:
@@ -42,6 +49,7 @@ protected:
 private:
     void trocarJanela(QQuickWindow *w);
     qreal m_raio = -1;
+    qreal m_seta = -1;
     bool m_contraste = false;
     QPointer<QQuickWindow> m_janela;
 };

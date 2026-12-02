@@ -2,6 +2,10 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.6 (02/12/2026)
+- Menu do Dock (clique direito): a seta que aponta para o ícone agora é parte do cartão, com a mesma
+  cor, contorno e desfoque, e não encosta mais no Dock. Antes era um quadrado girado atrás do menu.
+
 ## v0.5.5 (18/11/2026)
 - Dock com dois monitores (#35): na tela que não começa no canto de cima à esquerda (notebook
   embaixo do monitor) ele não percebia a janela por cima e ficava sempre à vista.
