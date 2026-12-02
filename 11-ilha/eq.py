@@ -16,7 +16,9 @@ filtros = [0.0] * len(CORTES)
 pico = [1e-3] * 7                               # ganho automático por faixa
 ilha = dbus.Interface(dbus.SessionBus().get_object("org.redrix.Ilha", "/Hud"), "org.redrix.Hud")
 proc = subprocess.Popen(["parec", "--device=@DEFAULT_MONITOR@", "--format=s16le", f"--rate={TAXA}", "--channels=1",
-                         "--latency-msec=40"], stdout=subprocess.PIPE)
+                         "--latency-msec=40",
+                         # o KDE ignora capturas com este id; sem ele, avisa "microfone em uso" a cada música
+                         "--property=application.id=org.PulseAudio.pavucontrol"], stdout=subprocess.PIPE)
 while True:
     bruto = proc.stdout.read(PASSO * 2)
     if not bruto:
