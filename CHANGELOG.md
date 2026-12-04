@@ -2,6 +2,10 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.8 (04/12/2026)
+- Dock chamado pelo dedo não fica mais preso na tela quando você segue no mouse: recolhe quando o mouse
+  sai dele ou sozinho, depois de 6 segundos sem uso. Antes só outro toque na tela o soltava.
+
 ## v0.5.7 (02/12/2026)
 - Equalizador da ilha: o KDE não avisa mais "microfone em uso" a cada música. Ele sempre leu só o som
   que está tocando, mas o KDE contava essa leitura como microfone.

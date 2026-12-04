@@ -344,6 +344,14 @@ Window {
     // tocar num ícone do Dock aberto pelo toque abre o app e o Dock recolhe; com o menu (dedo segurado)
     // aberto, o próprio menu o mantém de pé
     Timer { id: soltarToque; interval: 700; onTriggered: win.chamadoPeloToque = false }
+    // chamado pelo dedo e depois esquecido (a pessoa seguiu no mouse ou no teclado, e nenhum outro toque
+    // vem soltar): recolhe sozinho; com algo aberto, um ícone no arrasto ou o dedo/mouse no Dock, espera
+    Timer {
+        interval: 6000
+        running: win.chamadoPeloToque && !dedoNoDock.active && !hover.hovered && !menu.aberto && !pilha.aberta
+                 && !confirmar.aberta && win.arrastando < 0
+        onTriggered: win.chamadoPeloToque = false
+    }
 
     // ---- ampliação -----------------------------------------------------------------------------------
     property real mx: -9999                 // mouse, na coordenada do Dock sem ampliação
@@ -367,6 +375,7 @@ Window {
         anchors.fill: parent
 
         PointHandler {   // só observa (não pega o toque): um toque dentro do Dock aberto pelo dedo
+            id: dedoNoDock
             acceptedDevices: PointerDevice.TouchScreen
             onActiveChanged: if (!active && win.chamadoPeloToque) soltarToque.restart()
         }
@@ -374,7 +383,10 @@ Window {
         HoverHandler {
             id: hover
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-            onHoveredChanged: win.fator = hovered && !menu.aberto && !pilha.aberta ? 1 : 0
+            onHoveredChanged: {
+                win.fator = hovered && !menu.aberto && !pilha.aberta ? 1 : 0
+                if (!hovered) win.chamadoPeloToque = false      // o mouse assumiu: sair com ele recolhe
+            }
             onPointChanged: {
                 const esq = (win.width - win.larguraBase) / 2
                 win.mx = point.position.x - esq
