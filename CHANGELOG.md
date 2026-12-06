@@ -2,6 +2,12 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.5.9 (06/12/2026)
+- Apps: botão direito num aplicativo (ou segurar o dedo) abre um menu com as ações do app, Manter no
+  Dock, Colocar na Mesa, Abrir ao Iniciar Sessão, Mostrar no Dolphin e Desinstalar (#59).
+- Desinstalar funciona com Flatpak, AppImage, pacote do sistema e jogo da Steam, e mostra antes o que
+  sai junto. Atalho de jogo é só removido, sem mexer no programa que o abre.
+
 ## v0.5.8 (04/12/2026)
 - Dock chamado pelo dedo não fica mais preso na tela quando você segue no mouse: recolhe quando o mouse
   sai dele ou sozinho, depois de 6 segundos sem uso. Antes só outro toque na tela o soltava.

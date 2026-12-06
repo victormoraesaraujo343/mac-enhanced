@@ -160,10 +160,17 @@ Window {
     ServicoDBus {
         nome: "org.redrix.Dock"
         // para os testes: selos e onde fica cada ícone (centro, em px lógicos da tela)
-        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio, ampliando: win.fator > 0 && !win.tablet, tablet: win.tablet, icone: win.icone, menu: menu.aberto, pilha: pilha.aberta })
+        estado: JSON.stringify({ selos: win.selos, icones: win.posicoes, coberto: win.coberto, recolhido: win.recolhido, lixoCheio: win.lixoCheio, ampliando: win.fator > 0 && !win.tablet, tablet: win.tablet, icone: win.icone, menu: menu.aberto, pilha: pilha.aberta,
+                                 fixos: tarefas.launcherList.map(u => String(u)) })
         onChamada: (tipo, valor, texto) => {
             if (tipo === "tela") { win.irParaTela(texto); return }
             if (tipo === "toque" || tipo === "toqueFim" || tipo === "toqueFora") { win.toque(tipo, valor); return }
+            if (tipo === "fixar") {   // menu do Apps (#59): põe (1) ou tira (0) um app dos fixos
+                const fixo = tarefas.launcherPosition(texto) >= 0
+                if (valor && !fixo) tarefas.requestAddLauncher(texto)
+                else if (!valor && fixo) tarefas.requestRemoveLauncher(texto)
+                return
+            }
             if (tipo !== "selo") return
             const [app, prog] = texto.split("|")
             const s = Object.assign({}, win.selos); s[app] = { n: valor, p: parseFloat(prog) }

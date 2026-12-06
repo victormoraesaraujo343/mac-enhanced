@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lista os apps instalados para a janela Apps (JSON numa linha).
 
-  apps:     [{id, nome, icone, categoria, arquivo}], em ordem alfabética
+  apps:     [{id, nome, icone, categoria, arquivo, acoes}], em ordem alfabética
   recentes: ids dos mais usados (do histórico do KDE), até 7
 
 As categorias seguem as do Apps do macOS 27, agrupando as categorias freedesktop.
@@ -111,6 +111,16 @@ def ler(caminho):
     return cp["Desktop Entry"] if cp.has_section("Desktop Entry") else None
 
 
+def acoes(e):
+    """Ações do próprio app (Nova janela etc.), para o menu do botão direito."""
+    saida = []
+    for a in filter(None, e.get("Actions", "").split(";")):
+        s = f"Desktop Action {a}"
+        if e.parser.has_section(s) and e.parser[s].get("Exec"):
+            saida.append({"id": a, "nome": traduzido(e.parser[s], "Name") or a})
+    return saida
+
+
 def traduzido(e, chave):
     for l in LINGUAS:
         v = e.get(f"{chave}[{l}]")
@@ -158,6 +168,7 @@ def apps():
                 "base": e.get("Icon", "") not in TEMA and not ja_e_squircle(e.get("Icon", "")),
                 "categoria": categoria(cats),
                 "arquivo": caminho,
+                "acoes": acoes(e),
             })
     # um app por nome (há .desktop duplicados, ex.: dois "Dolphin", dois "Configurações")
     unicos = {}

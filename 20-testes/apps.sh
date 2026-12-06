@@ -32,5 +32,19 @@ if [[ $(janela_ativa) == *qml* ]]; then
   tecla 28:1 28:0; sleep 4; confere "Enter abre o selecionado" 'pgrep -x kcalc >/dev/null'
   pkill -x kcalc
 else echo "  (pulado: o Apps não ficou na frente)"; ~/.local/bin/apps-mac; fi
+# menu do botão direito (#59): abre no app certo, Esc fecha só o menu, e a confirmação de desinstalar
+# abre e é cancelada (nada é desinstalado). A janela do Apps tem 844×577 no centro da tela.
+estado() { qdbus6 org.redrix.Apps /Hud org.redrix.Hud.estado 2>/dev/null; }
+(~/.local/bin/apps-mac >/dev/null 2>&1 &); sleep 1.5
+if [[ $(janela_ativa) == *qml* ]]; then
+  ydotool type "filelight"; sleep 0.8
+  ir $(( (TELA_L - 844) / 2 + 77 )) $(( (TELA_A - 577) / 2 + 100 )); clicar dir; sleep 1.2
+  confere "botão direito abre o menu do app" '[[ $(estado) == *"|menu:Filelight" ]]'
+  tecla 1:1 1:0; sleep 0.4; confere "Esc fecha só o menu" '[[ $(estado) == aberta*"|" ]]'
+  tecla 127:1 127:0; sleep 1.2; confere "tecla Menu abre o menu do selecionado" '[[ $(estado) == *"|menu:Filelight" ]]'
+  tecla 103:1 103:0; tecla 28:1 28:0; sleep 1.2; confere "Desinstalar pede confirmação" '[[ $(estado) == *"|confirmar:confirmar" ]]'
+  tecla 1:1 1:0; sleep 0.4; confere "cancelar não desinstala" '[[ $(estado) == aberta*"|" ]] && command -v filelight >/dev/null'
+  ~/.local/bin/apps-mac
+else echo "  (pulado: o Apps não ficou na frente)"; ~/.local/bin/apps-mac; fi
 encerrar
 echo; echo "resultado: $ok passaram, $falhou falharam"

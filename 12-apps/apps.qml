@@ -5,6 +5,8 @@
 //   grade de 7 colunas com passo de 115, ícones de 60 a 46 da borda, rótulo 14 a 10 do ícone.
 // Superfície escura (preferência do Victor) com o desfoque do KWin na forma exata (14-vidro).
 // Digitar filtra, Enter abre o primeiro, Esc limpa a busca e depois fecha, clique fora fecha.
+// Botão direito (ou segurar o dedo, ou a tecla Menu) num app: menu com Dock, Mesa, início da sessão e
+// desinstalar (#59). Quem descobre o tipo do app e desinstala é o acoes.py.
 // Residente (apps.service, --residente): o processo fica carregado e só mostra/esconde a janela,
 // então abre na hora e com a lista pronta; ao esconder, solta a parte gráfica (releaseResources).
 // apps-mac alterna pelo DBus (org.redrix.Apps); sem o serviço, abre um processo avulso como antes.
@@ -30,11 +32,14 @@ Window {
     width: 844; height: 577
 
     LayerShell.Window.scope: "apps-mac"
-    LayerShell.Window.layer: LayerShell.Window.LayerTop
+    // desinstalando com senha ou com o app aberto, vai para trás das janelas e solta o teclado: senão
+    // cobriria o pedido da senha (ou a pergunta do app se quer salvar)
+    LayerShell.Window.layer: desinstalar.darLugar ? LayerShell.Window.LayerBottom : LayerShell.Window.LayerTop
     // #35: abre na tela ativa (a do mouse ou do clique), não sempre na principal
     LayerShell.Window.wantsToBeOnActiveScreen: true
     LayerShell.Window.anchors: LayerShell.Window.AnchorNone
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityExclusive
+    LayerShell.Window.keyboardInteractivity: desinstalar.darLugar ? LayerShell.Window.KeyboardInteractivityNone
+                                                                      : LayerShell.Window.KeyboardInteractivityExclusive
 
     readonly property color rotulo: Tema.texto
     readonly property color rotulo2: Tema.textoSecundario
@@ -81,6 +86,8 @@ Window {
         }
     }
 
+    function celula(i) { return i < nTopo ? gradeTopo.children[i] : gradeTodos.children[i - nTopo] }
+
     readonly property string script: Qt.resolvedUrl("apps.py").toString().replace("file://", "")
     P5S.DataSource {
         id: exec
@@ -88,7 +95,9 @@ Window {
         connectedSources: ["python3 '" + win.script + "'"]   // ao iniciar; residente, de novo a cada vez que abre
         onNewData: (fonte, dados) => {
             if (fonte.startsWith("python3 '")) {
+                const y = rolagem.contentY   // a lista nova não volta ao começo
                 try { const d = JSON.parse(dados["stdout"]); win.todos = d.apps; win.recentes = d.recentes; win.carregado = true } catch (e) {}
+                rolagem.contentY = Math.max(0, Math.min(y, rolagem.contentHeight - rolagem.height))
             }
             disconnectSource(fonte)
             if (fonte.startsWith("setsid")) win.sair()   // o app já saiu deste processo: pode fechar
@@ -101,26 +110,51 @@ Window {
         garantia.start()
     }
     Timer { id: garantia; interval: 1500; onTriggered: win.sair() }
-    function sair() { if (!saida.running && win.visible) saida.start() }
+    function sair() { if (!saida.running && win.visible && !desinstalar.trabalhando) { menu.fechar(); desinstalar.fechar(); saida.start() } }
+
+    // ---- menu do botão direito: pedidos ao acoes.py ----
+    readonly property string ajudante: Qt.resolvedUrl("acoes.py").toString().replace("file://", "")
+    function citar(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
+    property var esperando: ({})
+    P5S.DataSource {
+        id: execAcoes
+        engine: "executable"
+        onNewData: (fonte, dados) => {
+            disconnectSource(fonte)
+            const f = win.esperando[fonte]; delete win.esperando[fonte]
+            let r
+            try { r = JSON.parse(dados["stdout"]) } catch (e) { r = { ok: false, erro: "Algo deu errado." } }
+            if (f) f(r)
+        }
+    }
+    property int pedidos: 0
+    function pedir(cmd, arquivo, extra, f) {
+        const fonte = "python3 " + citar(ajudante) + " " + cmd + " " + citar(arquivo) + " " + extra + " #" + (++pedidos)
+        if (f) esperando[fonte] = f
+        execAcoes.connectSource(fonte)
+    }
+    function atualizar() { exec.connectSource("python3 '" + win.script + "' #" + Date.now()) }
     function mostrar() {
         garantia.stop(); saida.stop()
+        menu.fechar(); desinstalar.fechar()
         busca = ""; categoria = ""; sel = -1; podeFechar = false; atrasoFechar.restart()
         raiz.opacity = 0; raiz.scale = 0.96
         visible = true; requestActivate(); raiz.forceActiveFocus(); entrada.restart()
         // a lista mostrada é a da memória; atualiza em segundo plano (app instalado/removido)
-        exec.connectSource("python3 '" + win.script + "' #" + Date.now())
+        atualizar()
     }
     ServicoDBus {
         nome: "org.redrix.Apps"
-        // aberta|seleção|nome do app selecionado (os testes leem a seleção das setas)
-        estado: win.visible ? "aberta|" + win.sel + "|" + (win.itemSel() ? win.itemSel().nome : "") : "fechada"
+        // aberta|seleção|nome do app selecionado|menu e confirmação (os testes leem)
+        estado: win.visible ? "aberta|" + win.sel + "|" + (win.itemSel() ? win.itemSel().nome : "") + "|"
+                              + (desinstalar.aberta ? "confirmar:" + desinstalar.passo : menu.aberto ? "menu:" + menu.app.nome : "") : "fechada"
         onChamada: (tipo) => { if (tipo === "alternar") win.visible && !saida.running ? win.sair() : win.mostrar() }
     }
 
     // clique fora tira o foco: fecha (ignora a troca de foco logo ao abrir)
     property bool podeFechar: false
     Timer { id: atrasoFechar; interval: 500; running: true; onTriggered: win.podeFechar = true }
-    onActiveChanged: if (!active && podeFechar) sair()
+    onActiveChanged: if (!active && podeFechar) sair()   // desinstalando, sair() não fecha
     Component.onCompleted: if (!residente) requestActivate()
 
     component Texto: Text { font.family: win.fonte; color: win.rotulo }
@@ -155,13 +189,19 @@ Window {
         }
 
         Keys.onPressed: (ev) => {
-            if (ev.key === Qt.Key_Escape) { if (win.busca || win.categoria) { win.busca = ""; win.categoria = "" } else win.sair() }
+            ev.accepted = true
+            if (desinstalar.aberta) { desinstalar.tecla(ev.key); return }
+            if (menu.aberto) { menu.tecla(ev.key); return }
+            if (ev.key === Qt.Key_Menu || (ev.key === Qt.Key_F10 && ev.modifiers & Qt.ShiftModifier)) {
+                const a = win.itemSel()
+                if (a) { const c = win.celula(win.sel); if (c) { const p = c.mapToItem(raiz, c.width / 2, 60); menu.abrir(a, c.lugar, p.x, p.y) } }
+            }
+            else if (ev.key === Qt.Key_Escape) { if (win.busca || win.categoria) { win.busca = ""; win.categoria = "" } else win.sair() }
             else if (ev.key === Qt.Key_Backspace) win.busca = win.busca.slice(0, -1)
             else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) { const a = win.itemSel() || win.filtrados[0]; if (a) win.abrirApp(a) }
             else if (ev.key === Qt.Key_Left || ev.key === Qt.Key_Right || ev.key === Qt.Key_Up || ev.key === Qt.Key_Down) win.mover(ev.key)
             else if (ev.text && ev.text.trim() !== "" || (ev.text === " " && win.busca)) win.busca += ev.text
-            else return
-            ev.accepted = true
+            else ev.accepted = false
         }
 
         // ---- cabeçalho ----
@@ -235,6 +275,7 @@ Window {
                 x: (parent.width - 7 * 115) / 2; width: 7 * 115
                 spacing: 0
                 Grid {
+                    id: gradeTopo
                     objectName: "topo"   // o ícone sabe em que parte está (a seleção conta as duas)
                     visible: !win.busca && !win.categoria && win.maisUsados.length > 0
                     columns: 7
@@ -246,6 +287,7 @@ Window {
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; x: 4; width: parent.width - 8; height: 1; color: win.separador }
                 }
                 Grid {
+                    id: gradeTodos
                     columns: 7
                     Repeater { model: win.filtrados; delegate: icone }
                 }
@@ -265,10 +307,12 @@ Window {
                 required property int index
                 width: 115; height: 108
                 readonly property bool selecionado: parent && (parent.objectName === "topo" ? win.sel === index : win.sel === win.nTopo + index)
-                // destaque da seleção pelo teclado; Rectangle (não Squircle): o Apps é desenhado por software
+                // qual dos dois ícones do mesmo app (mais usados ou lista) está com o menu aberto
+                readonly property string lugar: (parent && parent.objectName === "topo" ? "topo:" : "lista:") + modelData.arquivo
+                // destaque da seleção pelo teclado ou do menu aberto; Rectangle (não Squircle): o Apps é desenhado por software
                 Rectangle {
                     anchors.fill: parent; anchors.margins: 4; radius: 14
-                    color: Tema.realceForte; visible: cel.selecionado
+                    color: Tema.realceForte; visible: cel.selecionado || (menu.aberto && menu.lugar === cel.lugar)
                 }
                 // ícones que não são "squircle" ganham a base cinza arredondada, como no macOS 26/27
                 Item {
@@ -299,8 +343,47 @@ Window {
                     width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                     text: cel.modelData.nome; font.pixelSize: 14
                 }
+                function menuEm(p) { const q = cel.mapToItem(raiz, p.x, p.y); menu.abrir(cel.modelData, cel.lugar, q.x, q.y) }
                 TapHandler { id: tc; onTapped: win.abrirApp(cel.modelData) }
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: (p) => cel.menuEm(p.position) }
+                TapHandler { acceptedDevices: PointerDevice.TouchScreen; onLongPressed: cel.menuEm(point.position) }
             }
+        }
+
+        // ---- menu do botão direito ----
+        MouseArea {   // clique fora do menu fecha; o botão direito em outro app já abre o dele
+            anchors.fill: parent
+            visible: menu.aberto
+            acceptedButtons: Qt.AllButtons
+            // o esquerdo fecha ao soltar: escondendo a área no aperto, o clique caía no ícone de baixo
+            onPressed: (m) => { if (m.button === Qt.RightButton) { menu.fechar(); m.accepted = false } }
+            onClicked: menu.fechar()
+            onWheel: (w) => w.accepted = true
+        }
+        MenuDoApp {
+            id: menu
+            limite: raiz
+            onEscolhida: (acao, app, valor) => {
+                if (acao === "abrir") win.abrirApp(app)
+                else if (acao === "acao") { win.pedir("rodar", app.arquivo, win.citar(valor)); win.sair() }
+                else if (acao === "mostrar") { win.pedir("mostrar", app.arquivo, ""); win.sair() }
+                else if (acao === "desinstalar") desinstalar.abrir(app)
+                else win.pedir(acao, app.arquivo, valor ? "1" : "0")
+            }
+            onPrecisaInfo: (app) => {
+                win.pedir("info", app.arquivo, "", r => { if (menu.aberto && menu.app.arquivo === app.arquivo) menu.info = r })
+                desinstalar.preparar(app)
+            }
+        }
+
+        // ---- confirmação de desinstalar ----
+        Desinstalar {
+            id: desinstalar
+            anchors.fill: parent
+            pedir: win.pedir
+            onSaiu: win.atualizar()
+            onDarLugarChanged: if (!darLugar && win.visible) { win.podeFechar = false; atrasoFechar.restart(); win.requestActivate(); raiz.forceActiveFocus() }
+            onFecharApps: win.sair()
         }
     }
 }
