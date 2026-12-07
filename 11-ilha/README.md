@@ -48,7 +48,7 @@ logada (o Vorssaint pergunta para a própria CLI); fica para depois.
 | `instalar-ilha.sh` | instala e liga o serviço |
 
 ```bash
-bash ~/Documents/Projetos/redrix-visual-mac/11-ilha/instalar-ilha.sh   # instalar
+bash 11-ilha/instalar-ilha.sh   # instalar
 systemctl --user restart ilha                                         # depois de editar
 qml6 ilha.qml -- --secao=agentes                                      # testar uma seção aberta
 ```

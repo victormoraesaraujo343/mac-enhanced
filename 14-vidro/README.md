@@ -8,7 +8,7 @@ Serve para superfícies com o raio que o design pede (o diálogo do Plasma só d
 do tema). Usado pela Central de Controle.
 
 ```bash
-bash ~/Documents/Projetos/redrix-visual-mac/14-vidro/compilar.sh   # instala em ~/.local/lib/qt6/qml
+bash 14-vidro/compilar.sh   # instala em ~/.local/lib/qt6/qml
 ```
 Os lançadores exportam `QML_IMPORT_PATH=~/.local/lib/qt6/qml`. Depende de qt6, kwindowsystem,
 cmake e ninja (todos já no CachyOS).
