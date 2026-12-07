@@ -1,65 +1,52 @@
 # Mac Enhanced
 
-**Mac Enhanced** é o nome da interface; o repositório continua como `redrix-visual-mac`.
+O visual e o comportamento do **macOS 27** no **KDE Plasma 6** (Wayland), com superfícies mais
+escuras que o Liquid Glass. Barra de cima, Dock, ilha dinâmica, Central de Controle, Spotlight,
+⌘Tab, notificações, tela de bloqueio e gestos, cada peça estudada num Mac de verdade (prints,
+cliques, medidas) e testada com mouse, teclado e dedo reais.
 
-O visual e o comportamento do **macOS 27** no KDE Plasma 6 (Wayland), com superfícies mais
-escuras que o Liquid Glass. Feito para o HP Elite Dragonfly Chromebook (redrix) com CachyOS, mas
-não depende do hardware: roda em qualquer Arch/CachyOS com Plasma 6 (o hardware do Chromebook
-fica em [maquina-chromebook-redrix](https://github.com/victormoraesaraujo343/maquina-chromebook-redrix)).
+Feito num Chromebook (HP Elite Dragonfly) com CachyOS, mas não depende do hardware: roda em
+qualquer Arch ou CachyOS com Plasma 6. Funciona com mouse, touchpad e tela de toque.
 
-Cada peça foi estudada num Mac de verdade (prints, cliques, medidas), virou uma ficha
-(`FICHAS-MAC.md`: "no Mac acontece X → aqui é Y") e é testada com mouse e dedo reais
-(`20-testes/`). O inventário completo, com o que falta, está em `INVENTARIO-MAC.md`.
+> Projeto pessoal, sem ligação com a Apple. Nada aqui é copiado da Apple: ícones, sons e desenhos
+> são abertos ou feitos do zero (veja [Créditos](#créditos)).
 
-| Pasta | O que é |
-|---|---|
-| `00-dependencias` | pacotes (pacman + AUR: tema MacTahoe, Panel Colorizer, cantos); `ponto-de-restauracao.sh` guarda o PC de antes e volta para ele |
-| `11-ilha` | ilha dinâmica no notch (porte do Vorssaint): música com letras, timer, prateleira, agentes de IA com limites |
-| `12-apps` | janela Apps do macOS 27 |
-| `13-central-controle` | Central de Controle com submenus, Editar Controles, mixer por app; menus Wi-Fi/Bateria da barra |
-| `14-vidro` | módulo QML em C++: desfoque do KWin na forma exata (`AreaDeVidro`), região de entrada (`AreaDeEntrada`), ícones (`Icone`) |
-| `15-icones` | ícones Phosphor (o pack aberto mais perto do SF Symbols) |
-| `16-barra` | barra de cima: maçã e menu da maçã, Bateria/Wi-Fi/Central em pílulas, relógio |
-| `17-alternador` | ⌘Tab |
-| `18-animacoes` | efeitos de janela do KWin (abrir, gênio, tela cheia) |
-| `19-dock` | Dock com ampliação, menus, pilha de Downloads, Lixo |
-| `20-testes` | mouse/teclado/dedo reais, roteiros com PASSOU/FALHOU e medição de fluidez |
-| `22-finder` | Dolphin como o Finder |
-| `23-ajustes` | Configurações do Sistema como os Ajustes |
-| `gerenciar` | comando `macos-enhanced` e a lista das peças (`unidades.conf`) |
+- [Instalar](#instalar)
+- [Pontos de restauração](#pontos-de-restauração) (como voltar ao PC de antes)
+- [Dia a dia](#dia-a-dia)
+- [O que tem dentro](#o-que-tem-dentro)
+- [Créditos e licença](#créditos)
 
 ## Instalar
 
 **Precisa de:** Arch ou CachyOS com KDE Plasma 6 na sessão Wayland (a padrão do CachyOS com KDE),
-internet e a senha do sudo. O repositório é privado: a conta do GitHub precisa ter acesso a ele.
+internet e a senha do sudo.
 
-**Antes de tudo, a instalação cria um ponto de restauração** (veja abaixo), então dá para voltar ao
-PC exatamente como estava. Se o disco for btrfs com snapper (o padrão do CachyOS quando se escolhe
-btrfs) ou tiver o Timeshift, entra também uma foto do sistema inteiro. Sem nenhum dos dois, o script
-avisa e pergunta se segue.
+**Antes de mudar qualquer coisa, a instalação cria um ponto de restauração**, então dá para voltar
+ao PC exatamente como estava. Se o disco for btrfs com snapper (o padrão do CachyOS quando se
+escolhe btrfs) ou tiver o Timeshift, entra também uma foto do sistema inteiro. Sem nenhum dos
+dois, o script avisa e pergunta se segue.
 
-1. Entrar no GitHub pelo terminal (uma vez por PC):
+1. Baixar:
    ```bash
-   sudo pacman -S --needed git github-cli && gh auth login && gh auth setup-git
+   sudo pacman -S --needed git
+   git clone https://github.com/victormoraesaraujo343/redrix-visual-mac ~/mac-enhanced
+   cd ~/mac-enhanced
    ```
-2. Baixar o tema:
-   ```bash
-   git clone https://github.com/victormoraesaraujo343/redrix-visual-mac ~/Documents/Projetos/redrix-visual-mac
-   cd ~/Documents/Projetos/redrix-visual-mac
-   ```
-3. Instalar os pacotes que o tema usa (cria o ponto de restauração original primeiro):
+2. Instalar os pacotes que o tema usa (cria o ponto de restauração original primeiro):
    ```bash
    bash 00-dependencias/instalar-dependencias.sh
    ```
-4. Instalar o tema (baixa a última versão estável e liga tudo):
+3. Instalar o tema (baixa a última versão publicada e liga tudo):
    ```bash
    bash gerenciar/macos-enhanced instalar
    ```
-5. Sair da sessão e entrar de novo. A tela de login com a mesma cara é opcional e pede sudo:
-   `bash 29-login/instalar-login.sh`.
+4. Sair da sessão e entrar de novo.
 
-Depois disso o comando `macos-enhanced` fica disponível no terminal. A pasta clonada vira só para
-editar: o tema roda de uma cópia instalada.
+Opcional: a tela de login com a mesma cara (pede sudo): `bash 29-login/instalar-login.sh`.
+
+Depois disso o comando `macos-enhanced` fica disponível no terminal. A pasta baixada serve só para
+editar: o tema roda de uma cópia instalada em `~/.local/share/macos-enhanced`.
 
 ## Pontos de restauração
 Um ponto guarda a aparência e os atalhos do KDE (e do Dolphin, Konsole, GTK e Firefox), a lista de
@@ -95,7 +82,59 @@ macos-enhanced conferir     # testes com mouse/dedo reais e prints comparados co
 macos-enhanced desenvolver  # roda direto desta pasta para editar e ver na hora (sair: atualizar)
 ```
 
-O que é só deste PC fica em `~/.config/macos-enhanced/maquina.conf`: `CANAL=estavel` (versões
-marcadas) ou `teste` (o main) e `PAPEL_DE_PAREDE`. Nenhuma atualização sobrescreve. Publicar uma
-versão: commit no main, linha no `CHANGELOG.md` e `git tag -a vX.Y.Z`. O rumo do projeto está
-em `ROADMAP.md`.
+O que é só deste PC fica em `~/.config/macos-enhanced/maquina.conf`: `CANAL=estavel` (só versões
+publicadas, o padrão) ou `teste` (o que está no main), e `PAPEL_DE_PAREDE`. Nenhuma atualização
+sobrescreve esse arquivo.
+
+## O que tem dentro
+
+Cada pasta é uma peça, com o próprio README e um instalador. `FICHAS-MAC.md` diz, peça por peça,
+"no Mac acontece X → aqui é Y"; `INVENTARIO-MAC.md` lista o que já existe e o que falta;
+`ROADMAP.md` é o rumo; `CHANGELOG.md`, o que mudou em cada versão.
+
+| Pasta | O que é |
+|---|---|
+| `00-dependencias` | pacotes (pacman + AUR: tema MacTahoe, Panel Colorizer, cantos) e os pontos de restauração |
+| `11-ilha` | ilha dinâmica no alto da tela: música com letras, timer, prateleira, limites dos agentes de IA |
+| `12-apps` | janela Apps do macOS 27 |
+| `13-central-controle` | Central de Controle com submenus, Editar Controles, mixer por app; menus Wi-Fi e Bateria |
+| `14-vidro` | módulo QML em C++: desfoque do KWin na forma exata, região de entrada, ícones |
+| `15-icones` | ícones Phosphor (o pacote aberto mais perto do SF Symbols) |
+| `16-barra` | barra de cima: menu da maçã, Bateria, Wi-Fi e Central em pílulas, relógio |
+| `17-alternador` | ⌘Tab |
+| `18-animacoes` | efeitos de janela do KWin (abrir, gênio, tela cheia) |
+| `19-dock` | Dock com ampliação, menus, pilha de Downloads, Lixo |
+| `20-testes` | testes com mouse, teclado e dedo reais (PASSOU/FALHOU) e medição de fluidez |
+| `22-finder` | Dolphin como o Finder, com Visualização Rápida |
+| `23-ajustes` | Configurações do Sistema como os Ajustes; tema, fontes, papel de parede, apps GTK e Firefox |
+| `24-gestos` | gestos do Mac no touchpad e na tela de toque |
+| `25-hud` | indicador de volume e brilho |
+| `26-notificacoes` | balões e Central de Notificações |
+| `27-janelas` | ⌘W/⌘Q, folhas, menu do botão verde, cantos arredondados |
+| `28-bloqueio` | tela de bloqueio |
+| `29-login` | tela de login (SDDM) |
+| `30-spotlight` | Spotlight (⌘Espaço) |
+| `31-sons` | sons do sistema, sintetizados (nada copiado da Apple) |
+| `32-sessao` | um processo só para HUD, menu verde, Apps e Spotlight (economiza memória) |
+| `33-ponte` | mouse e teclado passando entre dois computadores pela borda da tela |
+| `34-repouso` | tela escurece antes de desligar o monitor externo, volta na hora |
+| `gerenciar` | o comando `macos-enhanced` e a lista das peças (`unidades.conf`) |
+| `laboratorio` | páginas para decidir visual e comportamento antes de levar para o sistema |
+
+## Créditos
+
+- **Ilha:** recriação para o KDE da ilha do [Vorssaint](https://github.com/vorssaint/vorssaint-utils) (GPL-3.0).
+- **Tema, ícones e papéis de parede:** [MacTahoe](https://github.com/vinceliuice/MacTahoe-kde), de vinceliuice.
+- **Firefox:** estilo baseado no [WhiteSur Firefox](https://github.com/vinceliuice/WhiteSur-gtk-theme) (MIT).
+- **Ícones dos controles:** [Phosphor](https://phosphoricons.com) (MIT).
+- **Ponte:** [Lan Mouse](https://github.com/feschber/lan-mouse) (GPL-3.0).
+- **Fonte:** [Inter](https://rsms.me/inter) (OFL).
+
+## Licença
+
+[GPL-3.0](LICENSE). macOS e Mac são marcas da Apple Inc.; este projeto não tem ligação com ela.
+
+## Publicar uma versão
+
+Commit no main, linha no `CHANGELOG.md` e `git tag -a vX.Y.Z` (os PCs no canal estável pegam a
+versão no próximo `macos-enhanced atualizar`).
