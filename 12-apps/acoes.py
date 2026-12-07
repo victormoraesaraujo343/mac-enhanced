@@ -9,7 +9,7 @@
   acoes.py rodar <arquivo.desktop> <ação>      "Nova janela" e afins
 
 Tipos: flatpak, appimage, pacote (pacman/AUR), steam, atalho (só o .desktop é removido) e sistema
-(não sai: o Plasma e o que o macOS Enhanced usa). O que está na pasta pessoal vai para o Lixo;
+(não sai: o Plasma e o que o Mac Enhanced usa). O que está na pasta pessoal vai para o Lixo;
 pacotes saem pelo pacman com a senha pedida pelo polkit.
 """
 import glob
@@ -33,7 +33,7 @@ APPS_USUARIO = os.path.join(CASA, ".local/share/applications")
 AUTOSTART = os.path.join(CASA, ".config/autostart")
 FLATPAK = {"user": os.path.join(CASA, ".local/share/flatpak"), "system": "/var/lib/flatpak"}
 
-# o sistema e o que as peças do macOS Enhanced abrem (00-dependencias): sem "Desinstalar"
+# o sistema e o que as peças do Mac Enhanced abrem (00-dependencias): sem "Desinstalar"
 PROTEGIDOS = {
     "dolphin", "systemsettings", "konsole", "spectacle", "kcalc", "plasma-systemmonitor", "kinfocenter", "kmenuedit",
     "kwin", "plasma-desktop", "plasma-workspace", "plasma-integration", "polkit-kde-agent", "kscreen", "powerdevil",
@@ -157,7 +157,7 @@ def analisar(arquivo):
         return {**d, "tipo": "steam", "jogo": jogo[1]} if jogo_steam(jogo[1]) else {**d, "tipo": "atalho"}
 
     if not pacote and programa:
-        # peça do macOS Enhanced (links em ~/.local/bin para a versão instalada)
+        # peça do Mac Enhanced (links em ~/.local/bin para a versão instalada)
         real = os.path.realpath(programa)
         if real.startswith((os.path.join(CASA, ".local/share/macos-enhanced/"), os.path.dirname(AQUI) + "/")):
             return {**d, "tipo": "sistema"}

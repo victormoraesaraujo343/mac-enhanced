@@ -33,7 +33,7 @@ cheia). Recriada do zero a partir de prints do macOS 27.2 (`referencia-mac/01-ap
 | Pacote (pacman/AUR) | `pkexec pacman -Rs`; a confirmação lista os apps e pacotes que saem junto |
 | Jogo da Steam instalado | a própria Steam confirma e desinstala |
 | Só um atalho | vira "Remover Atalho…" e só o `.desktop` vai para o Lixo (ex.: um jogo aberto por um launcher) |
-| Do sistema | "Desinstalar…" apagado: o Plasma e o que o macOS Enhanced usa (lista `PROTEGIDOS`) |
+| Do sistema | "Desinstalar…" apagado: o Plasma e o que o Mac Enhanced usa (lista `PROTEGIDOS`) |
 
 Se outro pacote precisa do app, ele não sai e a tela diz quem precisa. App aberto é fechado pelo KWin, e
 pode perguntar se salva; enquanto isso, e enquanto a senha é pedida, o Apps vai para trás das janelas.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consumo do macOS Enhanced (#47): memória real (PSS), CPU e GPU de cada peça residente num intervalo,
+"""Consumo do Mac Enhanced (#47): memória real (PSS), CPU e GPU de cada peça residente num intervalo,
 com o Plasma e o KWin como referência (a barra de cima roda dentro do plasmashell; vidro e cantos, no KWin).
   python3 consumo.py [segundos=60] [--json arquivo]
 PSS divide as bibliotecas compartilhadas entre quem as usa (a soma não conta o Qt duas vezes).

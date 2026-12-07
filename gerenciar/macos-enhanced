@@ -239,13 +239,13 @@ linha() { local pad=$((44 - ${#2})); ((pad < 1)) && pad=1; printf '  %s %s%*s%s\
 cmd_status() {
   local problemas=0 atras estado nome modelo papel rotulo dif nova
   case $(modo) in
-    versao) echo "macOS Enhanced ${V}$(versao)${N}  ${C}canal $(canal)${N}"
+    versao) echo "Mac Enhanced ${V}$(versao)${N}  ${C}canal $(canal)${N}"
             if [[ -d $FONTE ]]; then
               nova=$(alvo_do_canal); [[ $(canal) == teste ]] && nova=$(git --git-dir="$FONTE" describe --tags --always main 2>/dev/null)
               [[ -n $nova && $nova != "$(versao)" ]] && echo "  ${A}versão nova: $nova${N} ${C}(macos-enhanced atualizar)${N}"
             fi;;
-    desenvolvimento) echo "macOS Enhanced $(versao)  ${A}desenvolvimento${N} ${C}$(readlink "$ATUAL")${N}";;
-    pasta) echo "macOS Enhanced $(versao)  ${C}$REPO${N}"
+    desenvolvimento) echo "Mac Enhanced $(versao)  ${A}desenvolvimento${N} ${C}$(readlink "$ATUAL")${N}";;
+    pasta) echo "Mac Enhanced $(versao)  ${C}$REPO${N}"
            atras=$(git -C "$REPO" rev-list --count 'HEAD..@{u}' 2>/dev/null || true)
            [[ -n $atras && $atras != 0 ]] && echo "  ${A}$atras commits atrás do GitHub${N} ${C}(na última busca)${N}"
            echo "  ${C}versões instaladas: macos-enhanced instalar${N}";;
@@ -453,7 +453,7 @@ cmd_diagnosticar() {
 
 cmd_desinstalar() {
   local r nome resto
-  read -r -p "Desligar o macOS Enhanced e devolver o KDE de antes? Escreva sim: " r
+  read -r -p "Desligar o Mac Enhanced e devolver o KDE de antes? Escreva sim: " r
   [[ $r == sim ]] || { echo "nada feito"; return 0; }
   systemctl --user disable -q --now macos-enhanced.target 2>/dev/null
   while read -r nome resto; do systemctl --user disable -q --now "$nome.service" 2>/dev/null; rm -f "$UD/$nome.service"; done < <(unidades)

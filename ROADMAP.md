@@ -1,6 +1,6 @@
 # Rumo a um tema de verdade
 
-Plano da issue #34. Hoje o macOS Enhanced roda direto da pasta do repositório e se atualiza
+Plano da issue #34. Hoje o Mac Enhanced roda direto da pasta do repositório e se atualiza
 rodando instaladores à mão; cada PC acaba numa montagem um pouco diferente. O objetivo é virar um
 tema instalado como qualquer app: um comando instala, um comando atualiza, um comando volta, e
 o próprio tema diz em que estado está.
