@@ -133,4 +133,4 @@ except (OSError, ValueError):
 P
 encerrar
 echo "== fim: $(ls "$SAIDA"/a-*.png | wc -l) prints"
-journalctl --user --since -6min --no-pager -o cat | grep -E "(redrix-visual-mac|org\.redrix)[^ ]*:[0-9]+" | grep -vE "propertyCache|Binding loop" | sed -E 's#^.*(redrix-visual-mac/|plasmoids/)##' | cut -c1-150 | sort | uniq -c | sort -rn | head -25
+journalctl --user --since -6min --no-pager -o cat | grep -E "(redrix-visual-mac|mac-enhanced|org\.redrix)[^ ]*:[0-9]+" | grep -vE "propertyCache|Binding loop" | sed -E 's#^.*(redrix-visual-mac/|mac-enhanced/|plasmoids/)##' | cut -c1-150 | sort | uniq -c | sort -rn | head -25

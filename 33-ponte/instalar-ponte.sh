@@ -26,7 +26,7 @@ esac
 [[ $# -eq 3 ]] || { sed -n 2,8p "$0"; exit 1; }
 NOME=$1; IP=$2; IMP=$(tr 'A-F' 'a-f' <<<"$3")
 {
-  echo "# redrix-visual-mac/33-ponte: $NOME nas quatro bordas"
+  echo "# mac-enhanced/33-ponte: $NOME nas quatro bordas"
   echo "port = 4242"
   echo "# empurrão na borda antes de atravessar (Ajustes da ilha › Ponte)"
   echo "push_threshold = $EMPURRAO"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala a Ilha como serviço do usuário (sobe junto com a sessão do KDE).
-# Uso (sem sudo): bash ~/Documents/Projetos/redrix-visual-mac/11-ilha/instalar-ilha.sh
+# Uso (sem sudo): bash 11-ilha/instalar-ilha.sh
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)

@@ -21,7 +21,7 @@ fi
 kpackagetool6 -t Plasma/Shell -u "$HERE/org.redrix.desktop" 2>/dev/null || kpackagetool6 -t Plasma/Shell -i "$HERE/org.redrix.desktop"
 mkdir -p "$D"
 cat > "$D/redrix.conf" <<'C'
-# redrix-visual-mac/28-bloqueio: o plasmashell fica no shell padrão; o ShellPackage do
+# mac-enhanced/28-bloqueio: o plasmashell fica no shell padrão; o ShellPackage do
 # plasmashellrc aponta para org.redrix.desktop só por causa da tela de bloqueio
 [Service]
 ExecStart=

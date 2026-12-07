@@ -201,7 +201,7 @@ atalhos_errados() {
     [[ -L $l ]] || continue
     alvo=$(readlink "$l")
     [[ $alvo =~ /([0-9][0-9]-[^/]+|gerenciar)/([^/]+)$ ]] || continue
-    [[ $alvo == *redrix-visual-mac* || $alvo == "$BASE"* ]] || continue
+    [[ $alvo == *redrix-visual-mac* || $alvo == *mac-enhanced* || $alvo == "$BASE"* ]] || continue
     rel="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
     [[ $alvo == "$REPO/$rel" ]] || { [[ -e $REPO/$rel ]] && echo "$(basename "$l")|$REPO/$rel"; }
   done

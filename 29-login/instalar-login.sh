@@ -33,7 +33,7 @@ sudo rm -rf "$TEMA"; sudo install -d "$TEMA"; sudo cp -r "$TMP/." "$TEMA/"; sudo
 CURSOR=$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme); CURSOR=${CURSOR:-MacTahoe-dark-cursors}
 sudo install -d /etc/sddm.conf.d
 sudo tee /etc/sddm.conf.d/10-redrix.conf >/dev/null <<CONF
-# redrix-visual-mac/29-login
+# mac-enhanced/29-login
 [General]
 DisplayServer=wayland
 GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QML_XHR_ALLOW_FILE_READ=1

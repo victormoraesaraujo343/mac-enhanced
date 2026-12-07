@@ -30,7 +30,7 @@ dois, o script avisa e pergunta se segue.
 1. Baixar:
    ```bash
    sudo pacman -S --needed git
-   git clone https://github.com/victormoraesaraujo343/redrix-visual-mac ~/mac-enhanced
+   git clone https://github.com/victormoraesaraujo343/mac-enhanced ~/mac-enhanced
    cd ~/mac-enhanced
    ```
 2. Instalar os pacotes que o tema usa (cria o ponto de restauração original primeiro):

@@ -1,4 +1,4 @@
-# Gestos do redrix-visual-mac: o usuário logado na tela pode LER touchscreens e touchpads
+# Gestos do Mac Enhanced: o usuário logado na tela pode LER touchscreens e touchpads
 # (só esses; teclados continuam só do root/grupo input). Necessário para 24-gestos/gestos.py.
 SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}=="1", TAG+="uaccess"
 SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"
