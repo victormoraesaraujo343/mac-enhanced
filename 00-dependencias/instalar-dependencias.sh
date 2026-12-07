@@ -3,6 +3,15 @@
 # Pacotes oficiais com pacman; os do AUR com paru/yay (instale um deles antes).
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo (o script chama sudo/paru quando precisa)"; exit 1; }
+AQUI=$(cd "$(dirname "$0")" && pwd)
+# antes de instalar qualquer pacote: o ponto de restauração original, com a foto do sistema inteiro
+# se houver snapper (btrfs) ou Timeshift. Sem foto do sistema, pergunta se segue mesmo assim.
+JA_HAVIA=$(ls -d ~/.local/share/macos-enhanced/pontos/*-original 2>/dev/null || true)
+bash "$AQUI/ponto-de-restauracao.sh" primeiro --sistema
+if [[ -z $JA_HAVIA ]] && grep -q '^nenhuma' ~/.local/share/macos-enhanced/pontos/*-original/sistema.txt 2>/dev/null && [[ -t 0 ]]; then
+  echo "Aviso: sem snapper nem Timeshift, o ponto guarda o KDE e a lista de pacotes, mas não o sistema inteiro."
+  read -r -p "Seguir mesmo assim? [s/N] " r; [[ $r == [sS]* ]] || { echo "parei. Instale o snapper ou o Timeshift e rode de novo."; exit 1; }
+fi
 OFICIAIS=(
   qt6-declarative qt6-shadertools qt6-5compat layer-shell-qt kirigami kirigami-addons libplasma
   plasma5support plasma-workspace kdeplasma-addons kwindowsystem   # QML, layer-shell, Plasma
@@ -28,7 +37,6 @@ fi
 # MacTahoe: dois pacotes do AUR com ajustes em aur/*.patch. O do Plasma (cores, Plasma, ícones, cursor,
 # Kvantum, decoração) sai sem a parte GTK, que falha dentro do makepkg e conflita com o pacote GTK; o
 # GTK (Firefox e apps GTK, 23-ajustes/apps-gtk.sh) instala os atalhos dentro do pacote, e não no sistema.
-AQUI=$(cd "$(dirname "$0")" && pwd)
 for p in mactahoe-plasma-theme-git mactahoe-gtk-theme; do
   pacman -Q "$p" >/dev/null 2>&1 && continue
   D=~/.cache/redrix-aur/$p

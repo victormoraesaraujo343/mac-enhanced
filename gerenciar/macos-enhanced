@@ -12,7 +12,10 @@
 #   macos-enhanced conferir            testes com mouse e dedo reais + prints de cada estado, comparados
 #                                      com os da versão anterior (mexe no mouse: rode com o PC livre)
 #   macos-enhanced diagnosticar        junta estado, logs e um print num arquivo para abrir issue
-#   macos-enhanced desinstalar         desliga o tema e devolve o KDE de antes
+#   macos-enhanced pontos              pontos de restauração (o estado do PC guardado para voltar)
+#   macos-enhanced ponto [rótulo]      cria um ponto agora (--sistema: também a foto do sistema inteiro)
+#   macos-enhanced restaurar [ponto]   volta para um ponto (sem nome: o original, de antes do tema)
+#   macos-enhanced desinstalar         desliga o tema e volta para o ponto original
 # Versões instaladas em ~/.local/share/macos-enhanced/versoes; "atual" aponta para a que roda.
 # O que é só deste PC: ~/.config/macos-enhanced/maquina.conf (CANAL=estavel|teste, PAPEL_DE_PAREDE).
 set -uo pipefail
@@ -364,6 +367,7 @@ cmd_atualizar() {
   dir=$(exportar "$ref") || return 1
   if [[ $(modo) == versao && $(readlink "$ATUAL") == "$dir" ]]; then echo "já está na $(versao) (canal $(canal))"; return 0; fi
   [[ $(modo) == pasta ]] && { erro "este PC ainda roda da pasta do repositório: macos-enhanced instalar"; return 1; }
+  ponto "antes-$(versao_de "$dir")" >/dev/null || erro "não consegui criar o ponto de restauração (seguindo assim mesmo)"
   trocar_para "$dir"
 }
 
@@ -389,6 +393,7 @@ cmd_instalar() {
   ref=${1:-$(alvo_do_canal)}
   dir=$(exportar "$ref") || return 1
   compativel "$dir" || return 1
+  ponto_primeiro || { erro "não consegui criar o ponto de restauração; nada foi mudado"; return 1; }
   echo "instalando $(versao_de "$dir") em $VERSOES"
   apontar "$dir"
   # tudo de novo a partir de "atual": serviços, atalhos e widgets passam a apontar para lá
@@ -451,15 +456,26 @@ cmd_diagnosticar() {
   tar -czf "$arq" -C "$d" . && rm -rf "$d" && echo "$arq"
 }
 
-cmd_desinstalar() {
-  local r nome resto
-  read -r -p "Desligar o Mac Enhanced e devolver o KDE de antes? Escreva sim: " r
+# pontos de restauração (00-dependencias/ponto-de-restauracao.sh guarda em $BASE/pontos)
+PONTO_SH() { local s="$REPO/00-dependencias/ponto-de-restauracao.sh"; [[ -f $s ]] || s="$AQUI/00-dependencias/ponto-de-restauracao.sh"; echo "$s"; }
+ponto() { bash "$(PONTO_SH)" criar "$@"; }
+ponto_primeiro() { bash "$(PONTO_SH)" primeiro "$@"; }
+
+cmd_restaurar() {
+  local r alvo=${1:-original}
+  bash "$(PONTO_SH)" listar
+  read -r -p "Voltar para o ponto ${alvo}? O tema é desligado (o estado de agora fica guardado). Escreva sim: " r
   [[ $r == sim ]] || { echo "nada feito"; return 0; }
-  systemctl --user disable -q --now macos-enhanced.target 2>/dev/null
-  while read -r nome resto; do systemctl --user disable -q --now "$nome.service" 2>/dev/null; rm -f "$UD/$nome.service"; done < <(unidades)
-  rm -f "$UD/macos-enhanced.target"; systemctl --user daemon-reload
-  bash "$REPO/00-dependencias/backup-kde.sh" desfazer || erro "o backup do KDE não voltou (veja ~/redrix-antes)"
-  echo "desligado; versões guardadas em $BASE (apague à mão se quiser)"
+  bash "$(PONTO_SH)" restaurar "${1:-}"
+}
+
+cmd_desinstalar() {
+  local r
+  read -r -p "Desligar o Mac Enhanced e voltar para o ponto original (o PC de antes do tema)? Escreva sim: " r
+  [[ $r == sim ]] || { echo "nada feito"; return 0; }
+  bash "$(PONTO_SH)" restaurar || { erro "não voltou; veja os pontos com: macos-enhanced pontos"; return 1; }
+  rm -f ~/.local/bin/macos-enhanced
+  echo "desligado; versões e pontos guardados em $BASE (apague à mão se quiser)"
 }
 
 case ${1:-status} in
@@ -473,8 +489,11 @@ case ${1:-status} in
   versoes)      cmd_versoes;;
   conferir)     cmd_conferir;;
   diagnosticar) cmd_diagnosticar;;
+  pontos)       bash "$(PONTO_SH)" listar;;
+  ponto)        shift; ponto "$@";;
+  restaurar)    shift; cmd_restaurar "${1:-}";;
   desinstalar)  cmd_desinstalar;;
   versao|--version|-v) versao;;
-  -h|--help|ajuda) sed -n '2,18p' "$EU" | sed 's/^# \{0,1\}//';;
-  *) erro "comando desconhecido: $1"; sed -n '2,18p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
+  -h|--help|ajuda) sed -n '2,20p' "$EU" | sed 's/^# \{0,1\}//';;
+  *) erro "comando desconhecido: $1"; sed -n '2,20p' "$EU" | sed 's/^# \{0,1\}//'; exit 2;;
 esac

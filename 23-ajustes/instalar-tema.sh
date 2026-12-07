@@ -105,7 +105,7 @@ for p in ~/.local/share/konsole/*.profile; do
     echo "limpo: esquema do Konsole em $(basename "$p")"
   fi
 done
-# área de trabalho limpa, como a do Mac (o backup-kde.sh guarda os widgets que havia)
+# área de trabalho limpa, como a do Mac (o ponto de restauração guarda os widgets que havia)
 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript 'desktops().forEach(function (d) { d.widgets().forEach(function (w) { w.remove(); }); });' >/dev/null || true
 # CachyOS Hello não abre no início da sessão (continua no menu)
 if [[ -e /etc/xdg/autostart/cachyos-hello.desktop || -e ~/.config/autostart/cachyos-hello.desktop ]]; then

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Instala o visual Mac inteiro, na ordem certa (sem sudo; dependências: 00-dependencias primeiro).
-# Pode rodar de novo: cada passo é idempotente e o backup da configuração original do KDE
-# (~/.config/antes-dock) só é feito na primeira vez.
+# Pode rodar de novo: cada passo é idempotente. Antes de tudo fica o ponto de restauração original
+# (00-dependencias/ponto-de-restauracao.sh), criado só na primeira vez: macos-enhanced restaurar volta a ele.
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo "rode SEM sudo"; exit 1; }
 R=$(cd "$(dirname "$0")" && pwd)
 passo() { echo; echo "==> $1"; shift; "$@"; }
-passo "Backup do KDE atual"       bash "$R/00-dependencias/backup-kde.sh"
+passo "Ponto de restauração (o PC de antes do tema)" bash "$R/00-dependencias/ponto-de-restauracao.sh" primeiro
 passo "Ícones Phosphor"          bash "$R/15-icones/instalar-icones.sh"
 passo "Módulo de vidro (C++)"    bash "$R/14-vidro/compilar.sh"
 passo "Tema, fontes e papel de parede" bash "$R/23-ajustes/instalar-tema.sh"

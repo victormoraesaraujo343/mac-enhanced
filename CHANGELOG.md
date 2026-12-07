@@ -2,6 +2,14 @@
 
 Cada versão em poucas linhas: o que muda para quem usa.
 
+## v0.6.0 (07/12/2026)
+- Ponto de restauração antes de aplicar: a instalação guarda o PC como estava (aparência e atalhos do
+  KDE, Firefox, lista de pacotes e, com snapper ou Timeshift, o sistema inteiro) antes de mudar qualquer
+  coisa. Cada atualização também cria um ponto antes de aplicar.
+- `macos-enhanced pontos`, `ponto` e `restaurar` para ver, criar e voltar; voltar nunca apaga nada e
+  guarda o estado de agora, então dá para desfazer a volta. `desinstalar` volta ao ponto original.
+- Instruções de instalação passo a passo no README.
+
 ## v0.5.9 (06/12/2026)
 - Apps: botão direito num aplicativo (ou segurar o dedo) abre um menu com as ações do app, Manter no
   Dock, Colocar na Mesa, Abrir ao Iniciar Sessão, Mostrar no Dolphin e Desinstalar (#59).
